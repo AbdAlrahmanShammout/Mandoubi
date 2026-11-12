@@ -2,12 +2,14 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pharmacy/core/config/app_config.dart';
 import 'package:pharmacy/core/network/auth_interceptor.dart';
+import 'package:pharmacy/core/session/session_signals.dart';
 import 'package:pharmacy/core/storage/token_storage.dart';
 
 /// Builds the single Dio client used by pharmacy remote data sources.
 abstract final class DioFactory {
   static Dio create(
-    TokenStorage tokenStorage, {
+    TokenStorage tokenStorage,
+    SessionSignals sessionSignals, {
     bool enableLogging = kDebugMode,
   }) {
     final dio = Dio(
@@ -21,7 +23,7 @@ abstract final class DioFactory {
         },
       ),
     );
-    dio.interceptors.add(AuthInterceptor(tokenStorage));
+    dio.interceptors.add(AuthInterceptor(tokenStorage, sessionSignals));
     if (enableLogging) {
       dio.interceptors.add(
         LogInterceptor(requestBody: true, responseBody: true),

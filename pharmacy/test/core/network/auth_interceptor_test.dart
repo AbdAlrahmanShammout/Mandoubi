@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pharmacy/core/network/dio_factory.dart';
+import 'package:pharmacy/core/session/session_signals.dart';
 import 'package:pharmacy/core/storage/token_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,7 +15,11 @@ void main() {
     final SharedPreferences preferences = await SharedPreferences.getInstance();
     final TokenStorage storage = TokenStorage(preferences);
     await storage.saveToken('pharmacy-token');
-    final Dio dio = DioFactory.create(storage, enableLogging: false);
+    final Dio dio = DioFactory.create(
+      storage,
+      SessionSignals(),
+      enableLogging: false,
+    );
     final _RecordingAdapter adapter = _RecordingAdapter();
     dio.httpClientAdapter = adapter;
     await dio.get<void>('/pharmacy/auth/me');
@@ -26,6 +31,7 @@ void main() {
     final SharedPreferences preferences = await SharedPreferences.getInstance();
     final Dio dio = DioFactory.create(
       TokenStorage(preferences),
+      SessionSignals(),
       enableLogging: false,
     );
     final _RecordingAdapter adapter = _RecordingAdapter();

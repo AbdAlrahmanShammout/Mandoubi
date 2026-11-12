@@ -1,34 +1,72 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:pharmacy/core/theme/app_theme.dart';
-import 'package:pharmacy/presentation/core/app/app_routes.dart';
 import 'package:pharmacy/presentation/core/app/app_shell.dart';
+import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart';
+import 'package:pharmacy/presentation/features/auth/bloc/auth_event.dart';
+import 'package:pharmacy/presentation/features/auth/bloc/auth_state.dart';
+import 'package:pharmacy/presentation/features/auth/pages/sign_in_page.dart';
 
 /// Root widget. Arabic, right to left, on the phone theme.
 class PharmacyApp extends StatelessWidget {
-  const PharmacyApp({super.key});
+  const PharmacyApp({required this.authBloc, super.key});
+
+  final AuthBloc authBloc;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'مندوبي',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      theme: AppTheme.light(),
-      builder: (BuildContext context, Widget? child) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        );
+    return BlocProvider<AuthBloc>.value(
+      value: authBloc,
+      child: MaterialApp(
+        title: 'مندوبي',
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: AppTheme.light(),
+        builder: (BuildContext context, Widget? child) {
+          return Directionality(
+            textDirection: TextDirection.rtl,
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+        home: const _SessionHost(),
+      ),
+    );
+  }
+}
+
+class _SessionHost extends StatelessWidget {
+  const _SessionHost();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (BuildContext context, AuthState state) {
+        if (state is AuthChecking) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (state is Authenticated ||
+            (state is AuthSubmitting && state.pharmacy != null)) {
+          final pharmacy = state is Authenticated
+              ? state.pharmacy
+              : (state as AuthSubmitting).pharmacy!;
+          return AppShell(
+            pharmacy: pharmacy,
+            onSignOut: state is AuthSubmitting
+                ? null
+                : () => context.read<AuthBloc>().add(const SignOutRequested()),
+          );
+        }
+        return const SignInPage();
       },
-      routes: {AppRoutes.shell: (BuildContext context) => const AppShell()},
-      initialRoute: AppRoutes.shell,
     );
   }
 }

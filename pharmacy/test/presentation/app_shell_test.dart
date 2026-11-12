@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pharmacy/core/theme/app_theme.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
-import 'package:pharmacy/presentation/core/app/pharmacy_app.dart';
+import 'package:pharmacy/presentation/core/app/app_shell.dart';
 
 void main() {
   test('phone type stays smaller than the admin desktop scale', () {
@@ -17,8 +18,18 @@ void main() {
   testWidgets('shell title and navigation use the phone scale', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const PharmacyApp());
-    final Text title = tester.widget<Text>(find.byKey(const Key('shell-page-title')));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: AppShell(),
+        ),
+      ),
+    );
+    final Text title = tester.widget<Text>(
+      find.byKey(const Key('shell-page-title')),
+    );
     expect(title.style?.fontSize, AppTypeScale.pageTitle);
     expect(find.text('الفاتورة'), findsOneWidget);
     await tester.tap(find.text('الفاتورة'));

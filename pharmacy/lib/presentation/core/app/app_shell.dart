@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:pharmacy/core/theme/app_colors.dart';
 import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
+import 'package:pharmacy/domain/entities/auth/pharmacy_profile.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_brand.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_destination.dart';
 
 /// Signed-in frame: brand, notification entry, and five destinations.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({this.pharmacy, this.onSignOut, super.key});
+
+  final PharmacyProfile? pharmacy;
+  final VoidCallback? onSignOut;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -25,29 +29,35 @@ class _AppShellState extends State<AppShell> {
         bottom: false,
         child: Column(
           children: [
-            const _ShellHeader(),
+            _ShellHeader(pharmacyName: widget.pharmacy?.name),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.page),
                 child: Align(
                   alignment: Alignment.topRight,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        destination.label,
-                        key: const Key('shell-page-title'),
-                        style: AppTypeScale.pageTitleStyle,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        destination.description,
-                        style: AppTypeScale.bodyStyle.copyWith(
-                          color: AppColors.textSecondary,
+                  child: _selectedIndex == ShellDestination.all.length - 1
+                      ? _AccountPanel(
+                          pharmacy: widget.pharmacy,
+                          description: destination.description,
+                          onSignOut: widget.onSignOut,
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              destination.label,
+                              key: const Key('shell-page-title'),
+                              style: AppTypeScale.pageTitleStyle,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              destination.description,
+                              style: AppTypeScale.bodyStyle.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),
@@ -63,7 +73,9 @@ class _AppShellState extends State<AppShell> {
 }
 
 class _ShellHeader extends StatelessWidget {
-  const _ShellHeader();
+  const _ShellHeader({this.pharmacyName});
+
+  final String? pharmacyName;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +88,7 @@ class _ShellHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Expanded(child: ShellBrand()),
+          Expanded(child: ShellBrand(caption: pharmacyName)),
           IconButton(
             tooltip: 'الإشعارات',
             onPressed: () {},
@@ -145,7 +157,9 @@ class _ShellNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = isSelected ? AppColors.primary : AppColors.textSecondary;
+    final Color color = isSelected
+        ? AppColors.primary
+        : AppColors.textSecondary;
     return InkWell(
       onTap: onPressed,
       child: Column(
@@ -159,6 +173,55 @@ class _ShellNavButton extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AccountPanel extends StatelessWidget {
+  const _AccountPanel({
+    required this.description,
+    this.pharmacy,
+    this.onSignOut,
+  });
+
+  final PharmacyProfile? pharmacy;
+  final String description;
+  final VoidCallback? onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'الحساب',
+          key: Key('shell-page-title'),
+          style: AppTypeScale.pageTitleStyle,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          pharmacy?.name ?? description,
+          style: AppTypeScale.bodyStyle.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+        if (pharmacy != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            pharmacy!.mobileNumber,
+            style: AppTypeScale.captionStyle.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        if (onSignOut != null) ...[
+          const SizedBox(height: 20),
+          OutlinedButton(
+            onPressed: onSignOut,
+            child: const Text('تسجيل الخروج'),
+          ),
+        ],
+      ],
     );
   }
 }

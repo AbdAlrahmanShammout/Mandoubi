@@ -13,7 +13,19 @@ import 'package:dio/dio.dart' as _i361;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:pharmacy/core/di/register_module.dart' as _i840;
+import 'package:pharmacy/core/session/session_signals.dart' as _i515;
 import 'package:pharmacy/core/storage/token_storage.dart' as _i1038;
+import 'package:pharmacy/data/datasource/remote/auth_api_client.dart' as _i527;
+import 'package:pharmacy/data/datasource/remote/auth_remote_data_source.dart'
+    as _i44;
+import 'package:pharmacy/data/repository/auth_repository_impl.dart' as _i219;
+import 'package:pharmacy/domain/repositories/auth_repository.dart' as _i763;
+import 'package:pharmacy/domain/usecase/auth/read_current_pharmacy_use_case.dart'
+    as _i439;
+import 'package:pharmacy/domain/usecase/auth/sign_in_use_case.dart' as _i597;
+import 'package:pharmacy/domain/usecase/auth/sign_out_use_case.dart' as _i141;
+import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart'
+    as _i912;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -28,11 +40,44 @@ extension GetItInjectableX on _i174.GetIt {
       () => registerModule.preferences,
       preResolve: true,
     );
+    gh.lazySingleton<_i515.SessionSignals>(() => _i515.SessionSignals());
     gh.lazySingleton<_i1038.TokenStorage>(
       () => _i1038.TokenStorage(gh<_i460.SharedPreferences>()),
     );
     gh.lazySingleton<_i361.Dio>(
-      () => registerModule.dio(gh<_i1038.TokenStorage>()),
+      () => registerModule.dio(
+        gh<_i1038.TokenStorage>(),
+        gh<_i515.SessionSignals>(),
+      ),
+    );
+    gh.lazySingleton<_i527.AuthApiClient>(
+      () => registerModule.authApiClient(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i44.AuthRemoteDataSource>(
+      () => _i44.AuthRemoteDataSource(gh<_i527.AuthApiClient>()),
+    );
+    gh.lazySingleton<_i763.AuthRepository>(
+      () => _i219.AuthRepositoryImpl(
+        gh<_i44.AuthRemoteDataSource>(),
+        gh<_i1038.TokenStorage>(),
+      ),
+    );
+    gh.lazySingleton<_i439.ReadCurrentPharmacyUseCase>(
+      () => _i439.ReadCurrentPharmacyUseCase(gh<_i763.AuthRepository>()),
+    );
+    gh.lazySingleton<_i597.SignInUseCase>(
+      () => _i597.SignInUseCase(gh<_i763.AuthRepository>()),
+    );
+    gh.lazySingleton<_i141.SignOutUseCase>(
+      () => _i141.SignOutUseCase(gh<_i763.AuthRepository>()),
+    );
+    gh.lazySingleton<_i912.AuthBloc>(
+      () => _i912.AuthBloc(
+        gh<_i597.SignInUseCase>(),
+        gh<_i141.SignOutUseCase>(),
+        gh<_i439.ReadCurrentPharmacyUseCase>(),
+        gh<_i515.SessionSignals>(),
+      ),
     );
     return this;
   }
