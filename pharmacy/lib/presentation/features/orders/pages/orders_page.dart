@@ -17,8 +17,24 @@ import 'package:pharmacy/presentation/features/orders/widgets/invoice_snapshot_v
 import 'package:pharmacy/presentation/features/orders/widgets/order_summary_tile.dart';
 
 /// Orders tab: history, one order, then one invoice. All of it is read-only.
-class OrdersPage extends StatelessWidget {
+class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
+
+  @override
+  State<OrdersPage> createState() => _OrdersPageState();
+}
+
+class _OrdersPageState extends State<OrdersPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _refreshOrders(context);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,24 +123,10 @@ class _OrderListBody extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state.orders.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(AppSpacing.page),
-        child: Align(
-          alignment: Alignment.topRight,
-          child: Text(
-            'لا توجد طلبات بعد',
-            key: Key('orders-empty'),
-            style: AppTypeScale.bodyStyle,
-          ),
-        ),
-      );
+      return const _EmptyOrders();
     }
     return RefreshIndicator(
-      onRefresh: () {
-        final done = Completer<void>();
-        context.read<OrdersBloc>().add(OrdersRefreshRequested(done));
-        return done.future;
-      },
+      onRefresh: () => _refreshOrders(context),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.page),
@@ -141,6 +143,35 @@ class _OrderListBody extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EmptyOrders extends StatelessWidget {
+  const _EmptyOrders();
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () => _refreshOrders(context),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.page),
+        children: const [
+          Text(
+            'لا توجد طلبات بعد',
+            key: Key('orders-empty'),
+            style: AppTypeScale.bodyStyle,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reloads history. Opening the tab uses this so a just-submitted order appears.
+Future<void> _refreshOrders(BuildContext context) {
+  final Completer<void> done = Completer<void>();
+  context.read<OrdersBloc>().add(OrdersRefreshRequested(done));
+  return done.future;
 }
 
 class _OrderDetail extends StatelessWidget {
