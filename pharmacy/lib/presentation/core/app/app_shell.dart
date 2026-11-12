@@ -5,6 +5,7 @@ import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/auth/pharmacy_profile.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_brand.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_destination.dart';
+import 'package:pharmacy/presentation/features/catalog/pages/catalog_page.dart';
 
 /// Signed-in frame: brand, notification entry, and five destinations.
 class AppShell extends StatefulWidget {
@@ -31,34 +32,10 @@ class _AppShellState extends State<AppShell> {
           children: [
             _ShellHeader(pharmacyName: widget.pharmacy?.name),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.page),
-                child: Align(
-                  alignment: Alignment.topRight,
-                  child: _selectedIndex == ShellDestination.all.length - 1
-                      ? _AccountPanel(
-                          pharmacy: widget.pharmacy,
-                          description: destination.description,
-                          onSignOut: widget.onSignOut,
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              destination.label,
-                              key: const Key('shell-page-title'),
-                              style: AppTypeScale.pageTitleStyle,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              destination.description,
-                              style: AppTypeScale.bodyStyle.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
+              child: _ShellBody(
+                destination: destination,
+                pharmacy: widget.pharmacy,
+                onSignOut: widget.onSignOut,
               ),
             ),
             _ShellNav(
@@ -67,6 +44,54 @@ class _AppShellState extends State<AppShell> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ShellBody extends StatelessWidget {
+  const _ShellBody({
+    required this.destination,
+    required this.pharmacy,
+    required this.onSignOut,
+  });
+
+  final ShellDestination destination;
+  final PharmacyProfile? pharmacy;
+  final VoidCallback? onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    if (destination.label == 'المنتجات') {
+      return const CatalogPage();
+    }
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.page),
+      child: Align(
+        alignment: Alignment.topRight,
+        child: destination.label == 'الحساب'
+            ? _AccountPanel(
+                pharmacy: pharmacy,
+                description: destination.description,
+                onSignOut: onSignOut,
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    destination.label,
+                    key: const Key('shell-page-title'),
+                    style: AppTypeScale.pageTitleStyle,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    destination.description,
+                    style: AppTypeScale.bodyStyle.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }

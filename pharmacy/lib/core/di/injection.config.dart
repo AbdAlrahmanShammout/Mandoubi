@@ -18,14 +18,26 @@ import 'package:pharmacy/core/storage/token_storage.dart' as _i1038;
 import 'package:pharmacy/data/datasource/remote/auth_api_client.dart' as _i527;
 import 'package:pharmacy/data/datasource/remote/auth_remote_data_source.dart'
     as _i44;
+import 'package:pharmacy/data/datasource/remote/catalog_api_client.dart'
+    as _i84;
+import 'package:pharmacy/data/datasource/remote/catalog_remote_data_source.dart'
+    as _i958;
 import 'package:pharmacy/data/repository/auth_repository_impl.dart' as _i219;
+import 'package:pharmacy/data/repository/catalog_repository_impl.dart' as _i585;
 import 'package:pharmacy/domain/repositories/auth_repository.dart' as _i763;
+import 'package:pharmacy/domain/repositories/catalog_repository.dart' as _i133;
 import 'package:pharmacy/domain/usecase/auth/read_current_pharmacy_use_case.dart'
     as _i439;
 import 'package:pharmacy/domain/usecase/auth/sign_in_use_case.dart' as _i597;
 import 'package:pharmacy/domain/usecase/auth/sign_out_use_case.dart' as _i141;
+import 'package:pharmacy/domain/usecase/catalog/read_catalog_product_use_case.dart'
+    as _i382;
+import 'package:pharmacy/domain/usecase/catalog/search_catalog_use_case.dart'
+    as _i462;
 import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart'
     as _i912;
+import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart'
+    as _i217;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -53,13 +65,34 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i527.AuthApiClient>(
       () => registerModule.authApiClient(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i84.CatalogApiClient>(
+      () => registerModule.catalogApiClient(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i958.CatalogRemoteDataSource>(
+      () => _i958.CatalogRemoteDataSource(gh<_i84.CatalogApiClient>()),
+    );
     gh.lazySingleton<_i44.AuthRemoteDataSource>(
       () => _i44.AuthRemoteDataSource(gh<_i527.AuthApiClient>()),
+    );
+    gh.lazySingleton<_i133.CatalogRepository>(
+      () => _i585.CatalogRepositoryImpl(gh<_i958.CatalogRemoteDataSource>()),
     );
     gh.lazySingleton<_i763.AuthRepository>(
       () => _i219.AuthRepositoryImpl(
         gh<_i44.AuthRemoteDataSource>(),
         gh<_i1038.TokenStorage>(),
+      ),
+    );
+    gh.lazySingleton<_i382.ReadCatalogProductUseCase>(
+      () => _i382.ReadCatalogProductUseCase(gh<_i133.CatalogRepository>()),
+    );
+    gh.lazySingleton<_i462.SearchCatalogUseCase>(
+      () => _i462.SearchCatalogUseCase(gh<_i133.CatalogRepository>()),
+    );
+    gh.factory<_i217.CatalogBloc>(
+      () => _i217.CatalogBloc(
+        gh<_i462.SearchCatalogUseCase>(),
+        gh<_i382.ReadCatalogProductUseCase>(),
       ),
     );
     gh.lazySingleton<_i439.ReadCurrentPharmacyUseCase>(

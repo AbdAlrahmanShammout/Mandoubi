@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:pharmacy/core/di/injection.dart';
 import 'package:pharmacy/core/theme/app_theme.dart';
 import 'package:pharmacy/presentation/core/app/app_shell.dart';
+import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_event.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_state.dart';
@@ -58,11 +60,15 @@ class _SessionHost extends StatelessWidget {
           final pharmacy = state is Authenticated
               ? state.pharmacy
               : (state as AuthSubmitting).pharmacy!;
-          return AppShell(
-            pharmacy: pharmacy,
-            onSignOut: state is AuthSubmitting
-                ? null
-                : () => context.read<AuthBloc>().add(const SignOutRequested()),
+          return BlocProvider<CatalogBloc>(
+            create: (_) => getIt<CatalogBloc>(),
+            child: AppShell(
+              pharmacy: pharmacy,
+              onSignOut: state is AuthSubmitting
+                  ? null
+                  : () =>
+                        context.read<AuthBloc>().add(const SignOutRequested()),
+            ),
           );
         }
         return const SignInPage();
