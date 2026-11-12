@@ -4,11 +4,15 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:pharmacy/core/di/injection.dart';
 import 'package:pharmacy/core/theme/app_theme.dart';
 import 'package:pharmacy/presentation/core/app/app_shell.dart';
+import 'package:pharmacy/domain/entities/auth/pharmacy_profile.dart';
 import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_event.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_state.dart';
 import 'package:pharmacy/presentation/features/auth/pages/sign_in_page.dart';
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_event.dart';
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_state.dart';
 
 /// Root widget. Arabic, right to left, on the phone theme.
 class PharmacyApp extends StatelessWidget {
@@ -60,9 +64,15 @@ class _SessionHost extends StatelessWidget {
           final pharmacy = state is Authenticated
               ? state.pharmacy
               : (state as AuthSubmitting).pharmacy!;
-          return BlocProvider<CatalogBloc>(
-            create: (_) => getIt<CatalogBloc>(),
-            child: AppShell(
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider<CatalogBloc>(create: (_) => getIt<CatalogBloc>()),
+              BlocProvider<InvoiceBloc>(
+                create: (_) =>
+                    getIt<InvoiceBloc>()..add(InvoiceStarted(pharmacy.id)),
+              ),
+            ],
+            child: _SignedInShell(
               pharmacy: pharmacy,
               onSignOut: state is AuthSubmitting
                   ? null
@@ -73,6 +83,40 @@ class _SessionHost extends StatelessWidget {
         }
         return const SignInPage();
       },
+    );
+  }
+}
+
+class _SignedInShell extends StatelessWidget {
+  const _SignedInShell({required this.pharmacy, required this.onSignOut});
+
+  final PharmacyProfile pharmacy;
+  final VoidCallback? onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final int lineCount = context.select<InvoiceBloc, int>(
+      (InvoiceBloc bloc) => bloc.state.lineCount,
+    );
+    return BlocListener<InvoiceBloc, InvoiceState>(
+      listenWhen: (InvoiceState previous, InvoiceState current) {
+        return current.notice != null && current.notice != previous.notice;
+      },
+      listener: (BuildContext context, InvoiceState state) {
+        final String? notice = state.notice;
+        if (notice == null) {
+          return;
+        }
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(notice)));
+        context.read<InvoiceBloc>().add(const InvoiceNoticeConsumed());
+      },
+      child: AppShell(
+        pharmacy: pharmacy,
+        onSignOut: onSignOut,
+        invoiceLineCount: lineCount,
+      ),
     );
   }
 }

@@ -1,8 +1,20 @@
+import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pharmacy/core/theme/app_theme.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
+import 'package:pharmacy/domain/entities/invoice/submitted_order.dart';
+import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
+import 'package:pharmacy/domain/failure/failure.dart';
+import 'package:pharmacy/domain/repositories/invoice_repository.dart';
+import 'package:pharmacy/domain/usecase/invoice/add_invoice_line_use_case.dart';
+import 'package:pharmacy/domain/usecase/invoice/change_paid_quantity_use_case.dart';
+import 'package:pharmacy/domain/usecase/invoice/load_working_invoice_use_case.dart';
+import 'package:pharmacy/domain/usecase/invoice/remove_invoice_line_use_case.dart';
+import 'package:pharmacy/domain/usecase/invoice/submit_invoice_use_case.dart';
 import 'package:pharmacy/presentation/core/app/app_shell.dart';
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
 
 void main() {
   test('phone type stays smaller than the admin desktop scale', () {
@@ -18,12 +30,23 @@ void main() {
   testWidgets('shell title and navigation use the phone scale', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    final InvoiceBloc bloc = InvoiceBloc(
+      LoadWorkingInvoiceUseCase(_IdleInvoiceRepository()),
+      AddInvoiceLineUseCase(_IdleInvoiceRepository()),
+      ChangePaidQuantityUseCase(_IdleInvoiceRepository()),
+      RemoveInvoiceLineUseCase(_IdleInvoiceRepository()),
+      SubmitInvoiceUseCase(_IdleInvoiceRepository()),
+    );
+    addTearDown(bloc.close);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: const Directionality(
+        home: Directionality(
           textDirection: TextDirection.rtl,
-          child: AppShell(),
+          child: BlocProvider<InvoiceBloc>.value(
+            value: bloc,
+            child: const AppShell(),
+          ),
         ),
       ),
     );
@@ -41,4 +64,43 @@ void main() {
     expect(invoiceTitle.style?.fontSize, AppTypeScale.pageTitle);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the invoice destination shows how many products are on it', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: AppShell(invoiceLineCount: 2),
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('invoice-count')), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _IdleInvoiceRepository implements InvoiceRepository {
+  @override
+  Future<Either<Failure, WorkingInvoice>> read(int pharmacyId) async {
+    return const Right(WorkingInvoice.empty());
+  }
+
+  @override
+  Future<Either<Failure, WorkingInvoice>> save(
+    int pharmacyId,
+    WorkingInvoice invoice,
+  ) async {
+    return Right(invoice);
+  }
+
+  @override
+  Future<Either<Failure, SubmittedOrder>> submit(WorkingInvoice invoice) async {
+    return const Left(ServerFailure('unused'));
+  }
 }

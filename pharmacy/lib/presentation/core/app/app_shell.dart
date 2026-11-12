@@ -1,18 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharmacy/core/theme/app_colors.dart';
 import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/auth/pharmacy_profile.dart';
+import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_brand.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_destination.dart';
 import 'package:pharmacy/presentation/features/catalog/pages/catalog_page.dart';
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_event.dart';
+import 'package:pharmacy/presentation/features/invoice/pages/invoice_page.dart';
 
 /// Signed-in frame: brand, notification entry, and five destinations.
 class AppShell extends StatefulWidget {
-  const AppShell({this.pharmacy, this.onSignOut, super.key});
+  const AppShell({
+    this.pharmacy,
+    this.onSignOut,
+    this.invoiceLineCount = 0,
+    super.key,
+  });
 
   final PharmacyProfile? pharmacy;
   final VoidCallback? onSignOut;
+  final int invoiceLineCount;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -36,10 +47,16 @@ class _AppShellState extends State<AppShell> {
                 destination: destination,
                 pharmacy: widget.pharmacy,
                 onSignOut: widget.onSignOut,
+                onOpenCatalog: () => setState(() {
+                  _selectedIndex = ShellDestination.all.indexWhere(
+                    (ShellDestination item) => item.label == 'المنتجات',
+                  );
+                }),
               ),
             ),
             _ShellNav(
               selectedIndex: _selectedIndex,
+              invoiceLineCount: widget.invoiceLineCount,
               onSelected: (int index) => setState(() => _selectedIndex = index),
             ),
           ],
@@ -54,16 +71,25 @@ class _ShellBody extends StatelessWidget {
     required this.destination,
     required this.pharmacy,
     required this.onSignOut,
+    required this.onOpenCatalog,
   });
 
   final ShellDestination destination;
   final PharmacyProfile? pharmacy;
   final VoidCallback? onSignOut;
+  final VoidCallback onOpenCatalog;
 
   @override
   Widget build(BuildContext context) {
     if (destination.label == 'المنتجات') {
-      return const CatalogPage();
+      return CatalogPage(
+        onAdd: (CatalogProduct product) {
+          context.read<InvoiceBloc>().add(InvoiceLineAdded(product));
+        },
+      );
+    }
+    if (destination.label == 'الفاتورة') {
+      return InvoicePage(onOpenCatalog: onOpenCatalog);
     }
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.page),
@@ -135,9 +161,14 @@ class _ShellHeader extends StatelessWidget {
 }
 
 class _ShellNav extends StatelessWidget {
-  const _ShellNav({required this.selectedIndex, required this.onSelected});
+  const _ShellNav({
+    required this.selectedIndex,
+    required this.invoiceLineCount,
+    required this.onSelected,
+  });
 
   final int selectedIndex;
+  final int invoiceLineCount;
   final ValueChanged<int> onSelected;
 
   @override
@@ -158,6 +189,9 @@ class _ShellNav extends StatelessWidget {
                   child: _ShellNavButton(
                     destination: ShellDestination.all[index],
                     isSelected: index == selectedIndex,
+                    badgeCount: ShellDestination.all[index].label == 'الفاتورة'
+                        ? invoiceLineCount
+                        : 0,
                     onPressed: () => onSelected(index),
                   ),
                 ),
@@ -173,11 +207,13 @@ class _ShellNavButton extends StatelessWidget {
   const _ShellNavButton({
     required this.destination,
     required this.isSelected,
+    required this.badgeCount,
     required this.onPressed,
   });
 
   final ShellDestination destination;
   final bool isSelected;
+  final int badgeCount;
   final VoidCallback onPressed;
 
   @override
@@ -190,12 +226,65 @@ class _ShellNavButton extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(destination.icon, size: AppSpacing.icon, color: color),
+          _NavIcon(
+            icon: destination.icon,
+            color: color,
+            badgeCount: badgeCount,
+          ),
           const SizedBox(height: 2),
           Text(
             destination.label,
             style: AppTypeScale.navLabelStyle.copyWith(color: color),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavIcon extends StatelessWidget {
+  const _NavIcon({
+    required this.icon,
+    required this.color,
+    required this.badgeCount,
+  });
+
+  final IconData icon;
+  final Color color;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 28,
+      height: AppSpacing.icon,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          Icon(icon, size: AppSpacing.icon, color: color),
+          if (badgeCount > 0)
+            Positioned(
+              top: -6,
+              left: -2,
+              child: Container(
+                key: const Key('invoice-count'),
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                child: Text(
+                  badgeCount > 99 ? '99+' : '$badgeCount',
+                  style: AppTypeScale.badgeStyle.copyWith(
+                    color: Colors.white,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

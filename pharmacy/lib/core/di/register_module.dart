@@ -5,6 +5,7 @@ import 'package:pharmacy/core/session/session_signals.dart';
 import 'package:pharmacy/core/storage/token_storage.dart';
 import 'package:pharmacy/data/datasource/remote/auth_api_client.dart';
 import 'package:pharmacy/data/datasource/remote/catalog_api_client.dart';
+import 'package:pharmacy/data/datasource/remote/invoice_api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Third-party objects that injectable cannot construct on its own.
@@ -23,4 +24,7 @@ abstract class RegisterModule {
 
   @lazySingleton
   CatalogApiClient catalogApiClient(Dio dio) => CatalogApiClient(dio);
+
+  @lazySingleton
+  InvoiceApiClient invoiceApiClient(Dio dio) => InvoiceApiClient(dio);
 }

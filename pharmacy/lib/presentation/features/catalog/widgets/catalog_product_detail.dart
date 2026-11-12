@@ -21,7 +21,6 @@ class CatalogProductDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool canAdd = product.canOrder && onAdd != null;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [

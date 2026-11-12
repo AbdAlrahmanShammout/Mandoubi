@@ -22,10 +22,17 @@ import 'package:pharmacy/data/datasource/remote/catalog_api_client.dart'
     as _i84;
 import 'package:pharmacy/data/datasource/remote/catalog_remote_data_source.dart'
     as _i958;
+import 'package:pharmacy/data/datasource/remote/invoice_api_client.dart'
+    as _i945;
+import 'package:pharmacy/data/datasource/remote/invoice_remote_data_source.dart'
+    as _i665;
+import 'package:pharmacy/data/local/working_invoice_store.dart' as _i1045;
 import 'package:pharmacy/data/repository/auth_repository_impl.dart' as _i219;
 import 'package:pharmacy/data/repository/catalog_repository_impl.dart' as _i585;
+import 'package:pharmacy/data/repository/invoice_repository_impl.dart' as _i781;
 import 'package:pharmacy/domain/repositories/auth_repository.dart' as _i763;
 import 'package:pharmacy/domain/repositories/catalog_repository.dart' as _i133;
+import 'package:pharmacy/domain/repositories/invoice_repository.dart' as _i2;
 import 'package:pharmacy/domain/usecase/auth/read_current_pharmacy_use_case.dart'
     as _i439;
 import 'package:pharmacy/domain/usecase/auth/sign_in_use_case.dart' as _i597;
@@ -34,10 +41,22 @@ import 'package:pharmacy/domain/usecase/catalog/read_catalog_product_use_case.da
     as _i382;
 import 'package:pharmacy/domain/usecase/catalog/search_catalog_use_case.dart'
     as _i462;
+import 'package:pharmacy/domain/usecase/invoice/add_invoice_line_use_case.dart'
+    as _i514;
+import 'package:pharmacy/domain/usecase/invoice/change_paid_quantity_use_case.dart'
+    as _i544;
+import 'package:pharmacy/domain/usecase/invoice/load_working_invoice_use_case.dart'
+    as _i874;
+import 'package:pharmacy/domain/usecase/invoice/remove_invoice_line_use_case.dart'
+    as _i812;
+import 'package:pharmacy/domain/usecase/invoice/submit_invoice_use_case.dart'
+    as _i990;
 import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart'
     as _i912;
 import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart'
     as _i217;
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart'
+    as _i386;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -56,6 +75,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i1038.TokenStorage>(
       () => _i1038.TokenStorage(gh<_i460.SharedPreferences>()),
     );
+    gh.lazySingleton<_i1045.WorkingInvoiceStore>(
+      () => _i1045.WorkingInvoiceStore(gh<_i460.SharedPreferences>()),
+    );
     gh.lazySingleton<_i361.Dio>(
       () => registerModule.dio(
         gh<_i1038.TokenStorage>(),
@@ -67,6 +89,42 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i84.CatalogApiClient>(
       () => registerModule.catalogApiClient(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i945.InvoiceApiClient>(
+      () => registerModule.invoiceApiClient(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i665.InvoiceRemoteDataSource>(
+      () => _i665.InvoiceRemoteDataSource(gh<_i945.InvoiceApiClient>()),
+    );
+    gh.lazySingleton<_i2.InvoiceRepository>(
+      () => _i781.InvoiceRepositoryImpl(
+        gh<_i1045.WorkingInvoiceStore>(),
+        gh<_i665.InvoiceRemoteDataSource>(),
+      ),
+    );
+    gh.lazySingleton<_i514.AddInvoiceLineUseCase>(
+      () => _i514.AddInvoiceLineUseCase(gh<_i2.InvoiceRepository>()),
+    );
+    gh.lazySingleton<_i544.ChangePaidQuantityUseCase>(
+      () => _i544.ChangePaidQuantityUseCase(gh<_i2.InvoiceRepository>()),
+    );
+    gh.lazySingleton<_i874.LoadWorkingInvoiceUseCase>(
+      () => _i874.LoadWorkingInvoiceUseCase(gh<_i2.InvoiceRepository>()),
+    );
+    gh.lazySingleton<_i812.RemoveInvoiceLineUseCase>(
+      () => _i812.RemoveInvoiceLineUseCase(gh<_i2.InvoiceRepository>()),
+    );
+    gh.lazySingleton<_i990.SubmitInvoiceUseCase>(
+      () => _i990.SubmitInvoiceUseCase(gh<_i2.InvoiceRepository>()),
+    );
+    gh.factory<_i386.InvoiceBloc>(
+      () => _i386.InvoiceBloc(
+        gh<_i874.LoadWorkingInvoiceUseCase>(),
+        gh<_i514.AddInvoiceLineUseCase>(),
+        gh<_i544.ChangePaidQuantityUseCase>(),
+        gh<_i812.RemoveInvoiceLineUseCase>(),
+        gh<_i990.SubmitInvoiceUseCase>(),
+      ),
     );
     gh.lazySingleton<_i958.CatalogRemoteDataSource>(
       () => _i958.CatalogRemoteDataSource(gh<_i84.CatalogApiClient>()),
