@@ -13,8 +13,15 @@ import 'package:pharmacy/domain/usecase/invoice/change_paid_quantity_use_case.da
 import 'package:pharmacy/domain/usecase/invoice/load_working_invoice_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/remove_invoice_line_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/submit_invoice_use_case.dart';
+import 'package:pharmacy/domain/entities/orders/most_requested_page.dart';
+import 'package:pharmacy/domain/entities/orders/pharmacy_order.dart';
+import 'package:pharmacy/domain/repositories/order_repository.dart';
+import 'package:pharmacy/domain/usecase/orders/list_most_requested_use_case.dart';
+import 'package:pharmacy/domain/usecase/orders/list_orders_use_case.dart';
+import 'package:pharmacy/domain/usecase/orders/read_order_use_case.dart';
 import 'package:pharmacy/presentation/core/app/app_shell.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
+import 'package:pharmacy/presentation/features/orders/bloc/orders_bloc.dart';
 
 void main() {
   test('phone type stays smaller than the admin desktop scale', () {
@@ -30,21 +37,20 @@ void main() {
   testWidgets('shell title and navigation use the phone scale', (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final InvoiceBloc bloc = InvoiceBloc(
-      LoadWorkingInvoiceUseCase(_IdleInvoiceRepository()),
-      AddInvoiceLineUseCase(_IdleInvoiceRepository()),
-      ChangePaidQuantityUseCase(_IdleInvoiceRepository()),
-      RemoveInvoiceLineUseCase(_IdleInvoiceRepository()),
-      SubmitInvoiceUseCase(_IdleInvoiceRepository()),
-    );
-    addTearDown(bloc.close);
+    final InvoiceBloc invoiceBloc = _invoiceBloc();
+    final OrdersBloc ordersBloc = _ordersBloc();
+    addTearDown(invoiceBloc.close);
+    addTearDown(ordersBloc.close);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
         home: Directionality(
           textDirection: TextDirection.rtl,
-          child: BlocProvider<InvoiceBloc>.value(
-            value: bloc,
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<InvoiceBloc>.value(value: invoiceBloc),
+              BlocProvider<OrdersBloc>.value(value: ordersBloc),
+            ],
             child: const AppShell(),
           ),
         ),
@@ -70,12 +76,22 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    final InvoiceBloc invoiceBloc = _invoiceBloc();
+    final OrdersBloc ordersBloc = _ordersBloc();
+    addTearDown(invoiceBloc.close);
+    addTearDown(ordersBloc.close);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: const Directionality(
+        home: Directionality(
           textDirection: TextDirection.rtl,
-          child: AppShell(invoiceLineCount: 2),
+          child: MultiBlocProvider(
+            providers: [
+              BlocProvider<InvoiceBloc>.value(value: invoiceBloc),
+              BlocProvider<OrdersBloc>.value(value: ordersBloc),
+            ],
+            child: const AppShell(invoiceLineCount: 2),
+          ),
         ),
       ),
     );
@@ -102,5 +118,45 @@ class _IdleInvoiceRepository implements InvoiceRepository {
   @override
   Future<Either<Failure, SubmittedOrder>> submit(WorkingInvoice invoice) async {
     return const Left(ServerFailure('unused'));
+  }
+}
+
+InvoiceBloc _invoiceBloc() {
+  final InvoiceRepository repository = _IdleInvoiceRepository();
+  return InvoiceBloc(
+    LoadWorkingInvoiceUseCase(repository),
+    AddInvoiceLineUseCase(repository),
+    ChangePaidQuantityUseCase(repository),
+    RemoveInvoiceLineUseCase(repository),
+    SubmitInvoiceUseCase(repository),
+  );
+}
+
+OrdersBloc _ordersBloc() {
+  final OrderRepository repository = _IdleOrderRepository();
+  return OrdersBloc(
+    ListOrdersUseCase(repository),
+    ReadOrderUseCase(repository),
+    ListMostRequestedUseCase(repository),
+  );
+}
+
+class _IdleOrderRepository implements OrderRepository {
+  @override
+  Future<Either<Failure, List<PharmacyOrder>>> listOrders() async {
+    return const Right([]);
+  }
+
+  @override
+  Future<Either<Failure, PharmacyOrder>> readOrder(int id) async {
+    return const Left(ServerFailure('unused'));
+  }
+
+  @override
+  Future<Either<Failure, MostRequestedPage>> listMostRequested({
+    required int limit,
+    required int offset,
+  }) async {
+    return const Right(MostRequestedPage.empty());
   }
 }

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:pharmacy/data/dto/catalog/pharmacy_product_dto.dart';
 import 'package:pharmacy/data/dto/catalog/pharmacy_product_page_dto.dart';
+import 'package:pharmacy/data/dto/orders/most_requested_page_dto.dart';
 import 'package:retrofit/retrofit.dart';
 
 part 'catalog_api_client.g.dart';
@@ -16,6 +17,12 @@ abstract class CatalogApiClient {
     @Query('offset') required int offset,
     @Query('search') String? search,
     @Query('category') String? category,
+  });
+
+  @GET('/pharmacy/products/most-requested')
+  Future<MostRequestedPageDto> listMostRequested({
+    @Query('limit') required int limit,
+    @Query('offset') required int offset,
   });
 
   @GET('/pharmacy/products/{id}')

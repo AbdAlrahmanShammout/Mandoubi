@@ -8,9 +8,11 @@ import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_brand.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_destination.dart';
 import 'package:pharmacy/presentation/features/catalog/pages/catalog_page.dart';
+import 'package:pharmacy/presentation/features/home/pages/home_page.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_event.dart';
 import 'package:pharmacy/presentation/features/invoice/pages/invoice_page.dart';
+import 'package:pharmacy/presentation/features/orders/pages/orders_page.dart';
 
 /// Signed-in frame: brand, notification entry, and five destinations.
 class AppShell extends StatefulWidget {
@@ -32,6 +34,14 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
 
+  void _openDestination(String label) {
+    setState(() {
+      _selectedIndex = ShellDestination.all.indexWhere(
+        (ShellDestination item) => item.label == label,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final ShellDestination destination = ShellDestination.all[_selectedIndex];
@@ -47,11 +57,9 @@ class _AppShellState extends State<AppShell> {
                 destination: destination,
                 pharmacy: widget.pharmacy,
                 onSignOut: widget.onSignOut,
-                onOpenCatalog: () => setState(() {
-                  _selectedIndex = ShellDestination.all.indexWhere(
-                    (ShellDestination item) => item.label == 'المنتجات',
-                  );
-                }),
+                onOpenCatalog: () => _openDestination('المنتجات'),
+                onOpenInvoice: () => _openDestination('الفاتورة'),
+                onOpenOrders: () => _openDestination('الطلبات'),
               ),
             ),
             _ShellNav(
@@ -72,15 +80,22 @@ class _ShellBody extends StatelessWidget {
     required this.pharmacy,
     required this.onSignOut,
     required this.onOpenCatalog,
+    required this.onOpenInvoice,
+    required this.onOpenOrders,
   });
 
   final ShellDestination destination;
   final PharmacyProfile? pharmacy;
   final VoidCallback? onSignOut;
   final VoidCallback onOpenCatalog;
+  final VoidCallback onOpenInvoice;
+  final VoidCallback onOpenOrders;
 
   @override
   Widget build(BuildContext context) {
+    if (destination.label == 'الرئيسية') {
+      return HomePage(onOpenInvoice: onOpenInvoice, onOpenOrders: onOpenOrders);
+    }
     if (destination.label == 'المنتجات') {
       return CatalogPage(
         onAdd: (CatalogProduct product) {
@@ -90,6 +105,9 @@ class _ShellBody extends StatelessWidget {
     }
     if (destination.label == 'الفاتورة') {
       return InvoicePage(onOpenCatalog: onOpenCatalog);
+    }
+    if (destination.label == 'الطلبات') {
+      return const OrdersPage();
     }
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.page),

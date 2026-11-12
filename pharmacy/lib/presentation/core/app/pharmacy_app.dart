@@ -13,6 +13,8 @@ import 'package:pharmacy/presentation/features/auth/pages/sign_in_page.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_event.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_state.dart';
+import 'package:pharmacy/presentation/features/orders/bloc/orders_bloc.dart';
+import 'package:pharmacy/presentation/features/orders/bloc/orders_event.dart';
 
 /// Root widget. Arabic, right to left, on the phone theme.
 class PharmacyApp extends StatelessWidget {
@@ -70,6 +72,9 @@ class _SessionHost extends StatelessWidget {
               BlocProvider<InvoiceBloc>(
                 create: (_) =>
                     getIt<InvoiceBloc>()..add(InvoiceStarted(pharmacy.id)),
+              ),
+              BlocProvider<OrdersBloc>(
+                create: (_) => getIt<OrdersBloc>()..add(const OrdersStarted()),
               ),
             ],
             child: _SignedInShell(
