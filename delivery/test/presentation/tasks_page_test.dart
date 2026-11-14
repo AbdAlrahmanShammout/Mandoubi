@@ -84,6 +84,7 @@ void main() {
       expect(find.textContaining('تم تعيين سائق'), findsNWidgets(2));
       expect(find.textContaining('120000 ل.س'), findsNWidgets(2));
       expect(find.textContaining('2000 ل.س'), findsNWidgets(2));
+      expect(find.text('تسجيل النتيجة'), findsNWidgets(2));
       expect(find.text('4242'), findsNothing);
       expect(find.text('رفض'), findsNothing);
       expect(find.text('إعادة تعيين'), findsNothing);

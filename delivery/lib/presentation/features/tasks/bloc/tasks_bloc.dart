@@ -9,7 +9,7 @@ import 'package:delivery/domain/usecase/tasks/list_assigned_tasks_use_case.dart'
 import 'package:delivery/presentation/features/tasks/bloc/tasks_event.dart';
 import 'package:delivery/presentation/features/tasks/bloc/tasks_state.dart';
 
-/// Reads assigned stops. It does not record a delivery or reorder the route.
+/// Reads assigned stops. Recording a result lives in the delivery feature.
 @injectable
 class TasksBloc extends Bloc<TasksEvent, TasksState> {
   TasksBloc(this._listAssigned) : super(const TasksState()) {
@@ -44,10 +44,28 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     result.fold(
       (Failure failure) =>
           emit(state.copyWith(isLoading: false, error: failure.message)),
-      (List<DeliveryTask> tasks) => emit(
-        state.copyWith(isLoading: false, tasks: tasks, clearError: true),
-      ),
+      (List<DeliveryTask> tasks) => emit(_loaded(tasks)),
     );
+  }
+
+  TasksState _loaded(List<DeliveryTask> tasks) {
+    final bool stopRemains = _stopRemains(state.stopKey, tasks);
+    return state.copyWith(
+      isLoading: false,
+      tasks: tasks,
+      clearError: true,
+      surface: stopRemains ? state.surface : TasksSurface.list,
+      clearStop: state.stopKey != null && !stopRemains,
+    );
+  }
+
+  bool _stopRemains(String? stopKey, List<DeliveryTask> tasks) {
+    if (stopKey == null) {
+      return true;
+    }
+    return groupAssignedTasks(
+      tasks,
+    ).any((PharmacyStop stop) => stop.key == stopKey);
   }
 
   void _onOpen(StopOpened event, Emitter<TasksState> emit) {

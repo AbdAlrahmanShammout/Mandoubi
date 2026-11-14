@@ -15,21 +15,32 @@ import 'package:delivery/core/storage/token_storage.dart' as _i466;
 import 'package:delivery/data/datasource/remote/auth_api_client.dart' as _i568;
 import 'package:delivery/data/datasource/remote/auth_remote_data_source.dart'
     as _i181;
+import 'package:delivery/data/datasource/remote/delivery_api_client.dart'
+    as _i670;
+import 'package:delivery/data/datasource/remote/delivery_remote_data_source.dart'
+    as _i643;
 import 'package:delivery/data/datasource/remote/task_api_client.dart' as _i493;
 import 'package:delivery/data/datasource/remote/task_remote_data_source.dart'
     as _i4;
 import 'package:delivery/data/repository/auth_repository_impl.dart' as _i10;
+import 'package:delivery/data/repository/delivery_repository_impl.dart'
+    as _i611;
 import 'package:delivery/data/repository/task_repository_impl.dart' as _i953;
 import 'package:delivery/domain/repositories/auth_repository.dart' as _i909;
+import 'package:delivery/domain/repositories/delivery_repository.dart' as _i817;
 import 'package:delivery/domain/repositories/task_repository.dart' as _i1003;
 import 'package:delivery/domain/usecase/auth/read_current_driver_use_case.dart'
     as _i306;
 import 'package:delivery/domain/usecase/auth/sign_in_use_case.dart' as _i973;
 import 'package:delivery/domain/usecase/auth/sign_out_use_case.dart' as _i780;
+import 'package:delivery/domain/usecase/delivery/record_delivery_use_case.dart'
+    as _i377;
 import 'package:delivery/domain/usecase/tasks/list_assigned_tasks_use_case.dart'
     as _i309;
 import 'package:delivery/presentation/features/auth/bloc/auth_bloc.dart'
     as _i954;
+import 'package:delivery/presentation/features/delivery/bloc/delivery_bloc.dart'
+    as _i638;
 import 'package:delivery/presentation/features/tasks/bloc/tasks_bloc.dart'
     as _i232;
 import 'package:dio/dio.dart' as _i361;
@@ -65,6 +76,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i493.TaskApiClient>(
       () => registerModule.taskApiClient(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i670.DeliveryApiClient>(
+      () => registerModule.deliveryApiClient(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i181.AuthRemoteDataSource>(
       () => _i181.AuthRemoteDataSource(gh<_i568.AuthApiClient>()),
     );
@@ -94,14 +108,26 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i358.SessionSignals>(),
       ),
     );
+    gh.lazySingleton<_i643.DeliveryRemoteDataSource>(
+      () => _i643.DeliveryRemoteDataSource(gh<_i670.DeliveryApiClient>()),
+    );
     gh.lazySingleton<_i1003.TaskRepository>(
       () => _i953.TaskRepositoryImpl(gh<_i4.TaskRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i817.DeliveryRepository>(
+      () => _i611.DeliveryRepositoryImpl(gh<_i643.DeliveryRemoteDataSource>()),
     );
     gh.lazySingleton<_i309.ListAssignedTasksUseCase>(
       () => _i309.ListAssignedTasksUseCase(gh<_i1003.TaskRepository>()),
     );
     gh.factory<_i232.TasksBloc>(
       () => _i232.TasksBloc(gh<_i309.ListAssignedTasksUseCase>()),
+    );
+    gh.lazySingleton<_i377.RecordDeliveryUseCase>(
+      () => _i377.RecordDeliveryUseCase(gh<_i817.DeliveryRepository>()),
+    );
+    gh.factory<_i638.DeliveryBloc>(
+      () => _i638.DeliveryBloc(gh<_i377.RecordDeliveryUseCase>()),
     );
     return this;
   }

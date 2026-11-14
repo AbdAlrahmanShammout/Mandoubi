@@ -4,6 +4,7 @@ import 'package:delivery/core/network/dio_factory.dart';
 import 'package:delivery/core/session/session_signals.dart';
 import 'package:delivery/core/storage/token_storage.dart';
 import 'package:delivery/data/datasource/remote/auth_api_client.dart';
+import 'package:delivery/data/datasource/remote/delivery_api_client.dart';
 import 'package:delivery/data/datasource/remote/task_api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,4 +24,7 @@ abstract class RegisterModule {
 
   @lazySingleton
   TaskApiClient taskApiClient(Dio dio) => TaskApiClient(dio);
+
+  @lazySingleton
+  DeliveryApiClient deliveryApiClient(Dio dio) => DeliveryApiClient(dio);
 }

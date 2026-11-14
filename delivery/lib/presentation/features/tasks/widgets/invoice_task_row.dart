@@ -5,11 +5,12 @@ import 'package:delivery/domain/entities/tasks/delivery_task.dart';
 import 'package:delivery/domain/entities/tasks/money_total.dart';
 import 'package:delivery/presentation/features/tasks/task_labels.dart';
 
-/// One assigned invoice. It has no reject or reassign action.
+/// One assigned invoice. The driver records a result and cannot reject it.
 class InvoiceTaskRow extends StatelessWidget {
-  const InvoiceTaskRow({required this.task, super.key});
+  const InvoiceTaskRow({required this.task, required this.onRecord, super.key});
 
   final DeliveryTask task;
+  final VoidCallback onRecord;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +57,15 @@ class InvoiceTaskRow extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: Key('record-result-${task.invoiceId}'),
+              onPressed: onRecord,
+              child: const Text('تسجيل النتيجة'),
+            ),
+          ),
         ],
       ),
     );

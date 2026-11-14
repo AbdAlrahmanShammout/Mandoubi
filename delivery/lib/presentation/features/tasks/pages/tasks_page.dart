@@ -5,16 +5,24 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:delivery/core/theme/app_colors.dart';
 import 'package:delivery/core/theme/app_spacing.dart';
 import 'package:delivery/core/theme/app_type_scale.dart';
+import 'package:delivery/domain/entities/tasks/delivery_task.dart';
 import 'package:delivery/domain/entities/tasks/pharmacy_stop.dart';
+import 'package:delivery/presentation/features/delivery/delivery_result_route.dart';
 import 'package:delivery/presentation/features/tasks/bloc/tasks_bloc.dart';
 import 'package:delivery/presentation/features/tasks/bloc/tasks_event.dart';
 import 'package:delivery/presentation/features/tasks/bloc/tasks_state.dart';
 import 'package:delivery/presentation/features/tasks/pages/pharmacy_stop_page.dart';
 import 'package:delivery/presentation/features/tasks/widgets/pharmacy_stop_tile.dart';
 
+/// Opens the result page. Tests pass their own opener.
+typedef DeliveryResultOpener =
+    Future<bool?> Function(BuildContext context, DeliveryTask task);
+
 /// Tasks tab: pharmacies to visit, then the invoices on the open stop.
 class TasksPage extends StatefulWidget {
-  const TasksPage({super.key});
+  const TasksPage({this.openResult, super.key});
+
+  final DeliveryResultOpener? openResult;
 
   @override
   State<TasksPage> createState() => _TasksPageState();
@@ -30,6 +38,15 @@ class _TasksPageState extends State<TasksPage> {
       }
       _refreshTasks(context);
     });
+  }
+
+  Future<void> _openResult(BuildContext context, DeliveryTask task) async {
+    final DeliveryResultOpener open = widget.openResult ?? openDeliveryResult;
+    final bool? recorded = await open(context, task);
+    if (recorded != true || !context.mounted) {
+      return;
+    }
+    await _refreshTasks(context);
   }
 
   @override
@@ -48,6 +65,7 @@ class _TasksPageState extends State<TasksPage> {
                   stop: state.stop!,
                   onBack: () =>
                       context.read<TasksBloc>().add(const TasksStepBack()),
+                  onRecord: (DeliveryTask task) => _openResult(context, task),
                 )
               : _StopList(state: state),
         );

@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:delivery/core/theme/app_colors.dart';
 import 'package:delivery/core/theme/app_spacing.dart';
 import 'package:delivery/core/theme/app_type_scale.dart';
+import 'package:delivery/domain/entities/tasks/delivery_task.dart';
 import 'package:delivery/domain/entities/tasks/pharmacy_stop.dart';
 import 'package:delivery/presentation/features/tasks/widgets/invoice_task_row.dart';
 
 /// Invoices for one pharmacy. The driver does not reorder the visit.
 class PharmacyStopPage extends StatelessWidget {
-  const PharmacyStopPage({required this.stop, required this.onBack, super.key});
+  const PharmacyStopPage({
+    required this.stop,
+    required this.onBack,
+    required this.onRecord,
+    super.key,
+  });
 
   final PharmacyStop stop;
   final VoidCallback onBack;
+  final ValueChanged<DeliveryTask> onRecord;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +45,8 @@ class PharmacyStopPage extends StatelessWidget {
         const SizedBox(height: 2),
         Text(stop.mobileNumber, style: AppTypeScale.bodyStyle),
         const SizedBox(height: 12),
-        for (final task in stop.tasks) InvoiceTaskRow(task: task),
+        for (final task in stop.tasks)
+          InvoiceTaskRow(task: task, onRecord: () => onRecord(task)),
       ],
     );
   }
