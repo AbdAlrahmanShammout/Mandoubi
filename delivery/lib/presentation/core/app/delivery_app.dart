@@ -7,13 +7,19 @@ import 'package:delivery/presentation/core/app/app_shell.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_bloc.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_event.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_state.dart';
+import 'package:delivery/core/di/injection.dart';
 import 'package:delivery/presentation/features/auth/pages/sign_in_page.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_bloc.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_event.dart';
 
 /// Root widget. Arabic, right to left, on the phone theme.
 class DeliveryApp extends StatelessWidget {
-  const DeliveryApp({required this.authBloc, super.key});
+  const DeliveryApp({required this.authBloc, this.tasksBloc, super.key});
 
   final AuthBloc authBloc;
+
+  /// Set in tests. The running app builds the bloc from [getIt].
+  final TasksBloc? tasksBloc;
 
   @override
   Widget build(BuildContext context) {
@@ -36,14 +42,16 @@ class DeliveryApp extends StatelessWidget {
             child: child ?? const SizedBox.shrink(),
           );
         },
-        home: const _SessionHost(),
+        home: _SessionHost(tasksBloc: tasksBloc),
       ),
     );
   }
 }
 
 class _SessionHost extends StatelessWidget {
-  const _SessionHost();
+  const _SessionHost({this.tasksBloc});
+
+  final TasksBloc? tasksBloc;
 
   @override
   Widget build(BuildContext context) {
@@ -56,8 +64,9 @@ class _SessionHost extends StatelessWidget {
         }
         final DriverProfile? driver = _driverOf(state);
         if (driver != null) {
-          return AppShell(
+          return _SignedInShell(
             driver: driver,
+            tasksBloc: tasksBloc,
             onSignOut: state is AuthSubmitting
                 ? null
                 : () => context.read<AuthBloc>().add(const SignOutRequested()),
@@ -76,5 +85,30 @@ class _SessionHost extends StatelessWidget {
       return state.driver;
     }
     return null;
+  }
+}
+
+class _SignedInShell extends StatelessWidget {
+  const _SignedInShell({
+    required this.driver,
+    required this.onSignOut,
+    this.tasksBloc,
+  });
+
+  final DriverProfile driver;
+  final VoidCallback? onSignOut;
+  final TasksBloc? tasksBloc;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget shell = AppShell(driver: driver, onSignOut: onSignOut);
+    final TasksBloc? injected = tasksBloc;
+    if (injected != null) {
+      return BlocProvider<TasksBloc>.value(value: injected, child: shell);
+    }
+    return BlocProvider<TasksBloc>(
+      create: (_) => getIt<TasksBloc>()..add(const TasksStarted()),
+      child: shell,
+    );
   }
 }

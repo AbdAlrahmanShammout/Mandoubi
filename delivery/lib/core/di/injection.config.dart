@@ -15,14 +15,23 @@ import 'package:delivery/core/storage/token_storage.dart' as _i466;
 import 'package:delivery/data/datasource/remote/auth_api_client.dart' as _i568;
 import 'package:delivery/data/datasource/remote/auth_remote_data_source.dart'
     as _i181;
+import 'package:delivery/data/datasource/remote/task_api_client.dart' as _i493;
+import 'package:delivery/data/datasource/remote/task_remote_data_source.dart'
+    as _i4;
 import 'package:delivery/data/repository/auth_repository_impl.dart' as _i10;
+import 'package:delivery/data/repository/task_repository_impl.dart' as _i953;
 import 'package:delivery/domain/repositories/auth_repository.dart' as _i909;
+import 'package:delivery/domain/repositories/task_repository.dart' as _i1003;
 import 'package:delivery/domain/usecase/auth/read_current_driver_use_case.dart'
     as _i306;
 import 'package:delivery/domain/usecase/auth/sign_in_use_case.dart' as _i973;
 import 'package:delivery/domain/usecase/auth/sign_out_use_case.dart' as _i780;
+import 'package:delivery/domain/usecase/tasks/list_assigned_tasks_use_case.dart'
+    as _i309;
 import 'package:delivery/presentation/features/auth/bloc/auth_bloc.dart'
     as _i954;
+import 'package:delivery/presentation/features/tasks/bloc/tasks_bloc.dart'
+    as _i232;
 import 'package:dio/dio.dart' as _i361;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
@@ -53,8 +62,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i568.AuthApiClient>(
       () => registerModule.authApiClient(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i493.TaskApiClient>(
+      () => registerModule.taskApiClient(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i181.AuthRemoteDataSource>(
       () => _i181.AuthRemoteDataSource(gh<_i568.AuthApiClient>()),
+    );
+    gh.lazySingleton<_i4.TaskRemoteDataSource>(
+      () => _i4.TaskRemoteDataSource(gh<_i493.TaskApiClient>()),
     );
     gh.lazySingleton<_i909.AuthRepository>(
       () => _i10.AuthRepositoryImpl(
@@ -78,6 +93,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i306.ReadCurrentDriverUseCase>(),
         gh<_i358.SessionSignals>(),
       ),
+    );
+    gh.lazySingleton<_i1003.TaskRepository>(
+      () => _i953.TaskRepositoryImpl(gh<_i4.TaskRemoteDataSource>()),
+    );
+    gh.lazySingleton<_i309.ListAssignedTasksUseCase>(
+      () => _i309.ListAssignedTasksUseCase(gh<_i1003.TaskRepository>()),
+    );
+    gh.factory<_i232.TasksBloc>(
+      () => _i232.TasksBloc(gh<_i309.ListAssignedTasksUseCase>()),
     );
     return this;
   }

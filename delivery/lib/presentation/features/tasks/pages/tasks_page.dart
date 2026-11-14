@@ -1,37 +1,145 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:delivery/core/theme/app_colors.dart';
 import 'package:delivery/core/theme/app_spacing.dart';
 import 'package:delivery/core/theme/app_type_scale.dart';
+import 'package:delivery/domain/entities/tasks/pharmacy_stop.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_bloc.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_event.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_state.dart';
+import 'package:delivery/presentation/features/tasks/pages/pharmacy_stop_page.dart';
+import 'package:delivery/presentation/features/tasks/widgets/pharmacy_stop_tile.dart';
 
-/// Tasks tab before assigned stops are loaded. It does not invent a route.
-class TasksPage extends StatelessWidget {
+/// Tasks tab: pharmacies to visit, then the invoices on the open stop.
+class TasksPage extends StatefulWidget {
   const TasksPage({super.key});
 
   @override
+  State<TasksPage> createState() => _TasksPageState();
+}
+
+class _TasksPageState extends State<TasksPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      _refreshTasks(context);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.page),
-      child: Align(
-        alignment: Alignment.topRight,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'المهام',
-              key: Key('shell-page-title'),
-              style: AppTypeScale.pageTitleStyle,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'مهمات التسليم تظهر هنا.',
-              key: const Key('tasks-empty'),
-              style: AppTypeScale.bodyStyle.copyWith(
-                color: AppColors.textSecondary,
+    return BlocBuilder<TasksBloc, TasksState>(
+      builder: (BuildContext context, TasksState state) {
+        return PopScope(
+          canPop: state.surface == TasksSurface.list,
+          onPopInvokedWithResult: (bool didPop, Object? result) {
+            if (!didPop) {
+              context.read<TasksBloc>().add(const TasksStepBack());
+            }
+          },
+          child: state.surface == TasksSurface.stop && state.stop != null
+              ? PharmacyStopPage(
+                  stop: state.stop!,
+                  onBack: () =>
+                      context.read<TasksBloc>().add(const TasksStepBack()),
+                )
+              : _StopList(state: state),
+        );
+      },
+    );
+  }
+}
+
+class _StopList extends StatelessWidget {
+  const _StopList({required this.state});
+
+  final TasksState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Text(
+            'المهام',
+            key: Key('shell-page-title'),
+            style: AppTypeScale.pageTitleStyle,
+          ),
+        ),
+        if (state.error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              state.error!,
+              key: const Key('tasks-error'),
+              style: AppTypeScale.captionStyle.copyWith(
+                color: AppColors.danger,
               ),
+            ),
+          ),
+        Expanded(child: _StopListBody(state: state)),
+      ],
+    );
+  }
+}
+
+class _StopListBody extends StatelessWidget {
+  const _StopListBody({required this.state});
+
+  final TasksState state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.isLoading && state.tasks.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.stops.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _refreshTasks(context),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.page),
+          children: const [
+            Text(
+              'لا توجد مهام تسليم',
+              key: Key('tasks-empty'),
+              style: AppTypeScale.bodyStyle,
             ),
           ],
         ),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () => _refreshTasks(context),
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.page),
+        itemCount: state.stops.length,
+        separatorBuilder: (BuildContext context, int index) =>
+            const SizedBox(height: 8),
+        itemBuilder: (BuildContext context, int index) {
+          final PharmacyStop stop = state.stops[index];
+          return PharmacyStopTile(
+            stop: stop,
+            onOpen: () => context.read<TasksBloc>().add(StopOpened(stop.key)),
+          );
+        },
       ),
     );
   }
+}
+
+/// Reloads open assignments. Opening the tab uses this so a new task appears.
+Future<void> _refreshTasks(BuildContext context) {
+  final Completer<void> done = Completer<void>();
+  context.read<TasksBloc>().add(TasksRefreshRequested(done));
+  return done.future;
 }

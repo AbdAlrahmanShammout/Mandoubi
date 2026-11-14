@@ -1,0 +1,78 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+import 'package:delivery/domain/entities/tasks/delivery_task.dart';
+import 'package:delivery/domain/entities/tasks/pharmacy_stop.dart';
+import 'package:delivery/domain/failure/failure.dart';
+import 'package:delivery/domain/usecase/tasks/list_assigned_tasks_use_case.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_event.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_state.dart';
+
+/// Reads assigned stops. It does not record a delivery or reorder the route.
+@injectable
+class TasksBloc extends Bloc<TasksEvent, TasksState> {
+  TasksBloc(this._listAssigned) : super(const TasksState()) {
+    on<TasksStarted>(_onLoad);
+    on<TasksRefreshRequested>(_onRefresh);
+    on<StopOpened>(_onOpen);
+    on<TasksStepBack>(_onBack);
+  }
+
+  final ListAssignedTasksUseCase _listAssigned;
+
+  Future<void> _onLoad(TasksStarted event, Emitter<TasksState> emit) {
+    return _load(emit);
+  }
+
+  Future<void> _onRefresh(
+    TasksRefreshRequested event,
+    Emitter<TasksState> emit,
+  ) async {
+    try {
+      await _load(emit);
+    } finally {
+      if (!event.done.isCompleted) {
+        event.done.complete();
+      }
+    }
+  }
+
+  Future<void> _load(Emitter<TasksState> emit) async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+    final result = await _listAssigned();
+    result.fold(
+      (Failure failure) =>
+          emit(state.copyWith(isLoading: false, error: failure.message)),
+      (List<DeliveryTask> tasks) => emit(
+        state.copyWith(isLoading: false, tasks: tasks, clearError: true),
+      ),
+    );
+  }
+
+  void _onOpen(StopOpened event, Emitter<TasksState> emit) {
+    final bool known = state.stops.any(
+      (PharmacyStop stop) => stop.key == event.key,
+    );
+    if (!known) {
+      return;
+    }
+    emit(
+      state.copyWith(
+        surface: TasksSurface.stop,
+        stopKey: event.key,
+        clearError: true,
+      ),
+    );
+  }
+
+  void _onBack(TasksStepBack event, Emitter<TasksState> emit) {
+    emit(
+      state.copyWith(
+        surface: TasksSurface.list,
+        clearStop: true,
+        clearError: true,
+      ),
+    );
+  }
+}

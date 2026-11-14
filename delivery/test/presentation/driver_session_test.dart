@@ -3,14 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:delivery/core/session/session_signals.dart';
 import 'package:delivery/domain/entities/auth/driver_profile.dart';
+import 'package:delivery/domain/entities/tasks/delivery_task.dart';
 import 'package:delivery/domain/failure/failure.dart';
 import 'package:delivery/domain/repositories/auth_repository.dart';
+import 'package:delivery/domain/repositories/task_repository.dart';
 import 'package:delivery/domain/usecase/auth/read_current_driver_use_case.dart';
 import 'package:delivery/domain/usecase/auth/sign_in_use_case.dart';
 import 'package:delivery/domain/usecase/auth/sign_out_use_case.dart';
+import 'package:delivery/domain/usecase/tasks/list_assigned_tasks_use_case.dart';
 import 'package:delivery/presentation/core/app/delivery_app.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_bloc.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_event.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_bloc.dart';
+import 'package:delivery/presentation/features/tasks/bloc/tasks_event.dart';
 
 void main() {
   testWidgets('a driver signs in, sees the account, then leaves the device', (
@@ -25,8 +30,11 @@ void main() {
       ReadCurrentDriverUseCase(auth),
       SessionSignals(),
     )..add(const SessionChecked());
+    final TasksBloc tasks = TasksBloc(ListAssignedTasksUseCase(_EmptyTasks()))
+      ..add(const TasksStarted());
     addTearDown(bloc.close);
-    await tester.pumpWidget(DeliveryApp(authBloc: bloc));
+    addTearDown(tasks.close);
+    await tester.pumpWidget(DeliveryApp(authBloc: bloc, tasksBloc: tasks));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), '+963911000222');
     await tester.enterText(find.byType(TextField).at(1), 'secret12');
@@ -34,7 +42,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(auth.signInCount, 1);
     expect(auth.hasSession(), isTrue);
-    expect(find.text('مهمات التسليم تظهر هنا.'), findsOneWidget);
+    expect(find.text('لا توجد مهام تسليم'), findsOneWidget);
     await tester.tap(find.text('الحساب'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('account-mobile')), findsOneWidget);
@@ -88,5 +96,12 @@ class _MemoryAuth implements AuthRepository {
   Future<Either<Failure, void>> signOut() async {
     token = null;
     return const Right(null);
+  }
+}
+
+class _EmptyTasks implements TaskRepository {
+  @override
+  Future<Either<Failure, List<DeliveryTask>>> listAssigned() async {
+    return const Right([]);
   }
 }
