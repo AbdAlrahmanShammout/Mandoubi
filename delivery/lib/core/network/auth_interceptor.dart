@@ -1,0 +1,32 @@
+import 'package:dio/dio.dart';
+import 'package:delivery/core/session/session_signals.dart';
+import 'package:delivery/core/storage/token_storage.dart';
+
+/// Attaches the driver access token and clears it when the server rejects it.
+class AuthInterceptor extends Interceptor {
+  AuthInterceptor(this._tokenStorage, this._sessionSignals);
+
+  final TokenStorage _tokenStorage;
+  final SessionSignals _sessionSignals;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final bool isSignIn = options.path.endsWith('/auth/sign-in');
+    final String? token = _tokenStorage.readToken();
+    if (!isSignIn && token != null && token.isNotEmpty) {
+      options.headers['Authorization'] = 'Bearer $token';
+    }
+    handler.next(options);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    final bool isSignIn = err.requestOptions.path.endsWith('/auth/sign-in');
+    final bool rejected = err.response?.statusCode == 401;
+    if (!isSignIn && rejected) {
+      _tokenStorage.clearToken();
+      _sessionSignals.revoke();
+    }
+    handler.next(err);
+  }
+}
