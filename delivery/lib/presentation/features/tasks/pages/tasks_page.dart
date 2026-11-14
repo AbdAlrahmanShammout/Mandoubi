@@ -14,10 +14,6 @@ import 'package:delivery/presentation/features/tasks/bloc/tasks_state.dart';
 import 'package:delivery/presentation/features/tasks/pages/pharmacy_stop_page.dart';
 import 'package:delivery/presentation/features/tasks/widgets/pharmacy_stop_tile.dart';
 
-/// Opens the result page. Tests pass their own opener.
-typedef DeliveryResultOpener =
-    Future<bool?> Function(BuildContext context, DeliveryTask task);
-
 /// Tasks tab: pharmacies to visit, then the invoices on the open stop.
 class TasksPage extends StatefulWidget {
   const TasksPage({this.openResult, super.key});

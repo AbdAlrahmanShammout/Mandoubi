@@ -6,14 +6,23 @@ import 'package:delivery/domain/entities/auth/driver_profile.dart';
 import 'package:delivery/presentation/core/widgets/shell_brand.dart';
 import 'package:delivery/presentation/core/widgets/shell_destination.dart';
 import 'package:delivery/presentation/features/auth/driver_labels.dart';
+import 'package:delivery/presentation/features/delivery/delivery_result_route.dart';
 import 'package:delivery/presentation/features/tasks/pages/tasks_page.dart';
 
 /// Signed-in frame: brand and the driver destinations.
 class AppShell extends StatefulWidget {
-  const AppShell({required this.driver, this.onSignOut, super.key});
+  const AppShell({
+    required this.driver,
+    this.onSignOut,
+    this.openResult,
+    super.key,
+  });
 
   final DriverProfile driver;
   final VoidCallback? onSignOut;
+
+  /// Set in tests. The running app opens the result page from [getIt].
+  final DeliveryResultOpener? openResult;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -34,7 +43,7 @@ class _AppShellState extends State<AppShell> {
             _ShellHeader(mobileNumber: widget.driver.mobileNumber),
             Expanded(
               child: destination.label == 'المهام'
-                  ? const TasksPage()
+                  ? TasksPage(openResult: widget.openResult)
                   : _AccountPanel(
                       driver: widget.driver,
                       onSignOut: widget.onSignOut,
