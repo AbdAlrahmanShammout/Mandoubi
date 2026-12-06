@@ -1,0 +1,106 @@
+name: Deploy backend dev
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - backend/**
+      - .github/workflows/deploy-backend-dev.yml
+
+concurrency:
+  group: deploy-backend-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build --platform linux/amd64 -t mandoubi-backend:dev backend
+
+      - name: Pack image
+        run: docker save mandoubi-backend:dev | gzip > /tmp/mandoubi-backend.tar.gz
+
+      - name: Prepare SSH
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/mandoubi-dev.pem
+          chmod 600 ~/.ssh/mandoubi-dev.pem
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Write env file
+        env:
+          NODE_ENV: ${{ secrets.NODE_ENV }}
+          APP_BODY_SIZE_LIMIT: ${{ secrets.APP_BODY_SIZE_LIMIT }}
+          JWT_ACCESS_EXPIRES_IN: ${{ secrets.JWT_ACCESS_EXPIRES_IN }}
+          JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
+          SWAGGER_ENABLED: ${{ secrets.SWAGGER_ENABLED }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
+          ADMIN_MOBILE: ${{ secrets.ADMIN_MOBILE }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          values = {
+              "NODE_ENV": os.environ["NODE_ENV"],
+              "APP_PORT": "3000",
+              "APP_BODY_SIZE_LIMIT": os.environ["APP_BODY_SIZE_LIMIT"],
+              "APP_ALLOWED_ORIGINS": f"http://{os.environ['EC2_HOST']}",
+              "JWT_ACCESS_EXPIRES_IN": os.environ["JWT_ACCESS_EXPIRES_IN"],
+              "JWT_ISSUER": os.environ["JWT_ISSUER"],
+              "SWAGGER_ENABLED": os.environ["SWAGGER_ENABLED"],
+              "DATABASE_URL": os.environ["DATABASE_URL"],
+              "JWT_ACCESS_SECRET": os.environ["JWT_ACCESS_SECRET"],
+              "ADMIN_MOBILE": os.environ["ADMIN_MOBILE"],
+              "ADMIN_PASSWORD": os.environ["ADMIN_PASSWORD"],
+          }
+          path = Path("/tmp/mandoubi-app.env")
+          path.write_text("".join(f"{key}={value}\n" for key, value in values.items()))
+          path.chmod(0o600)
+          PY
+
+      - name: Upload
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          scp -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes \
+            /tmp/mandoubi-backend.tar.gz /tmp/mandoubi-app.env \
+            "ec2-user@${EC2_HOST}:/tmp/"
+
+      - name: Migrate and restart
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          ssh -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes "ec2-user@${EC2_HOST}" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          sudo install -m 600 -o root -g root /tmp/mandoubi-app.env /opt/mandoubi/app.env
+          rm -f /tmp/mandoubi-app.env
+          gzip -dc /tmp/mandoubi-backend.tar.gz | sudo docker load
+          rm -f /tmp/mandoubi-backend.tar.gz
+          sudo docker run --rm --network pharmacy --env-file /opt/mandoubi/app.env mandoubi-backend:dev npx prisma migrate deploy
+          sudo docker rm -f pharmacy-api >/dev/null 2>&1 || true
+          sudo docker run -d \
+            --name pharmacy-api \
+            --restart unless-stopped \
+            --network pharmacy \
+            --env-file /opt/mandoubi/app.env \
+            mandoubi-backend:dev
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS http://127.0.0.1/health/ready; then
+              echo
+              exit 0
+            fi
+            sleep 5
+          done
+          sudo docker logs pharmacy-api
+          exit 1
+          REMOTE
