@@ -12,15 +12,19 @@ abstract final class DioFactory {
     SessionSignals sessionSignals, {
     bool enableLogging = kDebugMode,
   }) {
+    final Map<String, String> headers = {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+    if (AppConfig.baseUrl.contains('ngrok')) {
+      headers['ngrok-skip-browser-warning'] = 'true';
+    }
     final dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.baseUrl,
         connectTimeout: AppConfig.timeout,
         receiveTimeout: AppConfig.timeout,
-        headers: const {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-        },
+        headers: headers,
       ),
     );
     dio.interceptors.add(AuthInterceptor(tokenStorage, sessionSignals));

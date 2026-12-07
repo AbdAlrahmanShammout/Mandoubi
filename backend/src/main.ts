@@ -22,7 +22,7 @@ export async function configureApp(app: NestExpressApplication): Promise<void> {
   app.enableCors({
     origin: [...appConfig.allowedOrigins],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'ngrok-skip-browser-warning'],
     credentials: true,
     maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
   });
@@ -41,9 +41,10 @@ async function bootstrap(): Promise<void> {
 }
 
 function applySecurityHeaders(app: NestExpressApplication, swaggerConfig: SwaggerConfigService): void {
+  const sharedHeaders = { crossOriginResourcePolicy: { policy: 'cross-origin' as const } };
   app.use((request: Request, response: Response, next: NextFunction): void => {
     const isDocumentation = swaggerConfig.isEnabled && request.path.startsWith(DOCUMENTATION_PATH_PREFIX);
-    const secureHeaders = isDocumentation ? helmet({ contentSecurityPolicy: false }) : helmet();
+    const secureHeaders = isDocumentation ? helmet({ ...sharedHeaders, contentSecurityPolicy: false }) : helmet(sharedHeaders);
     secureHeaders(request, response, next);
   });
 }
