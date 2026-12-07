@@ -2,7 +2,7 @@ name: Deploy backend dev
 
 on:
   push:
-    branches: [master]
+    branches: [development]
     paths:
       - backend/**
       - .github/workflows/deploy-backend-dev.yml
