@@ -5,7 +5,6 @@ import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { multiplyMoney } from '@/modules/product/helpers/syp-price.helper';
 
 /**
@@ -18,7 +17,6 @@ export interface OrderableProduct {
   readonly status: ProductStatus;
   readonly availability: ProductAvailability;
   readonly category: ProductCategory;
-  readonly saleUnit: SaleUnit;
   readonly minimumOrderQuantity: number;
   readonly maximumOrderQuantity: number;
   readonly invoiceCurrency: InvoiceCurrency;
@@ -99,7 +97,6 @@ function prepareItem(line: OrderLineInput, product: OrderableProduct, now: Date)
       productId: product.id,
       productName: product.name,
       barcode: product.barcode,
-      saleUnit: product.saleUnit,
       paidQuantity: line.paidQuantity,
       freeQuantity: offer.freeQuantity,
       totalQuantity: offer.totalQuantity,

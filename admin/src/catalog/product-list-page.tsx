@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { searchProducts } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductAvailability, ProductCategory, ProductRecord, ProductStatus } from '@/api/api-types';
-import { saleUnitLabel } from '@/catalog/catalog-labels';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
@@ -70,7 +69,6 @@ export function ProductListPage(): ReactElement {
               <th>الباركود</th>
               <th>الشركة المصنعة</th>
               <th className="cell-center">الفئة</th>
-              <th className="cell-center">الوحدة</th>
               <th className="cell-center">التوفر</th>
               <th className="cell-center">الحالة</th>
               <th className="cell-center">عملة الفاتورة</th>
@@ -133,7 +131,6 @@ function ProductRow({ product, onOpen }: { readonly product: ProductRecord; read
       <td className="cell-center">
         <CategoryLabel kind={product.category as ProductCategory} compact />
       </td>
-      <td className="cell-center">{saleUnitLabel(product.saleUnit)}</td>
       <td className="cell-center">
         <Badge tone={product.availability === 'AVAILABLE' ? 'green' : 'red'}>{availabilityLabel(product.availability)}</Badge>
       </td>

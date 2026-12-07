@@ -5,7 +5,6 @@ import { MONEY_PATTERN } from '@/modules/product/constants/money.constant';
 import { ProductStockRequestDto } from '@/modules/product/dto/request/product-stock-request.dto';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 /**
  * Product opened by an administrator, including its warehouse quantities.
@@ -76,9 +75,6 @@ export class CreateProductRequestDto {
   @ApiProperty({ description: 'Product category', enum: ProductCategory, example: ProductCategory.NATIONAL_MEDICINE })
   @IsEnum(ProductCategory)
   category!: ProductCategory;
-  @ApiProperty({ description: 'Sale unit', enum: SaleUnit, example: SaleUnit.PACK })
-  @IsEnum(SaleUnit)
-  saleUnit!: SaleUnit;
   @ApiPropertyOptional({ description: 'Whether this product has an offer', example: false })
   @IsOptional()
   @IsBoolean()

@@ -312,7 +312,7 @@ Shared target role for every authenticated screen: **Verified** `PHARMACY` only.
 | --- | --- |
 | `id`, `name`, `barcode`, `manufacturerName`, `activeIngredient` | Identity. |
 | `imageUrl` | Current image. Null until S3 upload exists. |
-| `category`, `saleUnit` | Group and unit. |
+| `category` | Group. |
 | `availability` | `AVAILABLE` or `UNAVAILABLE`. |
 | `invoiceCurrency` | `USD` or `SYP`. |
 | `pharmacyUnitPrice`, `consumerUnitPrice` | The two prices in that currency, decimal strings. |
@@ -646,7 +646,7 @@ The app sends `Authorization: Bearer` and does not send a refresh token. No refr
 
 `InvoiceResponse` fields: `id`, `orderId`, `category`, `status`, `rejectionReasonId`, `rejectionReasonLabel`, `customReason`, `totals[]`, `items[]`, `createdAt`, `updatedAt`.
 
-`InvoiceItemResponse` fields: `id`, `productId`, `productName`, `barcode`, `saleUnit`, `paidQuantity`, `freeQuantity`, `totalQuantity`, `unitPrice`, `consumerUnitPrice`, `currency`, `lineAmount`, `primaryWarehouseId`, `offerPaidUnits`, `offerFreeUnits`, `createdAt`, `updatedAt`.
+`InvoiceItemResponse` fields: `id`, `productId`, `productName`, `barcode`, `paidQuantity`, `freeQuantity`, `totalQuantity`, `unitPrice`, `consumerUnitPrice`, `currency`, `lineAmount`, `primaryWarehouseId`, `offerPaidUnits`, `offerFreeUnits`, `createdAt`, `updatedAt`.
 
 ### 9.2 Submit error codes
 

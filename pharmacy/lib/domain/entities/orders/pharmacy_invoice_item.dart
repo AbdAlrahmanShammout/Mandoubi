@@ -7,7 +7,6 @@ class PharmacyInvoiceItem {
     required this.productId,
     required this.productName,
     required this.barcode,
-    required this.saleUnit,
     required this.paidQuantity,
     required this.freeQuantity,
     required this.totalQuantity,
@@ -24,7 +23,6 @@ class PharmacyInvoiceItem {
   final int productId;
   final String productName;
   final String barcode;
-  final SaleUnit saleUnit;
   final int paidQuantity;
   final int freeQuantity;
   final int totalQuantity;

@@ -93,7 +93,6 @@ function productBody(manufacturerId: number, warehouseId: number, barcode: strin
     maximumOrderQuantity: 10,
     lowQuantityThreshold: 2,
     category: 'FOREIGN_MEDICINE',
-    saleUnit: 'BOX',
     stocks: [{ warehouseId, quantity: 8 }],
     ...prices,
   };

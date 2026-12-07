@@ -123,7 +123,6 @@ CatalogProduct _sample({
     activeIngredient: 'Paracetamol',
     imageUrl: null,
     category: ProductCategory.nationalMedicine,
-    saleUnit: SaleUnit.pack,
     availability: availability,
     status: ProductStatus.active,
     invoiceCurrency: InvoiceCurrency.syp,

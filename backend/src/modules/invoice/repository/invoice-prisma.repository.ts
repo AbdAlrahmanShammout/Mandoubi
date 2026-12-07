@@ -99,7 +99,6 @@ function itemColumns(item: PreparedInvoiceItem): Prisma.InvoiceItemUncheckedCrea
     productId: item.productId,
     productName: item.productName,
     barcode: item.barcode,
-    saleUnit: item.saleUnit,
     paidQuantity: item.paidQuantity,
     freeQuantity: item.freeQuantity,
     totalQuantity: item.totalQuantity,

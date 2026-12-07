@@ -2,8 +2,8 @@ import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactElement 
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createProduct, getExchangeRate, getProduct, listManufacturers, listWarehouses, replaceProductStocks, updateProduct } from '@/api/admin-api-client';
 import { AdminApiError, describeAdminError } from '@/api/admin-api-error';
-import type { InvoiceCurrency, ManufacturerRecord, ProductAvailability, ProductCategory, ProductRecord, ProductStatus, ProductStockInput, ProductWriteInput, SaleUnit, WarehouseRecord } from '@/api/api-types';
-import { CATEGORY_OPTIONS, SALE_UNIT_OPTIONS } from '@/catalog/catalog-labels';
+import type { InvoiceCurrency, ManufacturerRecord, ProductAvailability, ProductCategory, ProductRecord, ProductStatus, ProductStockInput, ProductWriteInput, WarehouseRecord } from '@/api/api-types';
+import { CATEGORY_OPTIONS } from '@/catalog/catalog-labels';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { CategoryLabel } from '@/components/category-label';
 import { Field } from '@/components/field';
@@ -28,7 +28,6 @@ interface ProductDraft {
   readonly manufacturerId: string;
   readonly activeIngredient: string;
   readonly category: ProductCategory;
-  readonly saleUnit: SaleUnit;
   readonly availability: ProductAvailability;
   readonly status: ProductStatus;
   readonly calculateSypFromRate: boolean;
@@ -55,7 +54,6 @@ const EMPTY_DRAFT: ProductDraft = {
   manufacturerId: '',
   activeIngredient: '',
   category: 'NATIONAL_MEDICINE',
-  saleUnit: 'PACK',
   availability: 'AVAILABLE',
   status: 'ACTIVE',
   calculateSypFromRate: false,
@@ -176,11 +174,6 @@ export function ProductFormPage(): ReactElement {
                   {CATEGORY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </div>
-            </Field>
-            <Field label="وحدة البيع" required>
-              <select value={current.saleUnit} onChange={(event) => update({ saleUnit: event.target.value as SaleUnit })}>
-                {SALE_UNIT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
             </Field>
             {!isCreate && (
               <>
@@ -382,7 +375,6 @@ function toDraft(product: ProductRecord | null): ProductDraft {
     manufacturerId: String(product.manufacturerId),
     activeIngredient: product.activeIngredient,
     category: product.category,
-    saleUnit: product.saleUnit,
     availability: product.availability,
     status: product.status,
     calculateSypFromRate: product.calculateSypFromRate,
@@ -455,7 +447,6 @@ function buildProduct(draft: ProductDraft, isCreate: boolean): { readonly input:
     calculateSypFromRate: draft.calculateSypFromRate,
     invoiceCurrency: draft.invoiceCurrency,
     category: draft.category,
-    saleUnit: draft.saleUnit,
     offerActive: draft.offerActive,
     ...(isCreate ? {} : { availability: draft.availability, status: draft.status }),
     ...(draft.calculateSypFromRate ? {} : { pharmacyPriceSyp: pharmacySyp ?? undefined, consumerPriceSyp: consumerSyp ?? undefined }),

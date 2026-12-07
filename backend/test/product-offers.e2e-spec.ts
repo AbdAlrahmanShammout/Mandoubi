@@ -5,7 +5,6 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 describe('Product offers', () => {
   let app: NestExpressApplication;
@@ -41,15 +40,14 @@ describe('Product offers', () => {
   afterAll(async () => {
     await app.close();
   });
-  it('stores a category, a sale unit, and an offer on that product only', async () => {
+  it('stores a category and an offer on that product only', async () => {
     const plain = await request(baseUrl, '/admin/products', {
       method: 'POST',
       token: adminToken,
-      body: productBody(manufacturerId, warehouseId, `OFF1${suffix}`, { category: ProductCategory.ACCESSORY, saleUnit: SaleUnit.SACHET }),
+      body: productBody(manufacturerId, warehouseId, `OFF1${suffix}`, { category: ProductCategory.ACCESSORY }),
     });
     expect(plain.status).toBe(201);
     expect(readString(plain.body, 'category')).toBe(ProductCategory.ACCESSORY);
-    expect(readString(plain.body, 'saleUnit')).toBe(SaleUnit.SACHET);
     expect(readBoolean(plain.body, 'offerActive')).toBe(false);
     expect(readNullable(plain.body, 'offerPaidUnits')).toBeNull();
     const invalid = await request(baseUrl, '/admin/products', {
@@ -57,7 +55,6 @@ describe('Product offers', () => {
       token: adminToken,
       body: productBody(manufacturerId, warehouseId, `OFF2${suffix}`, {
         category: ProductCategory.NATIONAL_MEDICINE,
-        saleUnit: SaleUnit.PACK,
         offerActive: true,
         offerPaidUnits: 4,
         offerFreeUnits: 1,
@@ -71,7 +68,6 @@ describe('Product offers', () => {
       token: adminToken,
       body: productBody(manufacturerId, warehouseId, `OFF3${suffix}`, {
         category: ProductCategory.NATIONAL_MEDICINE,
-        saleUnit: SaleUnit.PACK,
         offerActive: true,
         offerPaidUnits: 4,
         offerFreeUnits: 1,

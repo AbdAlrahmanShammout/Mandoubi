@@ -53,10 +53,6 @@ class CatalogProductDetail extends StatelessWidget {
         _DetailLine(label: 'المادة الفعالة', value: product.activeIngredient),
         _DetailLine(label: 'الباركود', value: product.barcode),
         _DetailLine(
-          label: 'وحدة البيع',
-          value: CatalogLabels.saleUnit(product.saleUnit),
-        ),
-        _DetailLine(
           label: 'سعر الصيدلية',
           value: CatalogLabels.price(
             product.pharmacyUnitPrice,
@@ -73,7 +69,7 @@ class CatalogProductDetail extends StatelessWidget {
         _DetailLine(
           label: 'المتوفر',
           value:
-              '${product.availableQuantity} ${CatalogLabels.saleUnit(product.saleUnit)}',
+              '${product.availableQuantity}',
         ),
         _DetailLine(
           label: 'حد الطلب',

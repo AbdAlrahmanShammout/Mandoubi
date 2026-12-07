@@ -5,7 +5,6 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 let baseUrl = '';
 let adminToken = '';
@@ -193,7 +192,6 @@ function productBody(manufacturerId: number, primaryWarehouseId: number, barcode
     calculateSypFromRate: false,
     invoiceCurrency: 'SYP',
     category: ProductCategory.NATIONAL_MEDICINE,
-    saleUnit: SaleUnit.PACK,
     stocks: [{ warehouseId: primaryWarehouseId, quantity: 20 }],
   };
 }

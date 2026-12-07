@@ -1,6 +1,5 @@
 import { InvoiceItemEntity } from '@/modules/invoice/entity/invoice-item.entity';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { formatMoney } from '@/modules/product/helpers/syp-price.helper';
 import { InvoiceItemType } from '@/modules/invoice/types/invoice-details-schema.type';
 
@@ -18,7 +17,6 @@ export class InvoiceItemMapper {
       productId: payload.productId,
       productName: payload.productName,
       barcode: payload.barcode,
-      saleUnit: payload.saleUnit as SaleUnit,
       paidQuantity: payload.paidQuantity,
       freeQuantity: payload.freeQuantity,
       totalQuantity: payload.totalQuantity,

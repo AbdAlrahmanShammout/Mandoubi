@@ -5,7 +5,6 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 describe('Invoice approval and stock reservation', () => {
   let app: NestExpressApplication;
@@ -167,7 +166,6 @@ function productBody(manufacturerId: number, primaryWarehouseId: number, otherWa
     calculateSypFromRate: false,
     invoiceCurrency: 'SYP',
     category,
-    saleUnit: SaleUnit.PACK,
     offerActive,
     offerPaidUnits: offerActive ? 4 : undefined,
     offerFreeUnits: offerActive ? 1 : undefined,

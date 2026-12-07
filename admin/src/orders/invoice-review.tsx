@@ -2,7 +2,6 @@ import { useState, type FormEvent, type ReactElement } from 'react';
 import { approveInvoice, getInvoice, rejectInvoice } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { InvoiceRecord, ProductRecord, RejectionReasonRecord, WarehouseRecord } from '@/api/api-types';
-import { saleUnitLabel } from '@/catalog/catalog-labels';
 import { formatGroupedDecimal } from '@/format/format-value';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { CategoryLabel } from '@/components/category-label';
@@ -114,7 +113,6 @@ export function InvoiceReview({ invoice, products, warehouses, reasons, onChange
             <tr>
               <th>المنتج</th>
               <th>الباركود</th>
-              <th className="cell-center">الوحدة</th>
               <th className="cell-center">المدفوع</th>
               <th className="cell-center">المجاني</th>
               <th className="cell-center">الإجمالي</th>
@@ -136,7 +134,6 @@ export function InvoiceReview({ invoice, products, warehouses, reasons, onChange
                 <td>
                   <span className="barcode">{item.barcode}</span>
                 </td>
-                <td className="cell-center">{saleUnitLabel(item.saleUnit)}</td>
                 <td className="numeric-cell cell-center">{formatGroupedDecimal(item.paidQuantity)}</td>
                 <td className="numeric-cell cell-center">{formatGroupedDecimal(item.freeQuantity)}</td>
                 <td className="numeric-cell cell-center">{formatGroupedDecimal(item.totalQuantity)}</td>

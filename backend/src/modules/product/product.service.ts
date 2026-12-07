@@ -90,7 +90,6 @@ export class ProductService {
       availability: input.availability ?? ProductAvailability.AVAILABLE,
       status: input.status ?? ProductStatus.ACTIVE,
       category: input.category,
-      saleUnit: input.saleUnit,
       stocks,
       ...prices,
       ...offer,

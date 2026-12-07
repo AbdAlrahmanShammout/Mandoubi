@@ -15,7 +15,6 @@ class PharmacyProductDto {
     required this.activeIngredient,
     required this.imageUrl,
     required this.category,
-    required this.saleUnit,
     required this.availability,
     required this.status,
     required this.invoiceCurrency,
@@ -41,7 +40,6 @@ class PharmacyProductDto {
   final String activeIngredient;
   final String? imageUrl;
   final String category;
-  final String saleUnit;
   final String availability;
   final String status;
   final String invoiceCurrency;
@@ -74,7 +72,6 @@ class PharmacyProductDto {
       activeIngredient: activeIngredient,
       imageUrl: imageUrl,
       category: _required(ProductCategory.fromApi(category), category),
-      saleUnit: _required(SaleUnit.fromApi(saleUnit), saleUnit),
       availability: _required(
         ProductAvailability.fromApi(availability),
         availability,

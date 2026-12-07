@@ -8,7 +8,6 @@ import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 const now = new Date('2026-11-05T00:00:00.000Z');
 
@@ -64,7 +63,6 @@ function product(overrides: Partial<OrderableProduct> & Pick<OrderableProduct, '
     status: ProductStatus.ACTIVE,
     availability: ProductAvailability.AVAILABLE,
     category: ProductCategory.NATIONAL_MEDICINE,
-    saleUnit: SaleUnit.PACK,
     minimumOrderQuantity: 1,
     maximumOrderQuantity: 20,
     invoiceCurrency: InvoiceCurrency.SYP,

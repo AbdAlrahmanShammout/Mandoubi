@@ -4,7 +4,6 @@ import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 /**
  * Product fields the pharmacy app is allowed to see.
@@ -16,7 +15,6 @@ export interface PharmacyProductView {
   readonly activeIngredient: string;
   readonly imageUrl: string | null;
   readonly category: ProductCategory;
-  readonly saleUnit: SaleUnit;
   readonly availability: ProductAvailability;
   readonly status: ProductStatus;
   readonly invoiceCurrency: InvoiceCurrency;
@@ -49,7 +47,6 @@ export function toPharmacyProductView(product: ProductEntity): PharmacyProductVi
     activeIngredient: product.activeIngredient,
     imageUrl: product.imageUrl,
     category: product.category,
-    saleUnit: product.saleUnit,
     availability: product.availability,
     status: product.status,
     invoiceCurrency: product.invoiceCurrency,

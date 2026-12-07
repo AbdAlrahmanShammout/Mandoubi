@@ -65,7 +65,6 @@ Version 1 does not include medicine expiry dates, batch numbers, a warehouse app
 | --- | --- |
 | Product | A medicine or accessory registered in the system |
 | Manufacturer | A separate entity added from the admin dashboard and selected when a product is created |
-| Sale Unit | The unit used to order a product. The allowed values are Pack, Box, and Sachet |
 | Warehouse | The location where a product quantity is recorded |
 | Primary Warehouse | The warehouse used to display and reserve a product’s quantity. If a product has only one warehouse, that warehouse is primary automatically |
 | Exchange Rate | The value of one US dollar in Syrian pounds, managed from the admin dashboard |
@@ -99,7 +98,6 @@ A product record must contain the following fields:
 - Product image, required. The administrator uploads one image file. The server stores the file in Amazon S3.
 - Manufacturer, selected from the manufacturers registered in the admin dashboard.
 - Active ingredient.
-- Sale unit, limited to one of these values: Pack, Box, or Sachet.
 - Warehouses linked to the product, with an independent quantity for each warehouse.
 - Primary warehouse. If the product is linked to only one warehouse, that warehouse is set as primary automatically.
 - Minimum quantity that can be ordered.
@@ -130,7 +128,6 @@ The administrator must be able to:
 - Edit product data.
 - Select the manufacturer from the registered list.
 - Set the active ingredient.
-- Set the sale unit from the approved options: Pack, Box, or Sachet.
 - Link the product to one or more warehouses and set the quantity of each warehouse.
 - Assign the primary warehouse, while keeping only one primary warehouse.
 - Manually adjust each warehouse quantity when new information arrives from the warehouse owner.
@@ -320,7 +317,7 @@ The app must allow the user to:
 - Browse products by category.
 - Search by product name.
 - Search by barcode.
-- View the product image, the pharmacy selling price, and the suggested consumer price in the invoice currency selected for the product, together with the primary warehouse quantity, sale unit, and availability status.
+- View the product image, the pharmacy selling price, and the suggested consumer price in the invoice currency selected for the product, together with the primary warehouse quantity and availability status.
 - Browse and search through server-side pages. The search covers name, barcode, and category, and it is applied before the page is cut.
 - Show a “Limited quantity” label when the condition is met.
 - Prevent an unavailable product from being added to the invoice.
@@ -686,7 +683,7 @@ The system must be designed so that detailed staff permissions and additional st
 
 Version 1 meets the basic requirements when the following scenarios are true:
 
-1. The administrator can create a warehouse and add a manufacturer, then add a product, select the manufacturer from the list, link it to one or more warehouses, set each warehouse quantity, assign the primary warehouse, set its prices in US dollars and Syrian pounds, and set its category, active ingredient, and sale unit.
+1. The administrator can create a warehouse and add a manufacturer, then add a product, select the manufacturer from the list, link it to one or more warehouses, set each warehouse quantity, assign the primary warehouse, set its prices in US dollars and Syrian pounds, and set its category and active ingredient.
 2. The administrator can manually edit the quantity of each warehouse. If the product has one warehouse, that warehouse is the primary warehouse automatically.
 3. A pharmacy can sign in from one device only, and signing in from another device invalidates the previous session.
 4. A pharmacy can search for products by name, barcode, and category.

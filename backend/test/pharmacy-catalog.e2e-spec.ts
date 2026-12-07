@@ -7,7 +7,6 @@ import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 describe('Pharmacy catalog, statement, and invoice read', () => {
   let app: NestExpressApplication;
@@ -209,7 +208,6 @@ function productBody(input: {
     calculateSypFromRate: false,
     invoiceCurrency: input.invoiceCurrency,
     category: input.category,
-    saleUnit: SaleUnit.PACK,
     offerActive: false,
     stocks: [
       { warehouseId: input.warehouseId, quantity: input.quantity, isPrimary: true },

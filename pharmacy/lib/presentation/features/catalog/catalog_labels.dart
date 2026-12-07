@@ -21,14 +21,6 @@ abstract final class CatalogLabels {
     };
   }
 
-  static String saleUnit(SaleUnit unit) {
-    return switch (unit) {
-      SaleUnit.pack => 'عبوة',
-      SaleUnit.box => 'علبة',
-      SaleUnit.sachet => 'ظرف',
-    };
-  }
-
   static String currency(InvoiceCurrency currency) {
     return switch (currency) {
       InvoiceCurrency.syp => 'ل.س',

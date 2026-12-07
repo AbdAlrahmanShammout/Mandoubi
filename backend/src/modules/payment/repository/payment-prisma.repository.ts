@@ -14,7 +14,6 @@ import { invoiceTotals } from '@/modules/invoice/helpers/invoice-totals.helper';
 import { InvoiceItemEntity } from '@/modules/invoice/entity/invoice-item.entity';
 import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { formatMoney } from '@/modules/product/helpers/syp-price.helper';
 
 /**
@@ -89,7 +88,6 @@ function toItem(item: Prisma.InvoiceItemGetPayload<object>): InvoiceItemEntity {
     productId: item.productId,
     productName: item.productName,
     barcode: item.barcode,
-    saleUnit: item.saleUnit as SaleUnit,
     paidQuantity: item.paidQuantity,
     freeQuantity: item.freeQuantity,
     totalQuantity: item.totalQuantity,

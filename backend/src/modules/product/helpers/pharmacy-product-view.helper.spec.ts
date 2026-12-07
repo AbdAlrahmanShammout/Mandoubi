@@ -4,7 +4,6 @@ import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { toPharmacyProductView } from '@/modules/product/helpers/pharmacy-product-view.helper';
 import { ManufacturerEntity } from '@/modules/manufacturer/entity/manufacturer.entity';
 import { ManufacturerStatus } from '@/modules/manufacturer/enum/manufacturer-status.enum';
@@ -54,7 +53,6 @@ function productWith(input: { readonly invoiceCurrency: InvoiceCurrency; readonl
     calculateSypFromRate: false,
     invoiceCurrency: input.invoiceCurrency,
     category: ProductCategory.NATIONAL_MEDICINE,
-    saleUnit: SaleUnit.PACK,
     offerActive: false,
     offerPaidUnits: null,
     offerFreeUnits: null,

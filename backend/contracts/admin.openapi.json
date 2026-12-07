@@ -1973,16 +1973,6 @@
             ],
             "example": "NATIONAL_MEDICINE"
           },
-          "saleUnit": {
-            "type": "string",
-            "description": "Sale unit",
-            "enum": [
-              "PACK",
-              "BOX",
-              "SACHET"
-            ],
-            "example": "PACK"
-          },
           "offerActive": {
             "type": "boolean",
             "description": "Whether this product has an offer",
@@ -2027,7 +2017,6 @@
           "pharmacyPriceUsd",
           "consumerPriceUsd",
           "category",
-          "saleUnit",
           "stocks"
         ]
       },
@@ -2136,16 +2125,6 @@
               "ACCESSORY"
             ],
             "example": "FOREIGN_MEDICINE"
-          },
-          "saleUnit": {
-            "type": "string",
-            "description": "Sale unit",
-            "enum": [
-              "PACK",
-              "BOX",
-              "SACHET"
-            ],
-            "example": "BOX"
           },
           "offerActive": {
             "type": "boolean",

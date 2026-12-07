@@ -10,7 +10,6 @@ class CatalogProduct {
     required this.activeIngredient,
     required this.imageUrl,
     required this.category,
-    required this.saleUnit,
     required this.availability,
     required this.status,
     required this.invoiceCurrency,
@@ -34,7 +33,6 @@ class CatalogProduct {
   final String activeIngredient;
   final String? imageUrl;
   final ProductCategory category;
-  final SaleUnit saleUnit;
   final ProductAvailability availability;
   final ProductStatus status;
   final InvoiceCurrency invoiceCurrency;

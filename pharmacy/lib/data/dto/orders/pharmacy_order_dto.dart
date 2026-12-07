@@ -15,7 +15,6 @@ class PharmacyInvoiceItemDto {
     required this.productId,
     required this.productName,
     required this.barcode,
-    required this.saleUnit,
     required this.paidQuantity,
     required this.freeQuantity,
     required this.totalQuantity,
@@ -34,7 +33,6 @@ class PharmacyInvoiceItemDto {
   final int productId;
   final String productName;
   final String barcode;
-  final String saleUnit;
   final int paidQuantity;
   final int freeQuantity;
   final int totalQuantity;
@@ -60,7 +58,6 @@ class PharmacyInvoiceItemDto {
       productId: productId,
       productName: productName,
       barcode: barcode,
-      saleUnit: _saleUnit(saleUnit),
       paidQuantity: paidQuantity,
       freeQuantity: freeQuantity,
       totalQuantity: totalQuantity,
@@ -170,14 +167,6 @@ class PharmacyOrderDto {
       createdAt: createdAt,
     );
   }
-}
-
-SaleUnit _saleUnit(String raw) {
-  final SaleUnit? unit = SaleUnit.fromApi(raw);
-  if (unit == null) {
-    throw FormatException('Unknown sale unit $raw');
-  }
-  return unit;
 }
 
 InvoiceCurrency _currency(String raw) {

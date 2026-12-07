@@ -108,7 +108,7 @@ class _LineFacts extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '${CatalogLabels.saleUnit(line.product.saleUnit)} · ${CatalogLabels.category(line.product.category)}',
+          CatalogLabels.category(line.product.category),
           style: AppTypeScale.captionStyle.copyWith(
             color: AppColors.textSecondary,
           ),

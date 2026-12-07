@@ -5,7 +5,6 @@ import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { toPharmacyProductView } from '@/modules/product/helpers/pharmacy-product-view.helper';
 
 /**
@@ -24,8 +23,6 @@ export class PharmacyProductResponse extends BaseModelResponse {
   readonly imageUrl: string | null;
   @ApiProperty({ enum: ProductCategory, example: ProductCategory.NATIONAL_MEDICINE })
   readonly category: ProductCategory;
-  @ApiProperty({ enum: SaleUnit, example: SaleUnit.PACK })
-  readonly saleUnit: SaleUnit;
   @ApiProperty({ enum: ProductAvailability, example: ProductAvailability.AVAILABLE })
   readonly availability: ProductAvailability;
   @ApiProperty({ enum: ProductStatus, example: ProductStatus.ACTIVE })
@@ -63,7 +60,6 @@ export class PharmacyProductResponse extends BaseModelResponse {
     this.activeIngredient = view.activeIngredient;
     this.imageUrl = view.imageUrl;
     this.category = view.category;
-    this.saleUnit = view.saleUnit;
     this.availability = view.availability;
     this.status = view.status;
     this.invoiceCurrency = view.invoiceCurrency;

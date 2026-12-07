@@ -36,7 +36,6 @@ abstract final class WorkingInvoiceCodec {
       'activeIngredient': product.activeIngredient,
       'imageUrl': product.imageUrl,
       'category': product.category.apiValue,
-      'saleUnit': product.saleUnit.apiValue,
       'availability': product.availability.apiValue,
       'status': product.status.apiValue,
       'invoiceCurrency': product.invoiceCurrency.apiValue,
@@ -80,7 +79,6 @@ abstract final class WorkingInvoiceCodec {
       activeIngredient: _string(raw, 'activeIngredient'),
       imageUrl: raw['imageUrl'] as String?,
       category: _enum(ProductCategory.fromApi(raw['category'] as String)),
-      saleUnit: _enum(SaleUnit.fromApi(raw['saleUnit'] as String)),
       availability: _enum(
         ProductAvailability.fromApi(raw['availability'] as String),
       ),

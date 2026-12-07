@@ -8,7 +8,6 @@ import { PaymentKind } from '@/modules/payment/enum/payment-kind.enum';
 import { StatementCharge, StatementCredit } from '@/modules/pharmacy-ledger/helpers/build-pharmacy-statement.helper';
 import { PharmacyLedgerRepository } from '@/modules/pharmacy-ledger/repository/pharmacy-ledger.repository';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { formatMoney } from '@/modules/product/helpers/syp-price.helper';
 
 const DELIVERED_INVOICE_STATUSES = [StoredInvoiceStatus.DELIVERED_PAID, StoredInvoiceStatus.DELIVERED_UNPAID] as const;
@@ -66,7 +65,6 @@ function toItem(item: Prisma.InvoiceItemGetPayload<object>): InvoiceItemEntity {
     productId: item.productId,
     productName: item.productName,
     barcode: item.barcode,
-    saleUnit: item.saleUnit as SaleUnit,
     paidQuantity: item.paidQuantity,
     freeQuantity: item.freeQuantity,
     totalQuantity: item.totalQuantity,

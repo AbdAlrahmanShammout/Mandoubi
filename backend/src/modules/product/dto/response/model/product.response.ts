@@ -4,7 +4,6 @@ import { InternalException } from '@/common/exceptions/internal.exception';
 import { ProductEntity } from '@/modules/product/entity/product.entity';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
 import { ProductStockResponse } from '@/modules/product/dto/response/model/product-stock.response';
@@ -45,8 +44,6 @@ export class ProductResponse extends BaseModelResponse {
   readonly invoiceCurrency: InvoiceCurrency;
   @ApiProperty({ enum: ProductCategory, example: ProductCategory.NATIONAL_MEDICINE })
   readonly category: ProductCategory;
-  @ApiProperty({ enum: SaleUnit, example: SaleUnit.PACK })
-  readonly saleUnit: SaleUnit;
   @ApiProperty({ example: false })
   readonly offerActive: boolean;
   @ApiProperty({ example: 4, nullable: true })
@@ -84,7 +81,6 @@ export class ProductResponse extends BaseModelResponse {
     this.calculateSypFromRate = product.calculateSypFromRate;
     this.invoiceCurrency = product.invoiceCurrency;
     this.category = product.category;
-    this.saleUnit = product.saleUnit;
     this.offerActive = product.offerActive;
     this.offerPaidUnits = product.offerPaidUnits;
     this.offerFreeUnits = product.offerFreeUnits;

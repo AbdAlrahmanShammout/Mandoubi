@@ -80,7 +80,6 @@ export interface ProductStockRecord {
 }
 
 export type ProductCategory = 'NATIONAL_MEDICINE' | 'FOREIGN_MEDICINE' | 'ACCESSORY';
-export type SaleUnit = 'PACK' | 'BOX' | 'SACHET';
 export type InvoiceCurrency = 'USD' | 'SYP';
 export type ProductAvailability = 'AVAILABLE' | 'UNAVAILABLE';
 export type ProductStatus = 'ACTIVE' | 'DISABLED';
@@ -103,7 +102,6 @@ export interface ProductRecord {
   readonly calculateSypFromRate: boolean;
   readonly invoiceCurrency: InvoiceCurrency;
   readonly category: ProductCategory;
-  readonly saleUnit: SaleUnit;
   readonly offerActive: boolean;
   readonly offerPaidUnits: number | null;
   readonly offerFreeUnits: number | null;
@@ -137,7 +135,6 @@ export interface ProductWriteInput {
   readonly calculateSypFromRate: boolean;
   readonly invoiceCurrency: InvoiceCurrency;
   readonly category: ProductCategory;
-  readonly saleUnit: SaleUnit;
   readonly availability?: ProductAvailability;
   readonly status?: ProductStatus;
   readonly offerActive: boolean;
@@ -186,7 +183,6 @@ export interface InvoiceItemRecord {
   readonly productId: number;
   readonly productName: string;
   readonly barcode: string;
-  readonly saleUnit: SaleUnit;
   readonly paidQuantity: number;
   readonly freeQuantity: number;
   readonly totalQuantity: number;

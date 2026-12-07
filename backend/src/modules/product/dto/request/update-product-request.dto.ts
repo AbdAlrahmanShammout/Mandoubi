@@ -3,7 +3,6 @@ import { IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, Matches, 
 import { MONEY_PATTERN } from '@/modules/product/constants/money.constant';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
 
@@ -95,10 +94,6 @@ export class UpdateProductRequestDto {
   @IsOptional()
   @IsEnum(ProductCategory)
   category?: ProductCategory;
-  @ApiPropertyOptional({ description: 'Sale unit', enum: SaleUnit, example: SaleUnit.BOX })
-  @IsOptional()
-  @IsEnum(SaleUnit)
-  saleUnit?: SaleUnit;
   @ApiPropertyOptional({ description: 'Whether this product has an offer', example: true })
   @IsOptional()
   @IsBoolean()

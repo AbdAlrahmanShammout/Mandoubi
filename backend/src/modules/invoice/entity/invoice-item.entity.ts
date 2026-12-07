@@ -1,6 +1,5 @@
 import { BaseEntity } from '@/common/base/base.entity';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 import { InvoiceItemZodType } from '@/modules/invoice/zod/invoice-item.zod';
 
 /**
@@ -11,7 +10,6 @@ export class InvoiceItemEntity extends BaseEntity {
   productId!: number;
   productName!: string;
   barcode!: string;
-  saleUnit!: SaleUnit;
   paidQuantity!: number;
   freeQuantity!: number;
   totalQuantity!: number;

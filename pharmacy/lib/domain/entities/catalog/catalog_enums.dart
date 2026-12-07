@@ -18,26 +18,6 @@ enum ProductCategory {
   }
 }
 
-/// The unit a pharmacy orders. Free units use the same unit.
-enum SaleUnit {
-  pack('PACK'),
-  box('BOX'),
-  sachet('SACHET');
-
-  const SaleUnit(this.apiValue);
-
-  final String apiValue;
-
-  static SaleUnit? fromApi(String value) {
-    for (final SaleUnit unit in SaleUnit.values) {
-      if (unit.apiValue == value) {
-        return unit;
-      }
-    }
-    return null;
-  }
-}
-
 /// Whether the primary warehouse can fill an order for this product.
 enum ProductAvailability {
   available('AVAILABLE'),

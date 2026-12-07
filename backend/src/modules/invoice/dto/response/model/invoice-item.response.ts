@@ -2,7 +2,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import { BaseModelResponse } from '@/common/base/base-model.response';
 import { InvoiceItemEntity } from '@/modules/invoice/entity/invoice-item.entity';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
-import { SaleUnit } from '@/modules/product/enum/sale-unit.enum';
 
 /**
  * Snapshotted product line on an invoice.
@@ -14,8 +13,6 @@ export class InvoiceItemResponse extends BaseModelResponse {
   readonly productName: string;
   @ApiProperty({ example: '6281000000001' })
   readonly barcode: string;
-  @ApiProperty({ enum: SaleUnit, example: SaleUnit.PACK })
-  readonly saleUnit: SaleUnit;
   @ApiProperty({ example: 8 })
   readonly paidQuantity: number;
   @ApiProperty({ example: 2 })
@@ -41,7 +38,6 @@ export class InvoiceItemResponse extends BaseModelResponse {
     this.productId = item.productId;
     this.productName = item.productName;
     this.barcode = item.barcode;
-    this.saleUnit = item.saleUnit;
     this.paidQuantity = item.paidQuantity;
     this.freeQuantity = item.freeQuantity;
     this.totalQuantity = item.totalQuantity;

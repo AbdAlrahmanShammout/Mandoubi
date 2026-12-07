@@ -513,7 +513,23 @@ a.icon-action {
 .admin-app .primary-radio,
 .admin-app .spec-label,
 .admin-app .rate-card > span,
-.admin-app .rate-card p {
+.admin-app .rate-card p,
+.admin-app .first-rate-state small,
+.admin-app .invoice-currency p,
+.admin-app .warehouse-head {
+  font-size: 13px;
+}
+
+.admin-app .first-rate-state b {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.admin-app .first-rate-state small {
+  line-height: 1.7;
+}
+
+.admin-app .radio small {
   font-size: 13px;
 }
 

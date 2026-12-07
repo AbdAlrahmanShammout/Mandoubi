@@ -51,7 +51,7 @@ class CatalogProductRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${CatalogLabels.saleUnit(product.saleUnit)} · ${product.barcode}',
+                        product.barcode,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypeScale.captionStyle.copyWith(

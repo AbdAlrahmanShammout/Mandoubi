@@ -16,7 +16,6 @@ import {
   ProductAvailability,
   ProductCategory,
   RecordStatus,
-  SaleUnit,
 } from '@prisma/client';
 
 /** Shared sign-in password for the seeded pharmacies and drivers. The admin account is left as it is. */
@@ -128,7 +127,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.ibnSina,
       activeIngredient: 'Paracetamol',
       category: ProductCategory.NATIONAL_MEDICINE,
-      saleUnit: SaleUnit.PACK,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '0.30',
       pharmacySyp: '4500.00',
@@ -146,7 +144,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.unipharma,
       activeIngredient: 'Amoxicillin',
       category: ProductCategory.NATIONAL_MEDICINE,
-      saleUnit: SaleUnit.BOX,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '0.80',
       pharmacySyp: '12000.00',
@@ -163,7 +160,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.dimas,
       activeIngredient: 'Ibuprofen',
       category: ProductCategory.NATIONAL_MEDICINE,
-      saleUnit: SaleUnit.PACK,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '0.47',
       pharmacySyp: '7000.00',
@@ -180,7 +176,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.amifar,
       activeIngredient: 'Omeprazole',
       category: ProductCategory.NATIONAL_MEDICINE,
-      saleUnit: SaleUnit.PACK,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '1.20',
       pharmacySyp: '18000.00',
@@ -197,7 +192,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.medco,
       activeIngredient: 'Amlodipine',
       category: ProductCategory.NATIONAL_MEDICINE,
-      saleUnit: SaleUnit.PACK,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '0.60',
       pharmacySyp: '9000.00',
@@ -214,7 +208,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.pharmax,
       activeIngredient: 'Cetirizine',
       category: ProductCategory.NATIONAL_MEDICINE,
-      saleUnit: SaleUnit.PACK,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '0.40',
       pharmacySyp: '6000.00',
@@ -232,7 +225,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.ibnSina,
       activeIngredient: 'Cholecalciferol',
       category: ProductCategory.NATIONAL_MEDICINE,
-      saleUnit: SaleUnit.SACHET,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '0.53',
       pharmacySyp: '8000.00',
@@ -250,7 +242,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.sanofi,
       activeIngredient: 'Amoxicillin and clavulanic acid',
       category: ProductCategory.FOREIGN_MEDICINE,
-      saleUnit: SaleUnit.BOX,
       currency: InvoiceCurrency.USD,
       pharmacyUsd: '8.50',
       pharmacySyp: '127500.00',
@@ -267,7 +258,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.pfizer,
       activeIngredient: 'Losartan',
       category: ProductCategory.FOREIGN_MEDICINE,
-      saleUnit: SaleUnit.PACK,
       currency: InvoiceCurrency.USD,
       pharmacyUsd: '3.25',
       pharmacySyp: '48750.00',
@@ -284,7 +274,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.supplies,
       activeIngredient: 'Nitrile gloves',
       category: ProductCategory.ACCESSORY,
-      saleUnit: SaleUnit.BOX,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '1.67',
       pharmacySyp: '25000.00',
@@ -303,7 +292,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.supplies,
       activeIngredient: 'Medical masks',
       category: ProductCategory.ACCESSORY,
-      saleUnit: SaleUnit.BOX,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '1.00',
       pharmacySyp: '15000.00',
@@ -321,7 +309,6 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       manufacturerId: manufacturers.supplies,
       activeIngredient: 'Disposable syringe',
       category: ProductCategory.ACCESSORY,
-      saleUnit: SaleUnit.BOX,
       currency: InvoiceCurrency.SYP,
       pharmacyUsd: '0.53',
       pharmacySyp: '8000.00',
@@ -381,7 +368,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     createdAt: daysFromToday(-20),
     category: ProductCategory.ACCESSORY,
     status: InvoiceStatus.RETURNED_TO_WAREHOUSE,
-    lines: [line(input.products.syringes, 'سيرنغ 5 مل', '6281001100012', SaleUnit.BOX, 2, 0, '8000.00', '10000.00', InvoiceCurrency.SYP, '16000.00', input.homs)],
+    lines: [line(input.products.syringes, 'سيرنغ 5 مل', '6281001100012', 2, 0, '8000.00', '10000.00', InvoiceCurrency.SYP, '16000.00', input.homs)],
   });
   await closeDelivery(tx, {
     invoiceId: returnedMiss.invoiceId,
@@ -397,7 +384,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     createdAt: daysFromToday(-16),
     category: ProductCategory.NATIONAL_MEDICINE,
     status: InvoiceStatus.RETURNED_TO_WAREHOUSE,
-    lines: [line(input.products.ibuprofen, 'إيبوبروفين 400 ملغ', '6281001100003', SaleUnit.PACK, 1, 0, '7000.00', '8500.00', InvoiceCurrency.SYP, '7000.00', input.homs)],
+    lines: [line(input.products.ibuprofen, 'إيبوبروفين 400 ملغ', '6281001100003', 1, 0, '7000.00', '8500.00', InvoiceCurrency.SYP, '7000.00', input.homs)],
   });
   await closeDelivery(tx, {
     invoiceId: returnedUnpaid.invoiceId,
@@ -413,7 +400,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     createdAt: daysFromToday(-12),
     category: ProductCategory.FOREIGN_MEDICINE,
     status: InvoiceStatus.DELIVERED_PAID,
-    lines: [line(input.products.augmentin, 'أوغمنتين 1 غ', '6281001100008', SaleUnit.BOX, 1, 0, '8.50', '11.00', InvoiceCurrency.USD, '8.50', input.homs)],
+    lines: [line(input.products.augmentin, 'أوغمنتين 1 غ', '6281001100008', 1, 0, '8.50', '11.00', InvoiceCurrency.USD, '8.50', input.homs)],
   });
   const settledPayment = await collect(tx, {
     pharmacyId: input.amal,
@@ -445,7 +432,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
   });
   const hayatOrder = await tx.order.create({ data: { pharmacyId: input.hayat, createdAt: daysFromToday(-7) } });
   const paid = await invoice(tx, hayatOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.DELIVERED_PAID, [
-    line(input.products.amoxicillin, 'أموكسيسيلين 500 ملغ', '6281001100002', SaleUnit.BOX, 2, 0, '12000.00', '15000.00', InvoiceCurrency.SYP, '24000.00', input.homs),
+    line(input.products.amoxicillin, 'أموكسيسيلين 500 ملغ', '6281001100002', 2, 0, '12000.00', '15000.00', InvoiceCurrency.SYP, '24000.00', input.homs),
   ]);
   await collect(tx, {
     pharmacyId: input.hayat,
@@ -466,7 +453,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     occurredAt: daysFromToday(-6),
   });
   const unpaid = await invoice(tx, hayatOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.DELIVERED_UNPAID, [
-    line(input.products.paracetamol, 'باراسيتامول 500 ملغ', '6281001100001', SaleUnit.PACK, 8, 2, '4500.00', '5500.00', InvoiceCurrency.SYP, '36000.00', input.homs, 4, 1),
+    line(input.products.paracetamol, 'باراسيتامول 500 ملغ', '6281001100001', 8, 2, '4500.00', '5500.00', InvoiceCurrency.SYP, '36000.00', input.homs, 4, 1),
   ]);
   await closeDelivery(tx, {
     invoiceId: unpaid,
@@ -477,7 +464,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     occurredAt: daysFromToday(-6),
   });
   const missed = await invoice(tx, hayatOrder.id, ProductCategory.ACCESSORY, InvoiceStatus.NOT_DELIVERED, [
-    line(input.products.masks, 'كمامات طبية', '6281001100011', SaleUnit.BOX, 3, 0, '15000.00', '18000.00', InvoiceCurrency.SYP, '45000.00', input.homs),
+    line(input.products.masks, 'كمامات طبية', '6281001100011', 3, 0, '15000.00', '18000.00', InvoiceCurrency.SYP, '45000.00', input.homs),
   ]);
   await closeDelivery(tx, {
     invoiceId: missed,
@@ -490,27 +477,27 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
   });
   const amalOrder = await tx.order.create({ data: { pharmacyId: input.amal, createdAt: daysFromToday(-2) } });
   const assigned = await invoice(tx, amalOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.ASSIGNED, [
-    line(input.products.omeprazole, 'أوميبرازول 20 ملغ', '6281001100004', SaleUnit.PACK, 2, 0, '18000.00', '22000.00', InvoiceCurrency.SYP, '36000.00', input.homs),
+    line(input.products.omeprazole, 'أوميبرازول 20 ملغ', '6281001100004', 2, 0, '18000.00', '22000.00', InvoiceCurrency.SYP, '36000.00', input.homs),
   ]);
   await tx.deliveryAssignment.create({ data: { invoiceId: assigned, driverId: input.ahmad, assignedByUserId: input.adminId, createdAt: daysFromToday(-1) } });
   const onTheWay = await invoice(tx, amalOrder.id, ProductCategory.FOREIGN_MEDICINE, InvoiceStatus.OUT_FOR_DELIVERY, [
-    line(input.products.losartan, 'لوسارتان 50 ملغ', '6281001100009', SaleUnit.PACK, 4, 0, '3.25', '4.50', InvoiceCurrency.USD, '13.00', input.damascus),
+    line(input.products.losartan, 'لوسارتان 50 ملغ', '6281001100009', 4, 0, '3.25', '4.50', InvoiceCurrency.USD, '13.00', input.damascus),
   ]);
   await tx.deliveryAssignment.create({ data: { invoiceId: onTheWay, driverId: input.samer, assignedByUserId: input.adminId, createdAt: daysFromToday(-1) } });
   const shifaOrder = await tx.order.create({ data: { pharmacyId: input.shifa, createdAt: daysFromToday(-1) } });
   await invoice(tx, shifaOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.APPROVED, [
-    line(input.products.amlodipine, 'أملوديبين 5 ملغ', '6281001100005', SaleUnit.PACK, 3, 0, '9000.00', '11000.00', InvoiceCurrency.SYP, '27000.00', input.homs),
+    line(input.products.amlodipine, 'أملوديبين 5 ملغ', '6281001100005', 3, 0, '9000.00', '11000.00', InvoiceCurrency.SYP, '27000.00', input.homs),
   ]);
   await invoice(tx, shifaOrder.id, ProductCategory.ACCESSORY, InvoiceStatus.REJECTED, [
-    line(input.products.gloves, 'قفازات فحص', '6281001100010', SaleUnit.BOX, 2, 0, '25000.00', '30000.00', InvoiceCurrency.SYP, '50000.00', input.homs),
+    line(input.products.gloves, 'قفازات فحص', '6281001100010', 2, 0, '25000.00', '30000.00', InvoiceCurrency.SYP, '50000.00', input.homs),
   ], input.outOfStockId);
   const pendingOrder = await tx.order.create({ data: { pharmacyId: input.noor, createdAt: new Date() } });
   await invoice(tx, pendingOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.PENDING, [
-    line(input.products.paracetamol, 'باراسيتامول 500 ملغ', '6281001100001', SaleUnit.PACK, 4, 1, '4500.00', '5500.00', InvoiceCurrency.SYP, '18000.00', input.homs, 4, 1),
-    line(input.products.ibuprofen, 'إيبوبروفين 400 ملغ', '6281001100003', SaleUnit.PACK, 2, 0, '7000.00', '8500.00', InvoiceCurrency.SYP, '14000.00', input.homs),
+    line(input.products.paracetamol, 'باراسيتامول 500 ملغ', '6281001100001', 4, 1, '4500.00', '5500.00', InvoiceCurrency.SYP, '18000.00', input.homs, 4, 1),
+    line(input.products.ibuprofen, 'إيبوبروفين 400 ملغ', '6281001100003', 2, 0, '7000.00', '8500.00', InvoiceCurrency.SYP, '14000.00', input.homs),
   ]);
   await invoice(tx, pendingOrder.id, ProductCategory.FOREIGN_MEDICINE, InvoiceStatus.PENDING, [
-    line(input.products.augmentin, 'أوغمنتين 1 غ', '6281001100008', SaleUnit.BOX, 2, 0, '8.50', '11.00', InvoiceCurrency.USD, '17.00', input.homs),
+    line(input.products.augmentin, 'أوغمنتين 1 غ', '6281001100008', 2, 0, '8.50', '11.00', InvoiceCurrency.USD, '17.00', input.homs),
   ]);
   await tx.notification.createMany({
     data: [
@@ -634,7 +621,6 @@ function line(
   productId: number,
   name: string,
   barcode: string,
-  saleUnit: SaleUnit,
   paid: number,
   free: number,
   unitPrice: string,
@@ -650,7 +636,6 @@ function line(
       product: { connect: { id: productId } },
       productName: name,
       barcode,
-      saleUnit,
       paidQuantity: paid,
       freeQuantity: free,
       totalQuantity: paid + free,
@@ -671,7 +656,6 @@ interface ProductSeed {
   readonly manufacturerId: number;
   readonly activeIngredient: string;
   readonly category: ProductCategory;
-  readonly saleUnit: SaleUnit;
   readonly currency: InvoiceCurrency;
   readonly pharmacyUsd: string;
   readonly pharmacySyp: string;
@@ -706,7 +690,6 @@ async function product(tx: Prisma.TransactionClient, input: ProductSeed): Promis
       calculateSypFromRate: input.fromRate,
       invoiceCurrency: input.currency,
       category: input.category,
-      saleUnit: input.saleUnit,
       offerActive: input.offer !== undefined,
       offerPaidUnits: input.offer?.paid ?? null,
       offerFreeUnits: input.offer?.free ?? null,

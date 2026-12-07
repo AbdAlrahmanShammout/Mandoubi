@@ -93,7 +93,7 @@ class _SnapshotLine extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '${item.barcode} · ${CatalogLabels.saleUnit(item.saleUnit)}',
+            item.barcode,
             style: AppTypeScale.captionStyle.copyWith(
               color: AppColors.textSecondary,
             ),

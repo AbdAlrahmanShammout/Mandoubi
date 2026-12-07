@@ -45,7 +45,6 @@ CatalogProduct _product() {
     activeIngredient: 'Paracetamol',
     imageUrl: null,
     category: ProductCategory.nationalMedicine,
-    saleUnit: SaleUnit.pack,
     availability: ProductAvailability.available,
     status: ProductStatus.active,
     invoiceCurrency: InvoiceCurrency.syp,

@@ -117,7 +117,6 @@ function toOrderableProduct(product: ProductEntity): OrderableProduct {
     status: product.status,
     availability: product.availability,
     category: product.category,
-    saleUnit: product.saleUnit,
     minimumOrderQuantity: product.minimumOrderQuantity,
     maximumOrderQuantity: product.maximumOrderQuantity,
     invoiceCurrency: product.invoiceCurrency,
