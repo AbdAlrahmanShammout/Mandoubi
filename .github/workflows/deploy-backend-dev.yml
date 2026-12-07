@@ -54,7 +54,7 @@ jobs:
               "NODE_ENV": os.environ["NODE_ENV"],
               "APP_PORT": "3000",
               "APP_BODY_SIZE_LIMIT": os.environ["APP_BODY_SIZE_LIMIT"],
-              "APP_ALLOWED_ORIGINS": f"http://{os.environ['EC2_HOST']}",
+              "APP_ALLOWED_ORIGINS": f"http://{os.environ['EC2_HOST']},https://mandoubi-dev.netlify.app",
               "JWT_ACCESS_EXPIRES_IN": os.environ["JWT_ACCESS_EXPIRES_IN"],
               "JWT_ISSUER": os.environ["JWT_ISSUER"],
               "SWAGGER_ENABLED": os.environ["SWAGGER_ENABLED"],

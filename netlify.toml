@@ -5,7 +5,12 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  VITE_ADMIN_API_BASE_URL = "http://13.50.163.197"
+
+[[redirects]]
+  from = "/admin/*"
+  to = "http://13.50.163.197/admin/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"
