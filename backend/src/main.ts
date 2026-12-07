@@ -22,7 +22,7 @@ export async function configureApp(app: NestExpressApplication): Promise<void> {
   app.enableCors({
     origin: [...appConfig.allowedOrigins],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'ngrok-skip-browser-warning'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
     maxAge: CORS_PREFLIGHT_MAX_AGE_SECONDS,
   });
