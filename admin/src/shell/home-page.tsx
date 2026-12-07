@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import type { OrderRecord, PageResult } from '@/api/api-types';
-import { listNotifications, searchOrders } from '@/api/admin-api-client';
+import { countUnreadNotifications, searchOrders } from '@/api/admin-api-client';
 import { DetailParts } from '@/components/detail-parts';
 import { Icon } from '@/components/icon';
 import { formatDate } from '@/format/format-value';
@@ -23,11 +23,11 @@ export function HomePage(): ReactElement {
       searchOrders({ status: 'PENDING', limit: 1, offset: 0 }).catch(() => emptyPage),
       searchOrders({ status: 'PARTIALLY_APPROVED', limit: 1, offset: 0 }).catch(() => emptyPage),
       searchOrders({ limit: 1, offset: 0 }).catch(() => emptyPage),
-      listNotifications().catch(() => []),
-    ]).then(([pending, partial, newest, notifications]) => {
+      countUnreadNotifications().catch(() => ({ count: 0 })),
+    ]).then(([pending, partial, newest, unread]) => {
       setSnapshot({
         reviewCount: pending.total + partial.total,
-        unreadCount: notifications.filter((notification) => notification.readAt === null).length,
+        unreadCount: unread.count,
         nextOrder: newest.items[0] ?? null,
       });
     });

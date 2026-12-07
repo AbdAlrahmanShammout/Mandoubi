@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:delivery/core/di/injection.dart';
 import 'package:delivery/core/theme/app_theme.dart';
 import 'package:delivery/domain/entities/auth/driver_profile.dart';
+import 'package:delivery/domain/repositories/notification_repository.dart';
 import 'package:delivery/presentation/core/app/app_shell.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_bloc.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_event.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_state.dart';
-import 'package:delivery/core/di/injection.dart';
 import 'package:delivery/presentation/features/auth/pages/sign_in_page.dart';
 import 'package:delivery/presentation/features/delivery/delivery_result_route.dart';
 import 'package:delivery/presentation/features/tasks/bloc/tasks_bloc.dart';
@@ -118,6 +119,9 @@ class _SignedInShell extends StatelessWidget {
       driver: driver,
       onSignOut: onSignOut,
       openResult: openResult,
+      notifications: getIt.isRegistered<NotificationRepository>()
+          ? getIt<NotificationRepository>()
+          : null,
     );
     final TasksBloc? injected = tasksBloc;
     if (injected != null) {

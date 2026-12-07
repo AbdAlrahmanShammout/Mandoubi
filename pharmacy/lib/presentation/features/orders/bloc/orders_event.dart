@@ -31,6 +31,14 @@ final class InvoiceOpened extends OrdersEvent {
   final int id;
 }
 
+/// Loads an order and opens one of its invoices. Used from a notification.
+final class OrdersInvoiceTargeted extends OrdersEvent {
+  const OrdersInvoiceTargeted({required this.orderId, required this.invoiceId});
+
+  final int orderId;
+  final int invoiceId;
+}
+
 /// Returns from an invoice to its order, or from an order to the list.
 final class OrdersStepBack extends OrdersEvent {
   const OrdersStepBack();

@@ -21,7 +21,7 @@ import { DriverReportPage } from '@/reports/driver-report-page';
 import { ProductReportPage } from '@/reports/product-report-page';
 import { ReportsPage } from '@/reports/reports-page';
 import { SalesReportPage } from '@/reports/sales-report-page';
-import { PlaceholderPage } from '@/shell/placeholder-page';
+import { NotificationListPage } from '@/notifications/notification-list-page';
 
 /**
  * Admin dashboard routes. Every authenticated call stays on the admin audience.
@@ -53,7 +53,7 @@ export function AppRoutes(): ReactElement {
         <Route path="reports/products" element={<ProductReportPage />} />
         <Route path="reports/debts" element={<DebtReportPage />} />
         <Route path="reports/drivers" element={<DriverReportPage />} />
-        <Route path="notifications" element={<PlaceholderPage crumb="الإشعارات" title="الإشعارات" description="صندوق إشعارات الإدارة يُبنى مع التقارير." />} />
+        <Route path="notifications" element={<NotificationListPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

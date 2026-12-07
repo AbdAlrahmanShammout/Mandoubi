@@ -7,6 +7,7 @@ import { AuditService } from '@/modules/audit/audit.service';
 import { InvoiceEntity } from '@/modules/invoice/entity/invoice.entity';
 import { NotificationAudience } from '@/modules/notification/enum/notification-audience.enum';
 import { NotificationKind } from '@/modules/notification/enum/notification-kind.enum';
+import { driverCollectionCopy, paymentRecordedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
 import { invoiceTotals } from '@/modules/invoice/helpers/invoice-totals.helper';
 import { PaymentMethod } from '@/modules/payment/enum/payment-method.enum';
@@ -74,12 +75,13 @@ export class PaymentService {
         allocations,
       }, context);
       await this.recordPayment(input.actorUserId, payment, context);
+      const receiptCopy = paymentRecordedCopy(payment.amount, payment.currency);
       await this.notificationService.notify({
         audience: NotificationAudience.PHARMACY,
         audienceId: input.pharmacyId,
         kind: NotificationKind.PAYMENT_RECORDED,
-        title: 'Payment recorded',
-        body: `A receipt of ${payment.amount} ${payment.currency} was recorded`,
+        title: receiptCopy.title,
+        body: receiptCopy.body,
         resourceType: 'payment',
         resourceId: payment.id,
       }, context);
@@ -104,12 +106,13 @@ export class PaymentService {
         allocations: [{ invoiceId: input.invoice.id, amount: total.amount, currency: total.currency }],
       }, context);
       await this.recordPayment(input.actorUserId, payment, context);
+      const collectionCopy = driverCollectionCopy(payment.amount, payment.currency);
       await this.notificationService.notify({
         audience: NotificationAudience.PHARMACY,
         audienceId: input.pharmacyId,
         kind: NotificationKind.PAYMENT_RECORDED,
-        title: 'Payment recorded',
-        body: `The driver collected ${payment.amount} ${payment.currency}`,
+        title: collectionCopy.title,
+        body: collectionCopy.body,
         resourceType: 'payment',
         resourceId: payment.id,
       }, context);

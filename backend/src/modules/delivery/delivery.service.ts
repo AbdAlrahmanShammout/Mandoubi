@@ -19,6 +19,7 @@ import { AuditAction } from '@/modules/audit/enum/audit-action.enum';
 import { AuditService } from '@/modules/audit/audit.service';
 import { NotificationAudience } from '@/modules/notification/enum/notification-audience.enum';
 import { NotificationKind } from '@/modules/notification/enum/notification-kind.enum';
+import { amountDueCopy, deliveryUpdatedCopy, invoiceAssignedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { ProductService } from '@/modules/product/product.service';
@@ -184,21 +185,24 @@ export class DeliveryService {
     }, context);
   }
   private async notifyAssigned(invoiceId: number, driverId: number, pharmacyId: number | undefined, context: TransactionContext): Promise<void> {
-    const message = { kind: NotificationKind.INVOICE_ASSIGNED, title: 'Invoice assigned', body: `Invoice ${invoiceId} was assigned`, resourceType: 'invoice', resourceId: invoiceId };
+    const assignedCopy = invoiceAssignedCopy(invoiceId);
+    const message = { kind: NotificationKind.INVOICE_ASSIGNED, title: assignedCopy.title, body: assignedCopy.body, resourceType: 'invoice', resourceId: invoiceId };
     await this.notificationService.notify({ ...message, audience: NotificationAudience.DRIVER, audienceId: driverId }, context);
     if (pharmacyId !== undefined) {
       await this.notificationService.notify({ ...message, audience: NotificationAudience.PHARMACY, audienceId: pharmacyId }, context);
     }
   }
   private async notifyDelivery(invoiceId: number, pharmacyId: number | undefined, status: InvoiceStatus, context: TransactionContext): Promise<void> {
-    const message = { title: 'Delivery updated', body: `Invoice ${invoiceId} is ${status}`, resourceType: 'invoice', resourceId: invoiceId };
+    const updatedCopy = deliveryUpdatedCopy(invoiceId, status);
+    const message = { title: updatedCopy.title, body: updatedCopy.body, resourceType: 'invoice', resourceId: invoiceId };
     await this.notificationService.notify({ ...message, audience: NotificationAudience.ADMIN, audienceId: null, kind: NotificationKind.DELIVERY_UPDATED }, context);
     if (pharmacyId === undefined) {
       return;
     }
     await this.notificationService.notify({ ...message, audience: NotificationAudience.PHARMACY, audienceId: pharmacyId, kind: NotificationKind.DELIVERY_UPDATED }, context);
     if (status === InvoiceStatus.DELIVERED_UNPAID) {
-      await this.notificationService.notify({ ...message, audience: NotificationAudience.PHARMACY, audienceId: pharmacyId, kind: NotificationKind.AMOUNT_DUE, title: 'Amount due', body: `Invoice ${invoiceId} remains due` }, context);
+      const dueCopy = amountDueCopy(invoiceId);
+      await this.notificationService.notify({ ...message, audience: NotificationAudience.PHARMACY, audienceId: pharmacyId, kind: NotificationKind.AMOUNT_DUE, title: dueCopy.title, body: dueCopy.body }, context);
     }
   }
 }

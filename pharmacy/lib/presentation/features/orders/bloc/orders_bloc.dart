@@ -20,6 +20,7 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
     on<OrdersRefreshRequested>(_onRefresh);
     on<OrderOpened>(_onOpenOrder);
     on<InvoiceOpened>(_onOpenInvoice);
+    on<OrdersInvoiceTargeted>(_onTargetInvoice);
     on<OrdersStepBack>(_onBack);
   }
 
@@ -90,6 +91,35 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
           clearError: true,
         ),
       ),
+    );
+  }
+
+  Future<void> _onTargetInvoice(
+    OrdersInvoiceTargeted event,
+    Emitter<OrdersState> emit,
+  ) async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+    final result = await _readOrder(event.orderId);
+    result.fold(
+      (Failure failure) =>
+          emit(state.copyWith(isLoading: false, error: failure.message)),
+      (PharmacyOrder order) {
+        if (order.invoiceById(event.invoiceId) == null) {
+          emit(
+            state.copyWith(isLoading: false, error: 'تعذر فتح الفاتورة'),
+          );
+          return;
+        }
+        emit(
+          state.copyWith(
+            isLoading: false,
+            order: order,
+            invoiceId: event.invoiceId,
+            surface: OrdersSurface.invoice,
+            clearError: true,
+          ),
+        );
+      },
     );
   }
 

@@ -2,6 +2,7 @@ import type {
   AdminUser,
   ExchangeRateRecord,
   ManufacturerRecord,
+  NotificationListQuery,
   NotificationRecord,
   DebtReport,
   DriverPosition,
@@ -163,8 +164,20 @@ export function replaceExchangeRate(usdToSyp: string): Promise<ExchangeRateRecor
   return request<ExchangeRateRecord>('/admin/exchange-rate', { method: 'PUT', body: { usdToSyp } });
 }
 
-export function listNotifications(): Promise<NotificationRecord[]> {
-  return request<NotificationRecord[]>('/admin/notifications');
+export function searchNotifications(query: NotificationListQuery): Promise<PageResult<NotificationRecord>> {
+  return request<PageResult<NotificationRecord>>(`/admin/notifications${toQuery(query)}`);
+}
+
+export function countUnreadNotifications(): Promise<{ readonly count: number }> {
+  return request<{ readonly count: number }>('/admin/notifications/unread-count');
+}
+
+export function markNotificationRead(id: number): Promise<NotificationRecord> {
+  return request<NotificationRecord>(`/admin/notifications/${id}/read`, { method: 'POST' });
+}
+
+export function markAllNotificationsRead(): Promise<{ readonly updated: number }> {
+  return request<{ readonly updated: number }>('/admin/notifications/read', { method: 'POST' });
 }
 
 export function searchOrders(query: OrderListQuery): Promise<PageResult<OrderRecord>> {

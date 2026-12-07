@@ -14,6 +14,7 @@ import { AuditAction } from '@/modules/audit/enum/audit-action.enum';
 import { AuditService } from '@/modules/audit/audit.service';
 import { NotificationAudience } from '@/modules/notification/enum/notification-audience.enum';
 import { NotificationKind } from '@/modules/notification/enum/notification-kind.enum';
+import { invoiceApprovedCopy, invoiceRejectedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
 import { ProductEntity } from '@/modules/product/entity/product.entity';
 import { ProductService } from '@/modules/product/product.service';
@@ -68,7 +69,8 @@ export class InvoiceService {
       }
       await this.reserveItems(requireItems(invoice), context);
       await this.recordStatus(actorUserId, id, InvoiceStatus.PENDING, InvoiceStatus.APPROVED, context);
-      await this.notifyPharmacy(id, NotificationKind.INVOICE_APPROVED, 'Invoice approved', `Invoice ${id} was approved`, context);
+      const approvedCopy = invoiceApprovedCopy(id);
+      await this.notifyPharmacy(id, NotificationKind.INVOICE_APPROVED, approvedCopy.title, approvedCopy.body, context);
       return invoice;
     });
   }
@@ -85,7 +87,8 @@ export class InvoiceService {
         throw new InvalidStateException({ message: 'Only a pending invoice can be rejected', code: 'INVOICE_NOT_PENDING' });
       }
       await this.recordStatus(actorUserId, id, InvoiceStatus.PENDING, InvoiceStatus.REJECTED, context);
-      await this.notifyPharmacy(id, NotificationKind.INVOICE_REJECTED, 'Invoice rejected', `Invoice ${id} was rejected`, context);
+      const rejectedCopy = invoiceRejectedCopy(id);
+      await this.notifyPharmacy(id, NotificationKind.INVOICE_REJECTED, rejectedCopy.title, rejectedCopy.body, context);
       return this.requireInvoice(id, context);
     });
   }

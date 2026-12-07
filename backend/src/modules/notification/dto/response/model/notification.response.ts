@@ -13,9 +13,9 @@ export class NotificationResponse {
   readonly audience: NotificationAudience;
   @ApiProperty({ enum: NotificationKind, example: NotificationKind.INVOICE_APPROVED })
   readonly kind: NotificationKind;
-  @ApiProperty({ example: 'Invoice approved' })
+  @ApiProperty({ example: 'تمت الموافقة على الفاتورة' })
   readonly title: string;
-  @ApiProperty({ example: 'Invoice 1 was approved' })
+  @ApiProperty({ example: 'تمت الموافقة على الفاتورة 1' })
   readonly body: string;
   @ApiProperty({ example: 'invoice' })
   readonly resourceType: string;

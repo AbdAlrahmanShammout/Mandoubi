@@ -154,10 +154,31 @@ export interface ExchangeRateRecord {
 
 export interface NotificationRecord {
   readonly id: number;
+  readonly kind: NotificationKind;
   readonly title: string;
   readonly body: string;
+  readonly resourceType: string;
+  readonly resourceId: number;
   readonly readAt: string | null;
   readonly createdAt: string;
+}
+
+export type NotificationKind =
+  | 'ORDER_SUBMITTED'
+  | 'INVOICE_APPROVED'
+  | 'INVOICE_REJECTED'
+  | 'INVOICE_ASSIGNED'
+  | 'DELIVERY_UPDATED'
+  | 'PAYMENT_RECORDED'
+  | 'AMOUNT_DUE';
+
+export type NotificationReadFilter = 'READ' | 'UNREAD';
+
+export interface NotificationListQuery {
+  readonly kind?: NotificationKind;
+  readonly read?: NotificationReadFilter;
+  readonly limit?: number;
+  readonly offset?: number;
 }
 
 export type OrderStatus = 'PENDING' | 'PARTIALLY_APPROVED' | 'APPROVED' | 'PARTIALLY_DELIVERED' | 'COMPLETED';

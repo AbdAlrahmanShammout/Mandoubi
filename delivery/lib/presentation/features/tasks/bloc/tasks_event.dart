@@ -28,3 +28,10 @@ final class StopOpened extends TasksEvent {
 final class TasksStepBack extends TasksEvent {
   const TasksStepBack();
 }
+
+/// Opens the stop that contains one assigned invoice.
+final class TaskInvoiceOpened extends TasksEvent {
+  const TaskInvoiceOpened(this.invoiceId);
+
+  final int invoiceId;
+}

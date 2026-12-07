@@ -309,6 +309,7 @@ String _taskAction(TasksEvent event) {
     TasksRefreshRequested() => 'refresh',
     StopOpened() => 'open',
     TasksStepBack() => 'back',
+    TaskInvoiceOpened() => 'open-invoice',
   };
 }
 

@@ -5,6 +5,7 @@ import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/auth/pharmacy_profile.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
+import 'package:pharmacy/domain/repositories/notification_repository.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_brand.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_destination.dart';
 import 'package:pharmacy/presentation/features/catalog/pages/catalog_page.dart';
@@ -12,6 +13,10 @@ import 'package:pharmacy/presentation/features/home/pages/home_page.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_event.dart';
 import 'package:pharmacy/presentation/features/invoice/pages/invoice_page.dart';
+import 'package:pharmacy/presentation/features/notifications/bloc/notifications_state.dart';
+import 'package:pharmacy/presentation/features/notifications/pages/notifications_page.dart';
+import 'package:pharmacy/presentation/features/orders/bloc/orders_bloc.dart';
+import 'package:pharmacy/presentation/features/orders/bloc/orders_event.dart';
 import 'package:pharmacy/presentation/features/orders/pages/orders_page.dart';
 
 /// Signed-in frame: brand, notification entry, and five destinations.
@@ -20,12 +25,14 @@ class AppShell extends StatefulWidget {
     this.pharmacy,
     this.onSignOut,
     this.invoiceLineCount = 0,
+    this.notifications,
     super.key,
   });
 
   final PharmacyProfile? pharmacy;
   final VoidCallback? onSignOut;
   final int invoiceLineCount;
+  final NotificationRepository? notifications;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -33,6 +40,47 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
+  int _unreadCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshUnread();
+  }
+
+  Future<void> _refreshUnread() async {
+    final NotificationRepository? repository = widget.notifications;
+    if (repository == null) {
+      return;
+    }
+    final result = await repository.countUnread();
+    if (!mounted) {
+      return;
+    }
+    result.fold((_) {}, (int count) => setState(() => _unreadCount = count));
+  }
+
+  Future<void> _openNotifications() async {
+    if (widget.notifications == null) {
+      return;
+    }
+    final OrdersBloc orders = context.read<OrdersBloc>();
+    final InvoiceTarget? target = await Navigator.of(context).push<InvoiceTarget>(
+      MaterialPageRoute<InvoiceTarget>(builder: (_) => const NotificationsPage()),
+    );
+    await _refreshUnread();
+    if (!mounted || target == null) {
+      return;
+    }
+    setState(() {
+      _selectedIndex = ShellDestination.all.indexWhere(
+        (ShellDestination item) => item.label == 'الطلبات',
+      );
+    });
+    orders.add(
+      OrdersInvoiceTargeted(orderId: target.orderId, invoiceId: target.invoiceId),
+    );
+  }
 
   void _openDestination(String label) {
     setState(() {
@@ -51,7 +99,11 @@ class _AppShellState extends State<AppShell> {
         bottom: false,
         child: Column(
           children: [
-            _ShellHeader(pharmacyName: widget.pharmacy?.name),
+            _ShellHeader(
+              pharmacyName: widget.pharmacy?.name,
+              unreadCount: _unreadCount,
+              onOpenNotifications: widget.notifications == null ? null : _openNotifications,
+            ),
             Expanded(
               child: _ShellBody(
                 destination: destination,
@@ -142,9 +194,15 @@ class _ShellBody extends StatelessWidget {
 }
 
 class _ShellHeader extends StatelessWidget {
-  const _ShellHeader({this.pharmacyName});
+  const _ShellHeader({
+    this.pharmacyName,
+    this.unreadCount = 0,
+    this.onOpenNotifications,
+  });
 
   final String? pharmacyName;
+  final int unreadCount;
+  final VoidCallback? onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +218,7 @@ class _ShellHeader extends StatelessWidget {
           Expanded(child: ShellBrand(caption: pharmacyName)),
           IconButton(
             tooltip: 'الإشعارات',
-            onPressed: () {},
+            onPressed: onOpenNotifications ?? () {},
             style: IconButton.styleFrom(
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               minimumSize: const Size.square(AppSpacing.iconButton),
@@ -170,8 +228,50 @@ class _ShellHeader extends StatelessWidget {
                 side: BorderSide(color: AppColors.border),
               ),
             ),
-            icon: const Icon(Icons.notifications_none, size: AppSpacing.icon),
+            icon: _BellIcon(unreadCount: unreadCount),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BellIcon extends StatelessWidget {
+  const _BellIcon({required this.unreadCount});
+
+  final int unreadCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 28,
+      height: AppSpacing.icon,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          const Icon(Icons.notifications_none, size: AppSpacing.icon),
+          if (unreadCount > 0)
+            Positioned(
+              top: -6,
+              left: -2,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+                child: Text(
+                  unreadCount > 99 ? '99+' : '$unreadCount',
+                  style: AppTypeScale.badgeStyle.copyWith(
+                    color: Colors.white,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

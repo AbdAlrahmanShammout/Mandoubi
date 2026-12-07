@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:pharmacy/core/di/injection.dart';
 import 'package:pharmacy/core/theme/app_theme.dart';
+import 'package:pharmacy/domain/repositories/notification_repository.dart';
 import 'package:pharmacy/presentation/core/app/app_shell.dart';
 import 'package:pharmacy/domain/entities/auth/pharmacy_profile.dart';
 import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart';
@@ -121,6 +122,9 @@ class _SignedInShell extends StatelessWidget {
         pharmacy: pharmacy,
         onSignOut: onSignOut,
         invoiceLineCount: lineCount,
+        notifications: getIt.isRegistered<NotificationRepository>()
+            ? getIt<NotificationRepository>()
+            : null,
       ),
     );
   }

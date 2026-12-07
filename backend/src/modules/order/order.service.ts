@@ -6,6 +6,7 @@ import { Page, normalizePage } from '@/common/paging/page';
 import { InvoiceService } from '@/modules/invoice/invoice.service';
 import { NotificationAudience } from '@/modules/notification/enum/notification-audience.enum';
 import { NotificationKind } from '@/modules/notification/enum/notification-kind.enum';
+import { orderSubmittedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
 import { OrderEntity } from '@/modules/order/entity/order.entity';
 import { OrderLineInput, OrderableProduct, prepareOrderInvoices } from '@/modules/order/helpers/prepare-order-invoices.helper';
@@ -48,8 +49,7 @@ export class OrderService {
         audience: NotificationAudience.ADMIN,
         audienceId: null,
         kind: NotificationKind.ORDER_SUBMITTED,
-        title: 'New order',
-        body: `Order ${order.id} was submitted`,
+        ...orderSubmittedCopy(order.id),
         resourceType: 'order',
         resourceId: order.id,
       }, context);

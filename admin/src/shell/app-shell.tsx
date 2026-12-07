@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { listNotifications } from '@/api/admin-api-client';
+import { countUnreadNotifications } from '@/api/admin-api-client';
 import { useAdmin } from '@/auth/auth-provider';
 import { Brand } from '@/components/brand';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -34,10 +34,15 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactE
   const location = useLocation();
   const [unreadCount, setUnreadCount] = useState(0);
   useEffect(() => {
-    void listNotifications()
-      .then((notifications) => setUnreadCount(notifications.filter((notification) => notification.readAt === null).length))
-      .catch(() => setUnreadCount(0));
-  }, []);
+    const loadUnread = (): void => {
+      void countUnreadNotifications()
+        .then((result) => setUnreadCount(result.count))
+        .catch(() => setUnreadCount(0));
+    };
+    loadUnread();
+    window.addEventListener('admin-notifications-changed', loadUnread);
+    return () => window.removeEventListener('admin-notifications-changed', loadUnread);
+  }, [location.pathname]);
   const signOutAdmin = (): void => {
     void confirm({
       title: 'تسجيل الخروج من لوحة الإدارة؟',

@@ -119,10 +119,13 @@ describe('Returns, reports, notifications, and audit', () => {
     expect(readArray(stockAudit.body).some((entry) => entry.action === 'STOCK_QUANTITY_CHANGED')).toBe(true);
     const invoiceAudit = await request(baseUrl, `/admin/audit?resourceType=invoice&resourceId=${missedId}`, { token: adminToken });
     expect(readArray(invoiceAudit.body).some((entry) => readRecord(entry, 'detail').to === 'RETURNED_TO_WAREHOUSE')).toBe(true);
-    const adminNotes = await request(baseUrl, '/admin/notifications', { token: adminToken });
-    expect(readArray(adminNotes.body).some((note) => note.kind === 'ORDER_SUBMITTED')).toBe(true);
+    const adminNotes = await request(baseUrl, '/admin/notifications?kind=ORDER_SUBMITTED&read=UNREAD', { token: adminToken });
+    const adminList = readArray(adminNotes.body, 'items');
+    expect(adminList.some((note) => note.kind === 'ORDER_SUBMITTED' && note.title === 'طلب جديد')).toBe(true);
+    const unread = await request(baseUrl, '/admin/notifications/unread-count', { token: adminToken });
+    expect(readNumber(unread.body, 'count')).toBeGreaterThan(0);
     const pharmacyNotes = await request(baseUrl, '/pharmacy/notifications', { token: pharmacyToken });
-    const pharmacyList = readArray(pharmacyNotes.body);
+    const pharmacyList = readArray(pharmacyNotes.body, 'items');
     expect(pharmacyList.some((note) => note.kind === 'INVOICE_APPROVED')).toBe(true);
     expect(pharmacyList.some((note) => note.kind === 'AMOUNT_DUE')).toBe(true);
     const noteId = readNumber(pharmacyList[0], 'id');

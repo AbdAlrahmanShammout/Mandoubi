@@ -26,6 +26,8 @@ import 'package:pharmacy/data/datasource/remote/invoice_api_client.dart'
     as _i945;
 import 'package:pharmacy/data/datasource/remote/invoice_remote_data_source.dart'
     as _i665;
+import 'package:pharmacy/data/datasource/remote/notification_remote_data_source.dart'
+    as _i828;
 import 'package:pharmacy/data/datasource/remote/order_api_client.dart' as _i274;
 import 'package:pharmacy/data/datasource/remote/order_remote_data_source.dart'
     as _i368;
@@ -33,10 +35,14 @@ import 'package:pharmacy/data/local/working_invoice_store.dart' as _i1045;
 import 'package:pharmacy/data/repository/auth_repository_impl.dart' as _i219;
 import 'package:pharmacy/data/repository/catalog_repository_impl.dart' as _i585;
 import 'package:pharmacy/data/repository/invoice_repository_impl.dart' as _i781;
+import 'package:pharmacy/data/repository/notification_repository_impl.dart'
+    as _i498;
 import 'package:pharmacy/data/repository/order_repository_impl.dart' as _i189;
 import 'package:pharmacy/domain/repositories/auth_repository.dart' as _i763;
 import 'package:pharmacy/domain/repositories/catalog_repository.dart' as _i133;
 import 'package:pharmacy/domain/repositories/invoice_repository.dart' as _i2;
+import 'package:pharmacy/domain/repositories/notification_repository.dart'
+    as _i773;
 import 'package:pharmacy/domain/repositories/order_repository.dart' as _i568;
 import 'package:pharmacy/domain/usecase/auth/read_current_pharmacy_use_case.dart'
     as _i439;
@@ -68,6 +74,8 @@ import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart'
     as _i217;
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart'
     as _i386;
+import 'package:pharmacy/presentation/features/notifications/bloc/notifications_bloc.dart'
+    as _i1061;
 import 'package:pharmacy/presentation/features/orders/bloc/orders_bloc.dart'
     as _i425;
 import 'package:shared_preferences/shared_preferences.dart' as _i460;
@@ -96,6 +104,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i1038.TokenStorage>(),
         gh<_i515.SessionSignals>(),
       ),
+    );
+    gh.lazySingleton<_i828.NotificationRemoteDataSource>(
+      () => _i828.NotificationRemoteDataSource(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i773.NotificationRepository>(
+      () => _i498.NotificationRepositoryImpl(
+        gh<_i828.NotificationRemoteDataSource>(),
+      ),
+    );
+    gh.factory<_i1061.NotificationsBloc>(
+      () => _i1061.NotificationsBloc(gh<_i773.NotificationRepository>()),
     );
     gh.lazySingleton<_i527.AuthApiClient>(
       () => registerModule.authApiClient(gh<_i361.Dio>()),

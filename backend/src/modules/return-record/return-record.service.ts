@@ -10,6 +10,7 @@ import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
 import { InvoiceService } from '@/modules/invoice/invoice.service';
 import { NotificationAudience } from '@/modules/notification/enum/notification-audience.enum';
 import { NotificationKind } from '@/modules/notification/enum/notification-kind.enum';
+import { invoiceReturnedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { ProductService } from '@/modules/product/product.service';
@@ -66,7 +67,8 @@ export class ReturnRecordService {
     }
   }
   private async notify(invoiceId: number, pharmacyId: number, context: TransactionContext): Promise<void> {
-    const message = { title: 'Invoice returned', body: `Invoice ${invoiceId} returned to the warehouse`, resourceType: 'invoice', resourceId: invoiceId };
+    const returnedCopy = invoiceReturnedCopy(invoiceId);
+    const message = { title: returnedCopy.title, body: returnedCopy.body, resourceType: 'invoice', resourceId: invoiceId };
     await this.notificationService.notify({ ...message, audience: NotificationAudience.ADMIN, audienceId: null, kind: NotificationKind.DELIVERY_UPDATED }, context);
     await this.notificationService.notify({ ...message, audience: NotificationAudience.PHARMACY, audienceId: pharmacyId, kind: NotificationKind.DELIVERY_UPDATED }, context);
   }

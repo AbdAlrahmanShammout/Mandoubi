@@ -17,6 +17,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     on<TasksRefreshRequested>(_onRefresh);
     on<StopOpened>(_onOpen);
     on<TasksStepBack>(_onBack);
+    on<TaskInvoiceOpened>(_onInvoice);
   }
 
   final ListAssignedTasksUseCase _listAssigned;
@@ -79,6 +80,51 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
       state.copyWith(
         surface: TasksSurface.stop,
         stopKey: event.key,
+        clearError: true,
+      ),
+    );
+  }
+
+  Future<void> _onInvoice(
+    TaskInvoiceOpened event,
+    Emitter<TasksState> emit,
+  ) async {
+    List<DeliveryTask> tasks = state.tasks;
+    if (tasks.isEmpty) {
+      emit(state.copyWith(isLoading: true, clearError: true));
+      final result = await _listAssigned();
+      final Failure? failure = result.fold((Failure error) => error, (_) => null);
+      if (failure != null) {
+        emit(state.copyWith(isLoading: false, error: failure.message));
+        return;
+      }
+      tasks = result.fold((_) => const <DeliveryTask>[], (loaded) => loaded);
+    }
+    DeliveryTask? match;
+    for (final DeliveryTask task in tasks) {
+      if (task.invoiceId == event.invoiceId) {
+        match = task;
+      }
+    }
+    if (match == null) {
+      emit(
+        state.copyWith(
+          isLoading: false,
+          tasks: tasks,
+          error: 'هذه الفاتورة ليست ضمن المهام الحالية',
+        ),
+      );
+      return;
+    }
+    final PharmacyStop stop = groupAssignedTasks(tasks).firstWhere(
+      (PharmacyStop item) => item.matches(match!),
+    );
+    emit(
+      state.copyWith(
+        isLoading: false,
+        tasks: tasks,
+        surface: TasksSurface.stop,
+        stopKey: stop.key,
         clearError: true,
       ),
     );
