@@ -1,0 +1,13 @@
+[build]
+  base = "admin"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_ADMIN_API_BASE_URL = "http://13.50.163.197"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
