@@ -50,7 +50,7 @@ export function ConfirmProvider({ children }: { readonly children: ReactNode }):
         <div className="prototype-modal-backdrop">
           <section className="ds-dialog prototype-modal" role="dialog" aria-modal="true">
             <span className="dialog-icon">
-              <Icon name={request.danger ? 'close' : 'check'} />
+              <Icon name={request.danger ? 'close' : 'check'} size={22} />
             </span>
             <h3>{request.title}</h3>
             <p>{request.body}</p>

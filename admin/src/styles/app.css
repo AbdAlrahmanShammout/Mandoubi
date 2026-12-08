@@ -534,6 +534,87 @@ a.icon-action {
   font-size: 14px;
 }
 
+.prototype-modal-backdrop {
+  --accent: #207554;
+  --accent-soft: #e8f4ee;
+  --ink: #17231f;
+  --muted: #586760;
+  --line: #dfe5e1;
+  --surface: #fff;
+}
+
+.prototype-modal-backdrop .prototype-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(480px, calc(100vw - 48px));
+  padding: 28px;
+  border: 1px solid #dfe5e1;
+  border-radius: 16px;
+  background: #fff;
+  color: #17231f;
+  box-shadow: 0 24px 64px #08120e59;
+}
+
+.prototype-modal-backdrop .dialog-icon {
+  width: 48px;
+  height: 48px;
+  color: #207554;
+  background: #e8f4ee;
+}
+
+.prototype-modal-backdrop .ds-dialog h3 {
+  margin: 16px 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.prototype-modal-backdrop .ds-dialog p {
+  max-width: none;
+  color: #586760;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.prototype-modal-backdrop .ds-dialog > div {
+  width: 100%;
+  margin-top: 24px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.prototype-modal-backdrop .ds-btn {
+  flex: 0 0 auto;
+  min-width: 132px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.prototype-modal-backdrop .ds-primary {
+  color: #fff;
+  border: 1px solid #207554;
+  background: #207554;
+}
+
+.prototype-modal-backdrop .ds-secondary {
+  color: #17231f;
+  border: 1px solid #cfd8d3;
+  background: #fff;
+}
+
+.prototype-modal-backdrop .ds-danger {
+  color: #fff;
+  border: 1px solid #a7413a;
+  background: #a7413a;
+}
+
 .admin-app .catalog-table-card {
   overflow-x: auto;
 }
