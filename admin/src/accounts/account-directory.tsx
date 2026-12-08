@@ -68,7 +68,7 @@ export function AccountDirectory({ kind, title, hint, placeholder, emptyLabel, a
           </Link>
         ))}
         {isLoading && parties.length === 0 && <p className="invoice-status-note">جارٍ البحث</p>}
-        {!isLoading && total === 0 && <p className="invoice-status-note">{search.length > 0 ? 'لا توجد نتائج لهذا البحث.' : emptyLabel}</p>}
+        {!isLoading && !errorMessage && total === 0 && <p className="invoice-status-note">{search.length > 0 ? 'لا توجد نتائج لهذا البحث.' : emptyLabel}</p>}
       </div>
       <DirectoryPager page={page} total={total} onPageChange={setPage} />
     </section>

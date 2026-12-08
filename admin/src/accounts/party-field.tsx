@@ -97,7 +97,7 @@ function PartyResults({ parties, isLoading, errorMessage, hasQuery, onChoose }: 
     <div className="party-results">
       <PageBanner message={errorMessage} />
       {isLoading && parties.length === 0 && <p className="invoice-status-note">جارٍ البحث</p>}
-      {!isLoading && parties.length === 0 && <p className="invoice-status-note">{hasQuery ? 'لا توجد نتائج لهذا البحث.' : 'لا توجد حسابات.'}</p>}
+      {!isLoading && !errorMessage && parties.length === 0 && <p className="invoice-status-note">{hasQuery ? 'لا توجد نتائج لهذا البحث.' : 'لا توجد حسابات.'}</p>}
       {parties.map((party) => (
         <button key={party.id} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => onChoose(party)}>
           <PartySummary party={party} />
