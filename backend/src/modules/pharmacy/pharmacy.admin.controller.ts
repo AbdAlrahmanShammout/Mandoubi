@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '@/common/decorators/route/roles.decorator';
 import { RolesGuard } from '@/common/guards/roles.guard';
+import { PageResponse } from '@/common/paging/page.response';
 import { CreatePharmacyAccountRequestDto } from '@/modules/pharmacy/dto/request/create-pharmacy-account-request.dto';
+import { ListPharmaciesQueryDto } from '@/modules/pharmacy/dto/request/list-pharmacies-query.dto';
 import { UpdatePharmacyStatusRequestDto } from '@/modules/pharmacy/dto/request/update-pharmacy-status-request.dto';
 import { PharmacyResponse } from '@/modules/pharmacy/dto/response/model/pharmacy.response';
 import { PharmacyService } from '@/modules/pharmacy/pharmacy.service';
@@ -27,6 +29,15 @@ export class PharmacyAdminController {
   async createAccount(@Body() body: CreatePharmacyAccountRequestDto): Promise<PharmacyResponse> {
     const pharmacy = await this.pharmacyService.createAccount(body);
     return new PharmacyResponse(pharmacy);
+  }
+  /**
+   * Searches pharmacies by name, mobile number, address, or id.
+   */
+  @Get()
+  @ApiOperation({ summary: 'Search pharmacy accounts' })
+  async search(@Query() query: ListPharmaciesQueryDto): Promise<PageResponse<PharmacyResponse>> {
+    const page = await this.pharmacyService.searchPharmacies(query);
+    return new PageResponse(page.items.map((pharmacy) => new PharmacyResponse(pharmacy)), page.total, page.limit, page.offset);
   }
   /**
    * Reads one pharmacy profile.

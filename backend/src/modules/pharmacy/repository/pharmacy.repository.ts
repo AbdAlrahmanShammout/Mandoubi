@@ -1,6 +1,17 @@
 import { TransactionContext } from '@/common/base/transaction-context';
 import { CreatePharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
+import { AccountStatus } from '@/modules/user/enum/account-status.enum';
+
+/**
+ * Pharmacy search applied before the page is cut.
+ */
+export interface PharmacySearchInput {
+  readonly search?: string;
+  readonly status?: AccountStatus;
+  readonly limit: number;
+  readonly offset: number;
+}
 
 /**
  * Persistence contract for pharmacy profiles.
@@ -12,6 +23,8 @@ export abstract class PharmacyRepository {
   abstract findById(id: number): Promise<PharmacyEntity | null>;
   /** Loads one pharmacy by mobile number, or null when it is missing. */
   abstract findByMobileNumber(mobileNumber: string): Promise<PharmacyEntity | null>;
+  /** Returns one page of pharmacies matching name, mobile, address, or id, plus the full match count. */
+  abstract search(input: PharmacySearchInput): Promise<{ readonly items: readonly PharmacyEntity[]; readonly total: number }>;
   /** Updates status and returns the pharmacy, or null when it is missing. */
   abstract updateStatus(input: UpdatePharmacyStatusRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null>;
 }

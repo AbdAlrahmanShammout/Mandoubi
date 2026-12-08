@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '@/common/decorators/route/roles.decorator';
 import { RolesGuard } from '@/common/guards/roles.guard';
+import { PageResponse } from '@/common/paging/page.response';
 import { CreateDriverAccountRequestDto } from '@/modules/driver/dto/request/create-driver-account-request.dto';
+import { ListDriversQueryDto } from '@/modules/driver/dto/request/list-drivers-query.dto';
 import { UpdateDriverStatusRequestDto } from '@/modules/driver/dto/request/update-driver-status-request.dto';
 import { DriverResponse } from '@/modules/driver/dto/response/model/driver.response';
 import { DriverService } from '@/modules/driver/driver.service';
@@ -27,6 +29,15 @@ export class DriverAdminController {
   async createAccount(@Body() body: CreateDriverAccountRequestDto): Promise<DriverResponse> {
     const driver = await this.driverService.createAccount(body);
     return new DriverResponse(driver);
+  }
+  /**
+   * Searches drivers by name, mobile number, or id.
+   */
+  @Get()
+  @ApiOperation({ summary: 'Search driver accounts' })
+  async search(@Query() query: ListDriversQueryDto): Promise<PageResponse<DriverResponse>> {
+    const page = await this.driverService.searchDrivers(query);
+    return new PageResponse(page.items.map((driver) => new DriverResponse(driver)), page.total, page.limit, page.offset);
   }
   /**
    * Reads one driver profile.

@@ -255,6 +255,16 @@ export interface RejectInvoiceInput {
   readonly customReason?: string;
 }
 
+export interface PharmacyRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly mobileNumber: string;
+  readonly address: string;
+  readonly status: 'ACTIVE' | 'DISABLED';
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 export interface DriverRecord {
   readonly id: number;
   readonly name: string;

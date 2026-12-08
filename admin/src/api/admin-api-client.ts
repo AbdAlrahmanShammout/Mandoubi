@@ -7,6 +7,7 @@ import type {
   DebtReport,
   DriverPosition,
   DriverRecord,
+  PharmacyRecord,
   DriverReportRow,
   DriverSettlementInput,
   DriverSettlementRecord,
@@ -240,7 +241,21 @@ export function returnInvoice(invoiceId: number): Promise<{ readonly invoiceId: 
 }
 
 /**
- * Reads one driver profile. There is no driver list endpoint.
+ * Searches pharmacies by name, mobile number, address, or id.
+ */
+export function searchPharmacies(query: NamedListQuery): Promise<PageResult<PharmacyRecord>> {
+  return request<PageResult<PharmacyRecord>>(`/admin/pharmacies${toQuery(query)}`);
+}
+
+/**
+ * Searches drivers by name, mobile number, or id.
+ */
+export function searchDrivers(query: NamedListQuery): Promise<PageResult<DriverRecord>> {
+  return request<PageResult<DriverRecord>>(`/admin/drivers${toQuery(query)}`);
+}
+
+/**
+ * Reads one driver profile.
  */
 export function getDriver(id: number): Promise<DriverRecord> {
   return request<DriverRecord>(`/admin/drivers/${id}`);

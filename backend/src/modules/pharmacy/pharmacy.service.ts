@@ -2,9 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { TransactionRunner } from '@/common/base/transaction-runner';
 import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
+import { Page, normalizePage } from '@/common/paging/page';
 import { CreatePharmacyAccountServiceInput, UpdatePharmacyStatusServiceInput } from '@/modules/pharmacy/defs/pharmacy-service.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
-import { PharmacyRepository } from '@/modules/pharmacy/repository/pharmacy.repository';
+import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 import { UserService } from '@/modules/user/user.service';
@@ -50,6 +51,14 @@ export class PharmacyService {
       throw new ResourceNotFoundException('Pharmacy', id);
     }
     return pharmacy;
+  }
+  /**
+   * Searches pharmacies by name, mobile number, address, or id, then returns one page.
+   */
+  async searchPharmacies(input: Omit<PharmacySearchInput, 'limit' | 'offset'> & { readonly limit?: number; readonly offset?: number }): Promise<Page<PharmacyEntity>> {
+    const page = normalizePage(input.limit, input.offset);
+    const result = await this.pharmacyRepository.search({ ...input, ...page });
+    return { ...result, ...page };
   }
   /**
    * Changes the pharmacy profile status and the linked credential together.

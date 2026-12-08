@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
 import { CreatePharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyMapper } from '@/modules/pharmacy/mapper/pharmacy.mapper';
-import { PharmacyRepository } from '@/modules/pharmacy/repository/pharmacy.repository';
+import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
 import { pharmacyDetailsInclude } from '@/modules/pharmacy/types/pharmacy-details.include';
 
 /**
@@ -39,6 +40,21 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
     });
     return result ? PharmacyMapper.toEntity(result) : null;
   }
+  /** Searches name, mobile, address, and id, then returns one page. */
+  async search(input: PharmacySearchInput): Promise<{ readonly items: readonly PharmacyEntity[]; readonly total: number }> {
+    const where = pharmacySearchWhere(input);
+    const [results, total] = await this.prisma.$transaction([
+      this.prisma.pharmacy.findMany({
+        where,
+        include: pharmacyDetailsInclude,
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        take: input.limit,
+        skip: input.offset,
+      }),
+      this.prisma.pharmacy.count({ where }),
+    ]);
+    return { items: results.map((result) => PharmacyMapper.toEntity(result)), total };
+  }
   /** Updates status on the given transaction and reloads the row with that client. */
   async updateStatus(input: UpdatePharmacyStatusRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null> {
     const client = resolvePrismaClient(this.prisma, context);
@@ -55,4 +71,38 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
     });
     return result ? PharmacyMapper.toEntity(result) : null;
   }
+}
+
+const MAX_INT4 = 2147483647;
+
+function pharmacySearchWhere(input: PharmacySearchInput): Prisma.PharmacyWhereInput {
+  return {
+    deletedAt: null,
+    ...(input.status ? { status: input.status } : {}),
+    ...(input.search ? { OR: pharmacySearchTerms(input.search) } : {}),
+  };
+}
+
+function pharmacySearchTerms(search: string): Prisma.PharmacyWhereInput[] {
+  const terms: Prisma.PharmacyWhereInput[] = [
+    { name: { contains: search, mode: 'insensitive' } },
+    { mobileNumber: { contains: search } },
+    { address: { contains: search, mode: 'insensitive' } },
+  ];
+  const id = readPositiveId(search);
+  if (id !== null) {
+    terms.push({ id });
+  }
+  return terms;
+}
+
+function readPositiveId(search: string): number | null {
+  if (!/^[1-9]\d{0,8}$/.test(search)) {
+    return null;
+  }
+  const id = Number(search);
+  if (!Number.isSafeInteger(id) || id > MAX_INT4) {
+    return null;
+  }
+  return id;
 }

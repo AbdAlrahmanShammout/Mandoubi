@@ -84,7 +84,7 @@ export function MoneyTotals({ totals, emptyLabel }: { readonly totals: readonly 
 }
 
 /**
- * Opens the pharmacy statement. There is no pharmacy list, so the id is the path.
+ * Opens the pharmacy statement from a report row.
  */
 export function PharmacyLink({ pharmacyId, pharmacyName }: { readonly pharmacyId: number; readonly pharmacyName: string }): ReactElement {
   return <Link to={`/accounts/pharmacies/${pharmacyId}`}>{pharmacyName}</Link>;
