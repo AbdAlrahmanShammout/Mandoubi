@@ -75,9 +75,12 @@ jobs:
           ssh -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes "ec2-user@${EC2_HOST}" 'bash -s' <<'REMOTE'
           set -euo pipefail
           df -h /
+          sudo mkdir -p /opt/mandoubi/incoming
+          sudo chown ec2-user:ec2-user /opt/mandoubi/incoming
           rm -f /tmp/mandoubi-backend.tar.gz /tmp/mandoubi-app.env
+          find /opt/mandoubi/incoming -type f -mmin +60 -delete
           sudo docker container prune -f
-          sudo docker image prune -af
+          sudo docker image prune -f
           df -h /
           REMOTE
 
@@ -86,29 +89,45 @@ jobs:
           EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
           scp -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes \
-            /tmp/mandoubi-backend.tar.gz /tmp/mandoubi-app.env \
-            "ec2-user@${EC2_HOST}:/tmp/"
+            /tmp/mandoubi-backend.tar.gz \
+            "ec2-user@${EC2_HOST}:/opt/mandoubi/incoming/mandoubi-backend-${GITHUB_RUN_ID}.tar.gz"
+          scp -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes \
+            /tmp/mandoubi-app.env \
+            "ec2-user@${EC2_HOST}:/opt/mandoubi/incoming/mandoubi-app-${GITHUB_RUN_ID}.env"
+          ssh -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes "ec2-user@${EC2_HOST}" \
+            "ls -lh /opt/mandoubi/incoming/mandoubi-backend-${GITHUB_RUN_ID}.tar.gz /opt/mandoubi/incoming/mandoubi-app-${GITHUB_RUN_ID}.env"
 
       - name: Migrate and restart
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
-          ssh -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes "ec2-user@${EC2_HOST}" 'bash -s' <<'REMOTE'
+          ssh -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes "ec2-user@${EC2_HOST}" \
+            "bash -s -- ${GITHUB_RUN_ID}" <<'REMOTE'
           set -euo pipefail
-          sudo install -m 600 -o root -g root /tmp/mandoubi-app.env /opt/mandoubi/app.env
-          rm -f /tmp/mandoubi-app.env
-          sudo docker rm -f pharmacy-api >/dev/null 2>&1 || true
-          sudo docker image prune -af
-          gzip -dc /tmp/mandoubi-backend.tar.gz | sudo docker load
-          rm -f /tmp/mandoubi-backend.tar.gz
+          run_id="$1"
+          archive="/opt/mandoubi/incoming/mandoubi-backend-${run_id}.tar.gz"
+          envfile="/opt/mandoubi/incoming/mandoubi-app-${run_id}.env"
+          if [ ! -s "$archive" ] || [ ! -s "$envfile" ]; then
+            echo "Deploy files are missing for run ${run_id}."
+            ls -lh /opt/mandoubi/incoming || true
+            exit 1
+          fi
+          sudo install -m 600 -o root -g root "$envfile" /opt/mandoubi/app.env
+          rm -f "$envfile"
+          ls -lh "$archive"
+          df -h /
+          gzip -dc "$archive" | sudo docker load
+          rm -f "$archive"
           df -h /
           sudo docker run --rm --network pharmacy --env-file /opt/mandoubi/app.env mandoubi-backend:dev npx prisma migrate deploy
+          sudo docker rm -f pharmacy-api >/dev/null 2>&1 || true
           sudo docker run -d \
             --name pharmacy-api \
             --restart unless-stopped \
             --network pharmacy \
             --env-file /opt/mandoubi/app.env \
             mandoubi-backend:dev
+          sudo docker image prune -f
           for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
             if curl -fsS http://127.0.0.1/health/ready; then
               echo
