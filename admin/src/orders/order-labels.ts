@@ -1,5 +1,5 @@
 import type { InvoiceItemRecord, InvoiceRecord, InvoiceStatus, MoneyTotal, OrderStatus, ProductRecord, RejectInvoiceInput, WarehouseRecord } from '@/api/api-types';
-import { formatGroupedDecimal } from '@/format/format-value';
+import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 
 const ORDER_STATUS_LABELS: Record<OrderStatus, readonly [string, string]> = {
   PENDING: ['قيد المراجعة', 'amber'],
@@ -45,7 +45,8 @@ export function invoiceStatusLabel(status: InvoiceStatus): readonly [string, str
  * Amount plus its currency, as stored on the invoice.
  */
 export function formatMoney(amount: string, currency: MoneyTotal['currency']): string {
-  return `${formatGroupedDecimal(amount)} ${currency === 'USD' ? 'USD' : 'ل.س'}`;
+  const text = currency === 'SYP' ? formatSypAmount(amount) : formatGroupedDecimal(amount);
+  return `${text} ${currency === 'USD' ? 'USD' : 'ل.س'}`;
 }
 
 /**

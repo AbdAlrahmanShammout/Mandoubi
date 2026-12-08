@@ -12,7 +12,7 @@ import { DetailParts } from '@/components/detail-parts';
 import { Icon } from '@/components/icon';
 import { SectionTitle } from '@/components/section-title';
 import { Toggle } from '@/components/toggle';
-import { formatDateTime, formatGroupedDecimal, fromDateTimeLocal, normalizeMoney, previewSypPrice, readInteger, toDateTimeLocal } from '@/format/format-value';
+import { formatDateTime, formatGroupedDecimal, formatSypAmount, formatSypInput, fromDateTimeLocal, normalizeMoney, previewSypPrice, readInteger, toDateTimeLocal } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
 
 interface StockDraft {
@@ -291,7 +291,7 @@ function PricePair({ title, usd, syp, locked, usdError, sypError, onUsd, onSyp }
         <span className="currency-input"><i>USD</i><input value={usd} onChange={(event) => onUsd(event.target.value)} inputMode="decimal" /></span>
       </Field>
       <Field label="ليرة سورية" error={sypError}>
-        <span className="currency-input"><i>ل.س</i><input value={syp} readOnly={locked} onChange={(event) => onSyp(event.target.value)} inputMode="decimal" /></span>
+        <span className="currency-input"><i>ل.س</i><input value={syp} readOnly={locked} onChange={(event) => onSyp(formatSypInput(event.target.value))} inputMode="numeric" /></span>
       </Field>
     </div>
   );
@@ -380,9 +380,9 @@ function toDraft(product: ProductRecord | null): ProductDraft {
     status: product.status,
     calculateSypFromRate: product.calculateSypFromRate,
     pharmacyPriceUsd: product.pharmacyPriceUsd,
-    pharmacyPriceSyp: product.pharmacyPriceSyp,
+    pharmacyPriceSyp: formatSypAmount(product.pharmacyPriceSyp),
     consumerPriceUsd: product.consumerPriceUsd,
-    consumerPriceSyp: product.consumerPriceSyp,
+    consumerPriceSyp: formatSypAmount(product.consumerPriceSyp),
     invoiceCurrency: product.invoiceCurrency,
     minimumOrderQuantity: String(product.minimumOrderQuantity),
     maximumOrderQuantity: String(product.maximumOrderQuantity),

@@ -7,7 +7,7 @@ import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { DetailParts } from '@/components/detail-parts';
 import { useConfirm } from '@/components/confirm-dialog';
-import { formatDateTime, formatGroupedDecimal, sumMoney } from '@/format/format-value';
+import { formatDateTime, formatGroupedDecimal, formatSypAmount, sumMoney } from '@/format/format-value';
 import { formatMoney } from '@/orders/order-labels';
 import { CatalogPage } from '@/shell/catalog-page';
 
@@ -49,10 +49,10 @@ function StatementBody({ statement, onSaved }: { readonly statement: PharmacySta
         {statement.currencies.map((currency) => (
           <article key={currency.currency} className="catalog-form-section">
             <h5>{currency.currency === 'USD' ? 'USD' : 'ل.س'}</h5>
-            <p>افتتاحي {formatGroupedDecimal(currency.openingBalance)}</p>
-            <p>قيود {formatGroupedDecimal(currency.charges)}</p>
-            <p>دفعات {formatGroupedDecimal(currency.payments)}</p>
-            <p>متبقي {formatGroupedDecimal(currency.outstanding)}</p>
+            <p>افتتاحي {formatCurrencyAmount(currency.openingBalance, currency.currency)}</p>
+            <p>قيود {formatCurrencyAmount(currency.charges, currency.currency)}</p>
+            <p>دفعات {formatCurrencyAmount(currency.payments, currency.currency)}</p>
+            <p>متبقي {formatCurrencyAmount(currency.outstanding, currency.currency)}</p>
           </article>
         ))}
       </div>
@@ -208,6 +208,10 @@ function ReceiptForm({ statement, onSaved }: { readonly statement: PharmacyState
 
 function uniqueCurrencies(invoices: readonly UnpaidInvoice[]): InvoiceCurrency[] {
   return [...new Set(invoices.map((invoice) => invoice.currency))];
+}
+
+function formatCurrencyAmount(amount: string, currency: 'USD' | 'SYP'): string {
+  return currency === 'SYP' ? formatSypAmount(amount) : formatGroupedDecimal(amount);
 }
 
 function entryKindLabel(kind: string): string {

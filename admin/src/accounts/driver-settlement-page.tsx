@@ -6,7 +6,7 @@ import type { DriverCollection, DriverPosition, DriverRecord, InvoiceCurrency } 
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { useConfirm } from '@/components/confirm-dialog';
-import { formatDateTime, formatGroupedDecimal, sumMoney } from '@/format/format-value';
+import { formatDateTime, formatGroupedDecimal, formatSypAmount, sumMoney } from '@/format/format-value';
 import { formatMoney } from '@/orders/order-labels';
 import { CatalogPage } from '@/shell/catalog-page';
 
@@ -72,9 +72,9 @@ function PositionBody({ driver, position, onSaved }: { readonly driver: DriverRe
         {position.holdings.map((holding) => (
           <article key={holding.currency} className="catalog-form-section">
             <h5>{holding.currency === 'USD' ? 'USD' : 'ل.س'}</h5>
-            <p>حُصّل {formatGroupedDecimal(holding.collected)}</p>
-            <p>سُلّم {formatGroupedDecimal(holding.handedOver)}</p>
-            <p>متبقٍ {formatGroupedDecimal(holding.held)}</p>
+            <p>حُصّل {formatHoldingAmount(holding.collected, holding.currency)}</p>
+            <p>سُلّم {formatHoldingAmount(holding.handedOver, holding.currency)}</p>
+            <p>متبقٍ {formatHoldingAmount(holding.held, holding.currency)}</p>
           </article>
         ))}
       </div>
@@ -186,6 +186,10 @@ function CollectionList({ collections, selected, onToggle }: { readonly collecti
       ))}
     </div>
   );
+}
+
+function formatHoldingAmount(amount: string, currency: InvoiceCurrency): string {
+  return currency === 'SYP' ? formatSypAmount(amount) : formatGroupedDecimal(amount);
 }
 
 async function loadDriverAccount(driverId: number): Promise<DriverAccount> {

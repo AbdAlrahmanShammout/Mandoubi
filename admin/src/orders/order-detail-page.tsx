@@ -8,7 +8,7 @@ import { Badge } from '@/components/badge';
 import { DetailParts } from '@/components/detail-parts';
 import { CategoryLabel } from '@/components/category-label';
 import { Icon } from '@/components/icon';
-import { formatDateTime, formatGroupedDecimal } from '@/format/format-value';
+import { formatDateTime, formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { InvoiceReview } from '@/orders/invoice-review';
 import { formatMoney, invoiceStatusLabel, orderStatusLabel, rejectionSummary } from '@/orders/order-labels';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -142,7 +142,7 @@ function OrderSummary({ order }: { readonly order: OrderRecord }): ReactElement 
             {index > 0 && <i />}
             <span>
               <small>{total.currency === 'USD' ? 'USD' : 'ل.س'}</small>
-              <b>{formatGroupedDecimal(total.amount)}</b>
+              <b>{total.currency === 'SYP' ? formatSypAmount(total.amount) : formatGroupedDecimal(total.amount)}</b>
             </span>
           </Fragment>
         ))}

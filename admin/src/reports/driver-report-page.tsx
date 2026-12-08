@@ -4,7 +4,7 @@ import { getDriverReport } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { DriverReportHolding } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
-import { formatGroupedDecimal } from '@/format/format-value';
+import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { DetailParts } from '@/components/detail-parts';
 import { formatMoney } from '@/orders/order-labels';
 import { ReportSection } from '@/reports/report-section';
@@ -70,8 +70,8 @@ function Holdings({ holdings }: { readonly holdings: readonly DriverReportHoldin
           <b>متبقٍ {formatMoney(holding.held, holding.currency)}</b>
           <small>
             <DetailParts>
-              <span>حُصّل {formatGroupedDecimal(holding.collected)}</span>
-              <span>سُلّم {formatGroupedDecimal(holding.handedOver)}</span>
+              <span>حُصّل {holding.currency === 'SYP' ? formatSypAmount(holding.collected) : formatGroupedDecimal(holding.collected)}</span>
+              <span>سُلّم {holding.currency === 'SYP' ? formatSypAmount(holding.handedOver) : formatGroupedDecimal(holding.handedOver)}</span>
             </DetailParts>
           </small>
         </span>

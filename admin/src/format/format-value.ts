@@ -15,8 +15,35 @@ export function formatGroupedDecimal(value: string | number): string {
   const sign = match[1] ?? '';
   const whole = match[2] ?? '';
   const fraction = match[3];
-  const grouped = whole.replace(new RegExp(`\\B(?=(\\d{${GROUP_SIZE}})+(?!\\d))`, 'g'), ',');
+  const grouped = groupDigits(whole);
   return fraction === undefined ? `${sign}${grouped}` : `${sign}${grouped}.${fraction}`;
+}
+
+/**
+ * Syrian-pound amount as a whole number, grouped every three digits.
+ * A stored value such as 15000.00 is shown as 15,000.
+ */
+export function formatSypAmount(value: string | number): string {
+  const text = String(value).replace(/,/g, '').trim();
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
+  if (!match) {
+    return String(value).trim();
+  }
+  const sign = match[1] === '-' ? '-' : '';
+  const whole = (match[2] ?? '0').replace(/^0+(?=\d)/, '') || '0';
+  const rounded = roundWholePounds(whole, match[3] ?? '');
+  return `${sign}${groupDigits(rounded)}`;
+}
+
+/**
+ * Keeps a typed Syrian-pound price as grouped digits, dropping any fraction.
+ */
+export function formatSypInput(value: string): string {
+  const whole = value.replace(/,/g, '').split('.')[0]?.replace(/\D/g, '').replace(/^0+(?=\d)/, '') ?? '';
+  if (whole.length === 0) {
+    return '';
+  }
+  return groupDigits(whole);
 }
 
 /**
@@ -57,15 +84,30 @@ export function readInteger(value: string, minimum: number): number | null {
 }
 
 /**
- * Preview of a Syrian-pound price using the same half-up cent rounding as the server.
+ * Preview of a Syrian-pound price rounded to a whole pound.
  */
 export function previewSypPrice(usdAmount: string, usdToSyp: string): string {
-  const usd = Number(usdAmount);
-  const rate = Number(usdToSyp);
+  const usd = Number(usdAmount.replace(/,/g, ''));
+  const rate = Number(usdToSyp.replace(/,/g, ''));
   if (!Number.isFinite(usd) || !Number.isFinite(rate) || usd <= 0 || rate <= 0) {
     return '';
   }
-  return (Math.round(usd * rate * 100) / 100).toFixed(2);
+  return formatSypAmount(Math.round(usd * rate).toString());
+}
+
+function groupDigits(digits: string): string {
+  return digits.replace(new RegExp(`\\B(?=(\\d{${GROUP_SIZE}})+(?!\\d))`, 'g'), ',');
+}
+
+function roundWholePounds(whole: string, fraction: string): string {
+  if (fraction.length === 0 || /^0+$/.test(fraction)) {
+    return whole;
+  }
+  const cents = Number(fraction.padEnd(2, '0').slice(0, 2));
+  if (cents < 50) {
+    return whole;
+  }
+  return (BigInt(whole) + 1n).toString();
 }
 
 /**

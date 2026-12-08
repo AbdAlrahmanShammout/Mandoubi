@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { approveInvoice, getInvoice, rejectInvoice } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
-import type { InvoiceRecord, ProductRecord, RejectionReasonRecord, WarehouseRecord } from '@/api/api-types';
-import { formatGroupedDecimal } from '@/format/format-value';
+import type { InvoiceItemRecord, InvoiceRecord, ProductRecord, RejectionReasonRecord, WarehouseRecord } from '@/api/api-types';
+import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { CategoryLabel } from '@/components/category-label';
 import { Badge } from '@/components/badge';
@@ -137,10 +137,10 @@ export function InvoiceReview({ invoice, products, warehouses, reasons, onChange
                 <td className="numeric-cell cell-center">{formatGroupedDecimal(item.paidQuantity)}</td>
                 <td className="numeric-cell cell-center">{formatGroupedDecimal(item.freeQuantity)}</td>
                 <td className="numeric-cell cell-center">{formatGroupedDecimal(item.totalQuantity)}</td>
-                <td className="numeric-cell">{formatGroupedDecimal(item.unitPrice)}</td>
-                <td className="numeric-cell">{formatGroupedDecimal(item.consumerUnitPrice)}</td>
+                <td className="numeric-cell">{formatInvoiceAmount(item.unitPrice, item.currency)}</td>
+                <td className="numeric-cell">{formatInvoiceAmount(item.consumerUnitPrice, item.currency)}</td>
                 <td className="cell-center">{item.currency === 'USD' ? 'USD' : 'ل.س'}</td>
-                <td className="numeric-cell">{formatGroupedDecimal(item.lineAmount)}</td>
+                <td className="numeric-cell">{formatInvoiceAmount(item.lineAmount, item.currency)}</td>
                 <td className="cell-center">{item.offerPaidUnits === null ? '—' : `${item.offerPaidUnits} + ${item.offerFreeUnits ?? 0}`}</td>
                 <td>
                   <b>{availability.warehouseName}</b>
@@ -208,5 +208,9 @@ export function InvoiceReview({ invoice, products, warehouses, reasons, onChange
       {errorMessage && <p className="form-error invoice-action-error">{errorMessage}</p>}
     </section>
   );
+}
+
+function formatInvoiceAmount(amount: string, currency: InvoiceItemRecord['currency']): string {
+  return currency === 'SYP' ? formatSypAmount(amount) : formatGroupedDecimal(amount);
 }
 

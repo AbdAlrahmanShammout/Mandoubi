@@ -64,7 +64,7 @@ void main() {
     expect(repository.searchText, 'بارا');
     await tester.tap(find.text('باراسيتامول 500'));
     await tester.pumpAndSettle();
-    expect(find.text('15000 ل.س'), findsWidgets);
+    expect(find.text('15,000 ل.س'), findsWidgets);
     await tester.tap(find.byKey(const Key('catalog-add')));
     await tester.pump();
     expect(added?.id, 4);

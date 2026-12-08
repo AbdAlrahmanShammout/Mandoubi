@@ -29,7 +29,10 @@ abstract final class CatalogLabels {
   }
 
   static String price(String amount, InvoiceCurrency currency) {
-    return '${_trimAmount(amount)} ${CatalogLabels.currency(currency)}';
+    final String shown = currency == InvoiceCurrency.syp
+        ? _groupWholePounds(amount)
+        : _trimAmount(amount);
+    return '$shown ${CatalogLabels.currency(currency)}';
   }
 
   static String offer(CatalogProduct product) {
@@ -44,5 +47,27 @@ abstract final class CatalogLabels {
         .replaceFirst(RegExp(r'0+$'), '')
         .replaceFirst(RegExp(r'\.$'), '');
     return trimmed.isEmpty ? '0' : trimmed;
+  }
+
+  /// Whole Syrian pounds with a separator every three digits.
+  static String _groupWholePounds(String amount) {
+    final String plain = amount.replaceAll(',', '').trim();
+    final List<String> parts = plain.split('.');
+    final String digits = parts.first.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    final int whole = int.tryParse(digits.isEmpty ? '0' : digits) ?? 0;
+    final String fraction = parts.length > 1 ? parts[1] : '';
+    final int cents = fraction.isEmpty
+        ? 0
+        : int.tryParse('${fraction}00'.substring(0, 2)) ?? 0;
+    final String pounds = (cents >= 50 ? whole + 1 : whole).toString();
+    final StringBuffer grouped = StringBuffer();
+    for (var index = 0; index < pounds.length; index++) {
+      final int remaining = pounds.length - index;
+      if (index > 0 && remaining % 3 == 0) {
+        grouped.write(',');
+      }
+      grouped.write(pounds[index]);
+    }
+    return grouped.toString();
   }
 }

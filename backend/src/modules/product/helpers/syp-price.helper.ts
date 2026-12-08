@@ -3,10 +3,11 @@ import { Prisma } from '@prisma/client';
 const PRICE_SCALE = 2;
 
 /**
- * Syrian-pound amount for a US-dollar price at the current exchange rate, rounded to cents.
+ * Syrian-pound amount for a US-dollar price at the current exchange rate, rounded to a whole pound.
  */
 export function calculateSypPrice(usdAmount: string, usdToSyp: string): string {
-  return new Prisma.Decimal(usdAmount).mul(usdToSyp).toDecimalPlaces(PRICE_SCALE, Prisma.Decimal.ROUND_HALF_UP).toFixed(PRICE_SCALE);
+  const whole = new Prisma.Decimal(usdAmount).mul(usdToSyp).toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP);
+  return whole.toFixed(PRICE_SCALE);
 }
 
 /**
