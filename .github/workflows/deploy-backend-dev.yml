@@ -68,6 +68,19 @@ jobs:
           path.chmod(0o600)
           PY
 
+      - name: Free disk on the server
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          ssh -i ~/.ssh/mandoubi-dev.pem -o IdentitiesOnly=yes "ec2-user@${EC2_HOST}" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          df -h /
+          rm -f /tmp/mandoubi-backend.tar.gz /tmp/mandoubi-app.env
+          sudo docker container prune -f
+          sudo docker image prune -af
+          df -h /
+          REMOTE
+
       - name: Upload
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
@@ -84,10 +97,12 @@ jobs:
           set -euo pipefail
           sudo install -m 600 -o root -g root /tmp/mandoubi-app.env /opt/mandoubi/app.env
           rm -f /tmp/mandoubi-app.env
+          sudo docker rm -f pharmacy-api >/dev/null 2>&1 || true
+          sudo docker image prune -af
           gzip -dc /tmp/mandoubi-backend.tar.gz | sudo docker load
           rm -f /tmp/mandoubi-backend.tar.gz
+          df -h /
           sudo docker run --rm --network pharmacy --env-file /opt/mandoubi/app.env mandoubi-backend:dev npx prisma migrate deploy
-          sudo docker rm -f pharmacy-api >/dev/null 2>&1 || true
           sudo docker run -d \
             --name pharmacy-api \
             --restart unless-stopped \
