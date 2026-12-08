@@ -4,6 +4,7 @@ import { searchProducts } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductAvailability, ProductCategory, ProductRecord, ProductStatus } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { ProductImage } from '@/catalog/product-image';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { CategoryLabel } from '@/components/category-label';
@@ -118,7 +119,7 @@ function ProductRow({ product, onOpen }: { readonly product: ProductRecord; read
   return (
     <tr>
       <td className="cell-center">
-        <div className="table-thumbnail">{product.imageUrl ? <img src={product.imageUrl} alt="" /> : product.name.slice(0, 1)}</div>
+        <div className="table-thumbnail"><ProductImage src={product.imageUrl} /></div>
       </td>
       <td>
         <b>{product.name}</b>

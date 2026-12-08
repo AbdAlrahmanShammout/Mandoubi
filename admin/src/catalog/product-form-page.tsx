@@ -4,6 +4,7 @@ import { createProduct, getExchangeRate, getProduct, listManufacturers, listWare
 import { AdminApiError, describeAdminError } from '@/api/admin-api-error';
 import type { InvoiceCurrency, ManufacturerRecord, ProductAvailability, ProductCategory, ProductRecord, ProductStatus, ProductStockInput, ProductWriteInput, WarehouseRecord } from '@/api/api-types';
 import { CATEGORY_OPTIONS } from '@/catalog/catalog-labels';
+import { ProductImage } from '@/catalog/product-image';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { CategoryLabel } from '@/components/category-label';
 import { Field } from '@/components/field';
@@ -266,7 +267,7 @@ function ImageSection({ isCreate, currentImage, imageName, onChoose }: { readonl
         </div>
       ) : (
         <div className="current-product-image">
-          <div className="product-image-large">{currentImage ? <img src={currentImage} alt="" /> : <span>صورة</span>}</div>
+          <div className="product-image-large"><ProductImage src={currentImage} /></div>
           <div>
             <b>{imageName || 'الصورة الحالية'}</b>
             <p>{currentImage ? 'معاينة محلية أو الرابط المحفوظ' : 'لا توجد صورة محفوظة'}</p>

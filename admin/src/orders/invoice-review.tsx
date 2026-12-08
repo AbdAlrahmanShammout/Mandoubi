@@ -161,7 +161,7 @@ export function InvoiceReview({ invoice, products, warehouses, reasons, onChange
               <small>{shortCount > 0 ? `${shortCount} أسطر لا يكفي فيها المتاح في المستودع المسجّل.` : 'الموافقة تحجز الكمية من المستودع المسجّل على كل سطر.'}</small>
             </div>
             <button type="button" className="approve" disabled={isSaving} onClick={() => void approve()}>
-              <Icon name="check" size={14} /> موافقة
+              <Icon name="check" size={18} /> موافقة
             </button>
           </div>
           <div className="phase-action-forms">

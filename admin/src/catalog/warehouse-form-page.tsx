@@ -5,6 +5,7 @@ import { describeAdminError } from '@/api/admin-api-error';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { Field } from '@/components/field';
+import { Icon } from '@/components/icon';
 import { SectionTitle } from '@/components/section-title';
 import { formatGroupedDecimal } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -78,6 +79,7 @@ export function WarehouseFormPage(): ReactElement {
                   <th>الباركود</th>
                   <th className="cell-center">الكمية</th>
                   <th className="cell-center">أساسي لهذا المنتج</th>
+                  <th className="cell-center" />
                 </tr>
               </thead>
               <tbody>
@@ -93,6 +95,11 @@ export function WarehouseFormPage(): ReactElement {
                       <b>{formatGroupedDecimal(product.quantity)}</b>
                     </td>
                     <td className="cell-center">{product.isPrimary ? <Badge tone="green">المستودع الأساسي</Badge> : <span className="muted-dash">—</span>}</td>
+                    <td className="cell-center">
+                      <button type="button" className="icon-action" aria-label="فتح المنتج" onClick={() => navigate(`/products/${product.productId}`)}>
+                        <Icon name="arrow" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
