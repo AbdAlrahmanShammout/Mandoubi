@@ -1,5 +1,6 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
 import { describeAdminError } from '@/api/admin-api-error';
+import type { DriverRecord, PharmacyRecord } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 
@@ -9,6 +10,32 @@ export interface PartyChoice {
   readonly mobileNumber: string;
   readonly detail: string;
   readonly status: 'ACTIVE' | 'DISABLED';
+}
+
+/**
+ * Maps a pharmacy account into the shared search row.
+ */
+export function toPharmacyChoice(pharmacy: PharmacyRecord): PartyChoice {
+  return {
+    id: pharmacy.id,
+    name: pharmacy.name,
+    mobileNumber: pharmacy.mobileNumber,
+    detail: pharmacy.address,
+    status: pharmacy.status,
+  };
+}
+
+/**
+ * Maps a driver account into the shared search row.
+ */
+export function toDriverChoice(driver: DriverRecord): PartyChoice {
+  return {
+    id: driver.id,
+    name: driver.name,
+    mobileNumber: driver.mobileNumber,
+    detail: '',
+    status: driver.status,
+  };
 }
 
 interface PartyFieldProps {
