@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { assignDelivery, getDriver, returnInvoice } from '@/api/admin-api-client';
+import { assignDelivery, returnInvoice, searchDrivers } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { InvoiceRecord } from '@/api/api-types';
+import { PartyField, type PartyChoice } from '@/accounts/party-field';
 import { useConfirm } from '@/components/confirm-dialog';
-import { readInteger } from '@/format/format-value';
 
 interface InvoiceDispatchProps {
   readonly invoice: InvoiceRecord;
@@ -25,25 +25,19 @@ export function InvoiceDispatch({ invoice, onChanged }: InvoiceDispatchProps): R
 
 function AssignForm({ invoice, onChanged }: InvoiceDispatchProps): ReactElement {
   const confirm = useConfirm();
-  const [driverId, setDriverId] = useState('');
+  const [driver, setDriver] = useState<PartyChoice | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const sendAgain = invoice.status === 'RETURNED_TO_WAREHOUSE';
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    const id = readInteger(driverId, 1);
-    if (id === null) {
-      setErrorMessage('أدخل معرّف سائق صحيحاً. لا توجد قائمة سائقين في الخادم.');
+    if (!driver) {
+      setErrorMessage('ابحث عن السائق بالاسم أو رقم الموبايل، ثم اختره.');
       return;
     }
     setIsSaving(true);
     setErrorMessage('');
     try {
-      const driver = await getDriver(id);
-      if (driver.status !== 'ACTIVE') {
-        setErrorMessage('حساب السائق متوقف ولا يمكن إسناد فاتورة إليه.');
-        return;
-      }
       const accepted = await confirm({
         title: sendAgain ? 'إرسال الفاتورة للتسليم مرة أخرى؟' : 'إسناد الفاتورة لهذا السائق؟',
         body: sendAgain ? `ستُحجز الكمية مرة أخرى وتخرج الفاتورة مع ${driver.name}. لا تُنشأ فاتورة جديدة.` : `ستُسند إلى ${driver.name} ولا يمكنه رفض المهمة أو تحويلها.`,
@@ -52,7 +46,7 @@ function AssignForm({ invoice, onChanged }: InvoiceDispatchProps): ReactElement 
       if (!accepted) {
         return;
       }
-      await assignDelivery(invoice.id, id);
+      await assignDelivery(invoice.id, driver.id);
       onChanged();
     } catch (error) {
       setErrorMessage(describeAdminError(error));
@@ -61,17 +55,32 @@ function AssignForm({ invoice, onChanged }: InvoiceDispatchProps): ReactElement 
     }
   };
   return (
-    <form className="driver-assignment" onSubmit={(event) => void submit(event)}>
-      <label className="field">
-        معرّف السائق
-        <input value={driverId} inputMode="numeric" placeholder="لا توجد قائمة، أدخل المعرّف" onChange={(event) => setDriverId(event.target.value)} />
-      </label>
+    <form className="driver-assignment party-assignment" onSubmit={(event) => void submit(event)}>
+      <PartyField
+        kind={`assign-${invoice.id}`}
+        label="السائق"
+        placeholder="الاسم أو رقم الموبايل"
+        selected={driver}
+        onSelect={setDriver}
+        load={loadActiveDrivers}
+      />
       <button type="submit" className="ds-btn ds-primary" disabled={isSaving}>
         {sendAgain ? 'إرسال للتسليم' : 'إسناد لسائق'}
       </button>
       {errorMessage && <p className="form-error invoice-action-error">{errorMessage}</p>}
     </form>
   );
+}
+
+async function loadActiveDrivers(search: string): Promise<readonly PartyChoice[]> {
+  const page = await searchDrivers({ search, status: 'ACTIVE', limit: 8, offset: 0 });
+  return page.items.map((driver) => ({
+    id: driver.id,
+    name: driver.name,
+    mobileNumber: driver.mobileNumber,
+    detail: '',
+    status: driver.status,
+  }));
 }
 
 function ReturnAction({ invoice, onChanged }: InvoiceDispatchProps): ReactElement {

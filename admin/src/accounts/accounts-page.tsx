@@ -1,47 +1,64 @@
-import { useState, type FormEvent, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { readInteger } from '@/format/format-value';
+import type { ReactElement } from 'react';
+import { searchDrivers, searchPharmacies } from '@/api/admin-api-client';
+import type { DriverRecord, PharmacyRecord } from '@/api/api-types';
+import { AccountDirectory } from '@/accounts/account-directory';
+import type { PartyChoice } from '@/accounts/party-field';
 import { CatalogPage } from '@/shell/catalog-page';
 
 /**
- * Entry to pharmacy receipts and driver handovers. Neither account has a list endpoint.
+ * Pharmacy receipts and driver handovers, opened by name, mobile, or address.
  */
 export function AccountsPage(): ReactElement {
   return (
-    <CatalogPage crumb="الحسابات" title="الحسابات" description="لا توجد قائمة صيدليات أو سائقين. افتح الحساب برقمه.">
+    <CatalogPage crumb="الحسابات" title="الحسابات" description="ابحث بالاسم أو رقم الموبايل أو العنوان، ثم افتح الحساب.">
       <div className="accounts-entry">
-        <IdCard title="كشف صيدلية وإيصال" hint="الإيصال يغطي فواتير كاملة سُلّمت ولم تُحصَّل." action="فتح الكشف" onOpen={(id) => `/accounts/pharmacies/${id}`} />
-        <IdCard title="تسليم سائق" hint="التسليم يغطي تحصيلات كاملة، ويسجّل الخادم وقت التسليم." action="فتح الموقف" onOpen={(id) => `/accounts/drivers/${id}`} />
+        <AccountDirectory
+          kind="pharmacies"
+          title="كشف صيدلية وإيصال"
+          hint="الإيصال يغطي فواتير كاملة سُلّمت ولم تُحصَّل."
+          placeholder="الاسم، الموبايل، أو العنوان"
+          emptyLabel="لا توجد صيدليات."
+          actionLabel="فتح الكشف"
+          to={(id) => `/accounts/pharmacies/${id}`}
+          load={async (input) => {
+            const page = await searchPharmacies(input);
+            return { total: page.total, items: page.items.map(toPharmacyChoice) };
+          }}
+        />
+        <AccountDirectory
+          kind="drivers"
+          title="تسليم سائق"
+          hint="التسليم يغطي تحصيلات كاملة، ويسجّل الخادم وقت التسليم."
+          placeholder="الاسم أو رقم الموبايل"
+          emptyLabel="لا يوجد سائقون."
+          actionLabel="فتح الموقف"
+          to={(id) => `/accounts/drivers/${id}`}
+          load={async (input) => {
+            const page = await searchDrivers(input);
+            return { total: page.total, items: page.items.map(toDriverChoice) };
+          }}
+        />
       </div>
     </CatalogPage>
   );
 }
 
-function IdCard({ title, hint, action, onOpen }: { readonly title: string; readonly hint: string; readonly action: string; readonly onOpen: (id: number) => string }): ReactElement {
-  const navigate = useNavigate();
-  const [value, setValue] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
-  const submit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    const id = readInteger(value, 1);
-    if (id === null) {
-      setErrorMessage('أدخل رقماً صحيحاً.');
-      return;
-    }
-    navigate(onOpen(id));
+function toPharmacyChoice(pharmacy: PharmacyRecord): PartyChoice {
+  return {
+    id: pharmacy.id,
+    name: pharmacy.name,
+    mobileNumber: pharmacy.mobileNumber,
+    detail: pharmacy.address,
+    status: pharmacy.status,
   };
-  return (
-    <form className="catalog-form-section" onSubmit={submit}>
-      <h5>{title}</h5>
-      <p className="image-note">{hint}</p>
-      <label className="field">
-        المعرّف
-        <input value={value} inputMode="numeric" onChange={(event) => setValue(event.target.value)} />
-      </label>
-      {errorMessage && <p className="form-error">{errorMessage}</p>}
-      <button type="submit" className="ds-btn ds-primary">
-        {action}
-      </button>
-    </form>
-  );
+}
+
+function toDriverChoice(driver: DriverRecord): PartyChoice {
+  return {
+    id: driver.id,
+    name: driver.name,
+    mobileNumber: driver.mobileNumber,
+    detail: '',
+    status: driver.status,
+  };
 }

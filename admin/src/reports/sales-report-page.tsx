@@ -1,10 +1,10 @@
 import { useState, type ReactElement } from 'react';
-import { getSalesReport } from '@/api/admin-api-client';
+import { getSalesReport, searchPharmacies } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductCategory, SalesReportQuery } from '@/api/api-types';
+import { PartyField, type PartyChoice } from '@/accounts/party-field';
 import { CATEGORY_OPTIONS } from '@/catalog/catalog-labels';
 import { PageBanner, useLoad } from '@/catalog/page-state';
-import { readInteger } from '@/format/format-value';
 import { MoneyTotals, ReportPeriodForm } from '@/reports/report-section';
 import { defaultPeriodDates, readReportPeriod, type ReportPeriodInput } from '@/reports/report-period';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -23,7 +23,7 @@ export function SalesReportPage(): ReactElement {
   const initialPeriod = readReportPeriod(defaults.from, defaults.to);
   const [from, setFrom] = useState(defaults.from);
   const [to, setTo] = useState(defaults.to);
-  const [pharmacy, setPharmacy] = useState('');
+  const [pharmacy, setPharmacy] = useState<PartyChoice | null>(null);
   const [category, setCategory] = useState('');
   const [formError, setFormError] = useState('');
   const [filters, setFilters] = useState<SalesFilters | null>(initialPeriod);
@@ -34,13 +34,8 @@ export function SalesReportPage(): ReactElement {
       setFormError('تاريخ البداية يجب أن يكون قبل تاريخ النهاية أو مساوياً له.');
       return;
     }
-    const pharmacyId = pharmacy.trim().length === 0 ? undefined : readInteger(pharmacy, 1);
-    if (pharmacy.trim().length > 0 && pharmacyId === null) {
-      setFormError('أدخل رقم صيدلية صحيحاً، أو اترك الحقل فارغاً لكل الصيدليات.');
-      return;
-    }
     setFormError('');
-    setFilters({ ...period, pharmacyId: pharmacyId ?? undefined, ...(category ? { category: category as ProductCategory } : {}) });
+    setFilters({ ...period, pharmacyId: pharmacy?.id, ...(category ? { category: category as ProductCategory } : {}) });
   };
   return (
     <CatalogPage crumb="التقارير / المبيعات" title="المبيعات" description="مجاميع الفواتير المسلّمة في الفترة. كل عملة تبقى كما خُزّنت على الفاتورة." actionLabel="كل التقارير" actionTo="/reports">
@@ -53,10 +48,14 @@ export function SalesReportPage(): ReactElement {
         onSubmit={apply}
         extra={
           <>
-            <label className="field">
-              معرّف الصيدلية
-              <input value={pharmacy} inputMode="numeric" placeholder="اختياري" onChange={(event) => setPharmacy(event.target.value)} />
-            </label>
+            <PartyField
+              kind="sales-pharmacy"
+              label="الصيدلية"
+              placeholder="كل الصيدليات — ابحث بالاسم أو الموبايل أو العنوان"
+              selected={pharmacy}
+              onSelect={setPharmacy}
+              load={loadPharmacies}
+            />
             <label className="field">
               الفئة
               <select value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -80,6 +79,17 @@ export function SalesReportPage(): ReactElement {
       {data && <MoneyTotals totals={data.totals} emptyLabel="لا مبيعات في هذه الفترة." />}
     </CatalogPage>
   );
+}
+
+async function loadPharmacies(search: string): Promise<readonly PartyChoice[]> {
+  const page = await searchPharmacies({ search, limit: 8, offset: 0 });
+  return page.items.map((pharmacy) => ({
+    id: pharmacy.id,
+    name: pharmacy.name,
+    mobileNumber: pharmacy.mobileNumber,
+    detail: pharmacy.address,
+    status: pharmacy.status,
+  }));
 }
 
 function salesKey(filters: SalesReportQuery | null): string {
