@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react';
 import { searchDrivers, searchPharmacies } from '@/api/admin-api-client';
-import type { DriverRecord, PharmacyRecord } from '@/api/api-types';
 import { AccountDirectory } from '@/accounts/account-directory';
-import type { PartyChoice } from '@/accounts/party-field';
+import { toDriverChoice, toPharmacyChoice } from '@/accounts/party-field';
 import { CatalogPage } from '@/shell/catalog-page';
 
 /**
@@ -22,7 +21,7 @@ export function AccountsPage(): ReactElement {
           to={(id) => `/accounts/pharmacies/${id}`}
           load={async (input) => {
             const page = await searchPharmacies(input);
-            return { total: page.total, items: page.items.map(toPharmacyChoice) };
+            return { total: page.total, items: page.items.map((pharmacy) => toPharmacyChoice(pharmacy)) };
           }}
         />
         <AccountDirectory
@@ -35,30 +34,10 @@ export function AccountsPage(): ReactElement {
           to={(id) => `/accounts/drivers/${id}`}
           load={async (input) => {
             const page = await searchDrivers(input);
-            return { total: page.total, items: page.items.map(toDriverChoice) };
+            return { total: page.total, items: page.items.map((driver) => toDriverChoice(driver)) };
           }}
         />
       </div>
     </CatalogPage>
   );
-}
-
-function toPharmacyChoice(pharmacy: PharmacyRecord): PartyChoice {
-  return {
-    id: pharmacy.id,
-    name: pharmacy.name,
-    mobileNumber: pharmacy.mobileNumber,
-    detail: pharmacy.address,
-    status: pharmacy.status,
-  };
-}
-
-function toDriverChoice(driver: DriverRecord): PartyChoice {
-  return {
-    id: driver.id,
-    name: driver.name,
-    mobileNumber: driver.mobileNumber,
-    detail: '',
-    status: driver.status,
-  };
 }

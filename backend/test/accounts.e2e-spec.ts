@@ -10,6 +10,7 @@ describe('Accounts', () => {
   let app: NestExpressApplication;
   let baseUrl = '';
   let adminToken = '';
+  let pharmacyId = 0;
   let driverId = 0;
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`.slice(-8);
   const pharmacyMobile = `0991${suffix}`;
@@ -55,6 +56,8 @@ describe('Accounts', () => {
       }),
     });
     expect(pharmacy.status).toBe(201);
+    const pharmacyBody = await pharmacy.json() as { id: number };
+    pharmacyId = pharmacyBody.id;
     const driver = await fetch(`${baseUrl}/admin/drivers`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
@@ -80,6 +83,49 @@ describe('Accounts', () => {
       }),
     });
     expect(duplicate.status).toBe(409);
+  });
+  it('finds a pharmacy or driver by name, mobile, address, or id', async () => {
+    const byMobile = await fetch(`${baseUrl}/admin/pharmacies?search=${pharmacyMobile}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(byMobile.status).toBe(200);
+    const mobilePage = await byMobile.json() as { total: number; items: { id: number; address: string }[] };
+    expect(mobilePage.total).toBe(1);
+    expect(mobilePage.items[0]?.id).toBe(pharmacyId);
+    expect(mobilePage.items[0]?.address).toBe('Baghdad Street');
+    const byName = await fetch(`${baseUrl}/admin/pharmacies?search=${encodeURIComponent('Al Shifa')}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    const namePage = await byName.json() as { items: { id: number }[] };
+    expect(namePage.items.some((item) => item.id === pharmacyId)).toBe(true);
+    const byAddress = await fetch(`${baseUrl}/admin/pharmacies?search=${encodeURIComponent('Baghdad Street')}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    const addressPage = await byAddress.json() as { items: { id: number }[] };
+    expect(addressPage.items.some((item) => item.id === pharmacyId)).toBe(true);
+    const byId = await fetch(`${baseUrl}/admin/pharmacies?search=${pharmacyId}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    const idPage = await byId.json() as { items: { id: number }[] };
+    expect(idPage.items.some((item) => item.id === pharmacyId)).toBe(true);
+    const disabled = await fetch(`${baseUrl}/admin/pharmacies?status=DISABLED&search=${pharmacyMobile}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    const disabledPage = await disabled.json() as { total: number };
+    expect(disabledPage.total).toBe(0);
+    const missing = await fetch(`${baseUrl}/admin/pharmacies?search=${encodeURIComponent(`missing-${suffix}`)}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    const missingPage = await missing.json() as { total: number };
+    expect(missingPage.total).toBe(0);
+    const byDriverMobile = await fetch(`${baseUrl}/admin/drivers?search=${driverMobile}`, {
+      headers: { authorization: `Bearer ${adminToken}` },
+    });
+    expect(byDriverMobile.status).toBe(200);
+    const driverPage = await byDriverMobile.json() as { total: number; items: { id: number; name: string }[] };
+    expect(driverPage.total).toBe(1);
+    expect(driverPage.items[0]?.id).toBe(driverId);
+    expect(driverPage.items[0]?.name).toBe('Ahmad Ali');
   });
   it('rejects a wrong password, a missing token, and a driver calling an admin route', async () => {
     const wrongPassword = await fetch(`${baseUrl}/admin/auth/sign-in`, {

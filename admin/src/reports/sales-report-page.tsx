@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { getSalesReport, searchPharmacies } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductCategory, SalesReportQuery } from '@/api/api-types';
-import { PartyField, type PartyChoice } from '@/accounts/party-field';
+import { PartyField, toPharmacyChoice, type PartyChoice } from '@/accounts/party-field';
 import { CATEGORY_OPTIONS } from '@/catalog/catalog-labels';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { MoneyTotals, ReportPeriodForm } from '@/reports/report-section';
@@ -83,13 +83,7 @@ export function SalesReportPage(): ReactElement {
 
 async function loadPharmacies(search: string): Promise<readonly PartyChoice[]> {
   const page = await searchPharmacies({ search, limit: 8, offset: 0 });
-  return page.items.map((pharmacy) => ({
-    id: pharmacy.id,
-    name: pharmacy.name,
-    mobileNumber: pharmacy.mobileNumber,
-    detail: pharmacy.address,
-    status: pharmacy.status,
-  }));
+  return page.items.map((pharmacy) => toPharmacyChoice(pharmacy));
 }
 
 function salesKey(filters: SalesReportQuery | null): string {

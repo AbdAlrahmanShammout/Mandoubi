@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactElement } from 'react';
 import { assignDelivery, returnInvoice, searchDrivers } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { InvoiceRecord } from '@/api/api-types';
-import { PartyField, type PartyChoice } from '@/accounts/party-field';
+import { PartyField, toDriverChoice, type PartyChoice } from '@/accounts/party-field';
 import { useConfirm } from '@/components/confirm-dialog';
 
 interface InvoiceDispatchProps {
@@ -74,13 +74,7 @@ function AssignForm({ invoice, onChanged }: InvoiceDispatchProps): ReactElement 
 
 async function loadActiveDrivers(search: string): Promise<readonly PartyChoice[]> {
   const page = await searchDrivers({ search, status: 'ACTIVE', limit: 8, offset: 0 });
-  return page.items.map((driver) => ({
-    id: driver.id,
-    name: driver.name,
-    mobileNumber: driver.mobileNumber,
-    detail: '',
-    status: driver.status,
-  }));
+  return page.items.map((driver) => toDriverChoice(driver));
 }
 
 function ReturnAction({ invoice, onChanged }: InvoiceDispatchProps): ReactElement {
