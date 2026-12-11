@@ -333,10 +333,11 @@ class _EmptyInvoice extends StatelessWidget {
             ),
             if (onOpenCatalog != null) ...[
               const SizedBox(height: 16),
-              OutlinedButton(
+              OutlinedButton.icon(
                 key: const Key('invoice-open-catalog'),
                 onPressed: onOpenCatalog,
-                child: const Text('تصفح المنتجات'),
+                icon: const Icon(Icons.medication_outlined, size: 18),
+                label: const Text('تصفح المنتجات'),
               ),
             ],
           ],
@@ -390,21 +391,23 @@ class _InvoiceActions extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           if (reviewing)
-            FilledButton(
+            FilledButton.icon(
               key: const Key('invoice-submit'),
               onPressed: isSubmitting || blocked
                   ? null
                   : () => context.read<InvoiceBloc>().add(
                       const InvoiceSubmitRequested(),
                     ),
-              child: Text(isSubmitting ? 'جارٍ الإرسال' : 'تأكيد الإرسال'),
+              icon: const Icon(Icons.send_outlined, size: 18),
+              label: Text(isSubmitting ? 'جارٍ الإرسال' : 'تأكيد الإرسال'),
             )
           else
-            FilledButton(
+            FilledButton.icon(
               key: const Key('invoice-review'),
               onPressed: () =>
                   context.read<InvoiceBloc>().add(const InvoiceReviewOpened()),
-              child: const Text('مراجعة وإرسال'),
+              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              label: const Text('مراجعة وإرسال'),
             ),
           if (reviewing) ...[
             const SizedBox(height: 8),
@@ -471,54 +474,51 @@ class _InvoiceGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color accent = PharmacySurfaces.accent(group.category);
-    return Container(
-      decoration: PharmacySurfaces.card(accent: accent),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.inset,
-              vertical: 10,
-            ),
-            decoration: BoxDecoration(
-              color: PharmacySurfaces.soft(group.category),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppSpacing.cardRadius),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.inset,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            color: PharmacySurfaces.soft(group.category),
+            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                PharmacySurfaces.icon(group.category),
+                size: 18,
+                color: accent,
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  PharmacySurfaces.icon(group.category),
-                  size: 18,
-                  color: accent,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'ستصبح فاتورة مستقلة',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypeScale.captionStyle.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'ستصبح فاتورة مستقلة',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypeScale.captionStyle.copyWith(
+                    color: AppColors.textSecondary,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          for (final WorkingInvoiceLine line in group.lines)
-            InvoiceLineTile(
-              line: line,
-              now: now,
-              canEdit: canEdit,
-              onIncrease: () => onIncrease(line),
-              onDecrease: () => onDecrease(line),
-              onRemove: () => onRemove(line),
-            ),
+        ),
+        for (final WorkingInvoiceLine line in group.lines) ...[
+          const SizedBox(height: 8),
+          InvoiceLineTile(
+            line: line,
+            now: now,
+            canEdit: canEdit,
+            onIncrease: () => onIncrease(line),
+            onDecrease: () => onDecrease(line),
+            onRemove: () => onRemove(line),
+          ),
         ],
-      ),
+      ],
     );
   }
 }

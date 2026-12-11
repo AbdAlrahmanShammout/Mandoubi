@@ -13,6 +13,7 @@ class CatalogProductRow extends StatelessWidget {
     required this.product,
     required this.onOpen,
     this.onAdd,
+    this.onRemove,
     this.addedQuantity = 0,
     super.key,
   });
@@ -20,6 +21,7 @@ class CatalogProductRow extends StatelessWidget {
   final CatalogProduct product;
   final VoidCallback onOpen;
   final VoidCallback? onAdd;
+  final VoidCallback? onRemove;
 
   /// Paid quantity already on the invoice, shown on the add control.
   final int addedQuantity;
@@ -37,21 +39,22 @@ class CatalogProductRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
           child: Container(
             decoration: PharmacySurfaces.card(accent: accent),
-            child: Row(
-              children: [
-                _Visual(product: product),
-                Expanded(child: _Copy(product: product, accent: accent)),
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 8),
-                  child: onAdd == null
-                      ? Icon(Icons.arrow_forward, color: accent, size: 18)
-                      : _AddControl(
-                          accent: accent,
-                          addedQuantity: addedQuantity,
-                          onPressed: onAdd!,
-                        ),
-                ),
-              ],
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Visual(product: product),
+                  Expanded(
+                    child: _Copy(
+                      product: product,
+                      accent: accent,
+                      onAdd: onAdd,
+                      onRemove: onRemove,
+                      addedQuantity: addedQuantity,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -100,6 +103,34 @@ class _AddControl extends StatelessWidget {
   }
 }
 
+class _OfferChip extends StatelessWidget {
+  const _OfferChip({required this.product});
+
+  final CatalogProduct product;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        key: const Key('catalog-offer'),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.warningSoft,
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+        ),
+        child: Text(
+          'عرض: اشترِ ${product.offerPaidUnits} واحصل على ${product.offerFreeUnits} مجاناً',
+          style: AppTypeScale.captionStyle.copyWith(
+            color: AppColors.warning,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Visual extends StatelessWidget {
   const _Visual({required this.product});
 
@@ -109,7 +140,6 @@ class _Visual extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 84,
-      height: 104,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: PharmacySurfaces.soft(product.category),
@@ -123,10 +153,19 @@ class _Visual extends StatelessWidget {
 }
 
 class _Copy extends StatelessWidget {
-  const _Copy({required this.product, required this.accent});
+  const _Copy({
+    required this.product,
+    required this.accent,
+    required this.onAdd,
+    required this.onRemove,
+    required this.addedQuantity,
+  });
 
   final CatalogProduct product;
   final Color accent;
+  final VoidCallback? onAdd;
+  final VoidCallback? onRemove;
+  final int addedQuantity;
 
   @override
   Widget build(BuildContext context) {
@@ -161,16 +200,48 @@ class _Copy extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            CatalogLabels.price(
-              product.pharmacyUnitPrice,
-              product.invoiceCurrency,
-            ),
-            style: AppTypeScale.bodyStyle.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  CatalogLabels.price(
+                    product.pharmacyUnitPrice,
+                    product.invoiceCurrency,
+                  ),
+                  style: AppTypeScale.bodyStyle.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (addedQuantity > 0 && onRemove != null)
+                TextButton.icon(
+                  key: const Key('catalog-remove'),
+                  onPressed: onRemove,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    textStyle: AppTypeScale.labelStyle,
+                    minimumSize: const Size(0, 34),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  icon: const Icon(Icons.delete_outline, size: 16),
+                  label: const Text('إزالة'),
+                ),
+              if (onAdd != null)
+                _AddControl(
+                  accent: accent,
+                  addedQuantity: addedQuantity,
+                  onPressed: onAdd!,
+                )
+              else
+                Icon(Icons.arrow_forward, color: accent, size: 18),
+            ],
           ),
+          if (product.isOfferInForce) ...[
+            const SizedBox(height: 6),
+            _OfferChip(product: product),
+          ],
           if (!product.canOrder) ...[
             const SizedBox(height: 4),
             Text(

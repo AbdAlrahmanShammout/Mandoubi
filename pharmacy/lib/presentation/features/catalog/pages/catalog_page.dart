@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharmacy/core/theme/app_colors.dart';
@@ -27,6 +29,7 @@ class CatalogPage extends StatefulWidget {
   const CatalogPage({
     this.onAdd,
     this.onSetQuantity,
+    this.onRemove,
     this.quantityOf,
     this.scanBarcode,
     super.key,
@@ -37,6 +40,9 @@ class CatalogPage extends StatefulWidget {
 
   /// Sets the paid quantity from the product detail control.
   final CatalogQuantityAdd? onSetQuantity;
+
+  /// Removes the product from the working invoice.
+  final ValueChanged<CatalogProduct>? onRemove;
 
   /// Paid quantity already stored for a product, or zero when it is absent.
   final int Function(int productId)? quantityOf;
@@ -87,6 +93,7 @@ class _CatalogPageState extends State<CatalogPage> {
                     ? null
                     : (CatalogProduct product) =>
                           _addFromList(context, product),
+                onRemove: widget.onRemove,
                 quantityOf: widget.quantityOf,
                 onBack: () =>
                     context.read<CatalogBloc>().add(const CatalogStepBack()),
@@ -104,6 +111,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 state: state,
                 onAdd: widget.onAdd,
                 onSetQuantity: widget.onSetQuantity,
+                onRemove: widget.onRemove,
                 quantityOf: widget.quantityOf,
                 onBack: () =>
                     context.read<CatalogBloc>().add(const CatalogStepBack()),
@@ -313,6 +321,7 @@ class _CatalogResults extends StatelessWidget {
     required this.onOpen,
     required this.onPage,
     this.onAdd,
+    this.onRemove,
     this.quantityOf,
   });
 
@@ -321,6 +330,7 @@ class _CatalogResults extends StatelessWidget {
   final ValueChanged<int> onOpen;
   final ValueChanged<int> onPage;
   final ValueChanged<CatalogProduct>? onAdd;
+  final ValueChanged<CatalogProduct>? onRemove;
   final int Function(int productId)? quantityOf;
 
   @override
@@ -329,7 +339,11 @@ class _CatalogResults extends StatelessWidget {
     final String title = state.category == null
         ? 'نتائج البحث'
         : CatalogLabels.category(state.category!);
-    return ListView(
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => _refreshCatalog(context),
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         Align(
@@ -351,12 +365,12 @@ class _CatalogResults extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 8),
-        if (state.isLoading)
+        if (state.isLoading && page == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(child: CircularProgressIndicator()),
           )
-        else if (state.error != null)
+        else if (state.error != null && (page == null || page.items.isEmpty))
           Text(
             state.error!,
             style: AppTypeScale.bodyStyle.copyWith(color: AppColors.danger),
@@ -370,6 +384,14 @@ class _CatalogResults extends StatelessWidget {
             ),
           )
         else ...[
+          if (state.error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                state.error!,
+                style: AppTypeScale.bodyStyle.copyWith(color: AppColors.danger),
+              ),
+            ),
           Text(
             '${page.total} منتج',
             style: AppTypeScale.captionStyle.copyWith(
@@ -385,14 +407,24 @@ class _CatalogResults extends StatelessWidget {
               onAdd: product.canOrder && onAdd != null
                   ? () => onAdd!(product)
                   : null,
+              onRemove: onRemove == null
+                  ? null
+                  : () => onRemove!(product),
             ),
             const SizedBox(height: 8),
           ],
           _CatalogPager(page: page, onPage: onPage),
         ],
       ],
+      ),
     );
   }
+}
+
+Future<void> _refreshCatalog(BuildContext context) {
+  final Completer<void> done = Completer<void>();
+  context.read<CatalogBloc>().add(CatalogRefreshRequested(done));
+  return done.future;
 }
 
 class _CatalogPager extends StatelessWidget {
@@ -440,6 +472,7 @@ class _CatalogDetailBody extends StatelessWidget {
     required this.onBack,
     this.onAdd,
     this.onSetQuantity,
+    this.onRemove,
     this.quantityOf,
   });
 
@@ -447,16 +480,21 @@ class _CatalogDetailBody extends StatelessWidget {
   final VoidCallback onBack;
   final ValueChanged<CatalogProduct>? onAdd;
   final CatalogQuantityAdd? onSetQuantity;
+  final ValueChanged<CatalogProduct>? onRemove;
   final int Function(int productId)? quantityOf;
 
   @override
   Widget build(BuildContext context) {
-    if (state.isLoading) {
+    if (state.isLoading && state.product == null) {
       return const Center(child: CircularProgressIndicator());
     }
     final CatalogProduct? product = state.product;
-    if (state.error != null || product == null) {
-      return ListView(
+    if (product == null) {
+      return RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: () => _refreshCatalog(context),
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
           Align(
@@ -472,9 +510,13 @@ class _CatalogDetailBody extends StatelessWidget {
             style: AppTypeScale.bodyStyle.copyWith(color: AppColors.danger),
           ),
         ],
+        ),
       );
     }
-    return CatalogProductDetail(
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => _refreshCatalog(context),
+      child: CatalogProductDetail(
       product: product,
       onBack: onBack,
       addedQuantity: quantityOf?.call(product.id) ?? 0,
@@ -482,6 +524,8 @@ class _CatalogDetailBody extends StatelessWidget {
           ? (int quantity) => onSetQuantity!(product, quantity)
           : null,
       onAdd: product.canOrder && onAdd != null ? () => onAdd!(product) : null,
+      onRemove: onRemove == null ? null : () => onRemove!(product),
+    ),
     );
   }
 }

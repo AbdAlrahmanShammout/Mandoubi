@@ -54,6 +54,7 @@ class _OrdersPageState extends State<OrdersPage> {
                 invoice: _invoice(state)!,
                 onBack: () =>
                     context.read<OrdersBloc>().add(const OrdersStepBack()),
+                onRefresh: () => _refreshOrders(context),
               ),
             OrdersSurface.order when state.order != null => _OrderDetail(
               order: state.order!,
@@ -165,6 +166,7 @@ class _OrderListBody extends StatelessWidget {
       return const _EmptyOrders();
     }
     return RefreshIndicator(
+      color: AppColors.primary,
       onRefresh: () => _refreshOrders(context),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -312,6 +314,7 @@ class _EmptyOrders extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
+      color: AppColors.primary,
       onRefresh: () => _refreshOrders(context),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -348,7 +351,11 @@ class _OrderDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => _refreshOrders(context),
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         Align(
@@ -439,6 +446,7 @@ class _OrderDetail extends StatelessWidget {
           const SizedBox(height: 8),
         ],
       ],
+      ),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:delivery/core/di/injection.dart';
 import 'package:delivery/core/theme/app_theme.dart';
 import 'package:delivery/domain/entities/auth/driver_profile.dart';
+import 'package:delivery/domain/repositories/holding_repository.dart';
 import 'package:delivery/domain/repositories/notification_repository.dart';
 import 'package:delivery/presentation/core/app/app_shell.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_bloc.dart';
@@ -121,6 +122,9 @@ class _SignedInShell extends StatelessWidget {
       openResult: openResult,
       notifications: getIt.isRegistered<NotificationRepository>()
           ? getIt<NotificationRepository>()
+          : null,
+      holdings: getIt.isRegistered<HoldingRepository>()
+          ? getIt<HoldingRepository>()
           : null,
     );
     final TasksBloc? injected = tasksBloc;

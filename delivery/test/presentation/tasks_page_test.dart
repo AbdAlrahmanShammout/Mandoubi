@@ -82,8 +82,8 @@ void main() {
       expect(find.text('أدوية وطنية'), findsOneWidget);
       expect(find.text('إكسسوارات'), findsOneWidget);
       expect(find.textContaining('تم تعيين سائق'), findsNWidgets(2));
-      expect(find.textContaining('120000 ل.س'), findsNWidgets(2));
-      expect(find.textContaining('2000 ل.س'), findsNWidgets(2));
+      expect(find.textContaining('120,000 ل.س'), findsNWidgets(2));
+      expect(find.textContaining('2,000 ل.س'), findsNWidgets(2));
       expect(find.text('تسجيل النتيجة'), findsNWidgets(2));
       expect(find.text('4242'), findsNothing);
       expect(find.text('رفض'), findsNothing);

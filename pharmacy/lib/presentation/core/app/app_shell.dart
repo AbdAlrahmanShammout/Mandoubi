@@ -194,6 +194,9 @@ class _ShellBody extends StatelessWidget {
                 InvoiceQuantityChosen(product: product, quantity: quantity),
               );
             },
+            onRemove: (CatalogProduct product) {
+              context.read<InvoiceBloc>().add(InvoiceLineRemoved(product.id));
+            },
           );
         },
       );

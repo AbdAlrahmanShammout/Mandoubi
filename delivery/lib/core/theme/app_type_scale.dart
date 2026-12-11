@@ -5,6 +5,7 @@ import 'package:delivery/core/theme/app_fonts.dart';
 abstract final class AppTypeScale {
   static const double signInHeadline = 30;
   static const double pageTitle = 18;
+  static const double productTitle = 17;
   static const double sectionTitle = 15;
   static const double body = 14;
   static const double label = 13;
@@ -24,6 +25,12 @@ abstract final class AppTypeScale {
   static const TextStyle pageTitleStyle = TextStyle(
     fontFamily: AppFonts.heading,
     fontSize: pageTitle,
+    height: 1.35,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle productTitleStyle = TextStyle(
+    fontFamily: AppFonts.heading,
+    fontSize: productTitle,
     height: 1.35,
     fontWeight: FontWeight.w600,
   );

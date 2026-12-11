@@ -93,7 +93,10 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     if (tasks.isEmpty) {
       emit(state.copyWith(isLoading: true, clearError: true));
       final result = await _listAssigned();
-      final Failure? failure = result.fold((Failure error) => error, (_) => null);
+      final Failure? failure = result.fold(
+        (Failure error) => error,
+        (_) => null,
+      );
       if (failure != null) {
         emit(state.copyWith(isLoading: false, error: failure.message));
         return;
@@ -116,9 +119,9 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
       );
       return;
     }
-    final PharmacyStop stop = groupAssignedTasks(tasks).firstWhere(
-      (PharmacyStop item) => item.matches(match!),
-    );
+    final PharmacyStop stop = groupAssignedTasks(
+      tasks,
+    ).firstWhere((PharmacyStop item) => item.matches(match!));
     emit(
       state.copyWith(
         isLoading: false,

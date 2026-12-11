@@ -31,7 +31,7 @@ import 'package:pharmacy/presentation/features/orders/bloc/orders_event.dart';
 import 'package:pharmacy/presentation/features/orders/pages/orders_page.dart';
 
 void main() {
-  testWidgets('history stays oldest first and a rejection stays read-only', (
+  testWidgets('history stays newest first and a rejection stays read-only', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -56,8 +56,8 @@ void main() {
     await tester.pumpWidget(_ordersApp(bloc));
     await tester.pumpAndSettle();
     expect(
-      tester.getTopLeft(find.byKey(const Key('order-row-1'))).dy,
-      lessThan(tester.getTopLeft(find.byKey(const Key('order-row-2'))).dy),
+      tester.getTopLeft(find.byKey(const Key('order-row-2'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('order-row-1'))).dy),
     );
     await tester.tap(find.byKey(const Key('order-row-2')));
     await tester.pumpAndSettle();

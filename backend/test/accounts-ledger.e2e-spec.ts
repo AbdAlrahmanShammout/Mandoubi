@@ -120,6 +120,10 @@ describe('Pharmacy receipts and driver settlement', () => {
     expect(readNumber(holding.body, 'deliveredPaidCount')).toBe(1);
     expect(readNumber(holding.body, 'deliveredUnpaidCount')).toBe(1);
     expect(readString(readCurrency(holding.body, 'SYP', 'holdings'), 'held')).toBe('30000.00');
+    const ownHolding = await request(baseUrl, '/driver/settlement', { token: driverToken });
+    expect(ownHolding.status).toBe(200);
+    expect(readNumber(ownHolding.body, 'driverId')).toBe(driverId);
+    expect(readString(readCurrency(ownHolding.body, 'SYP', 'holdings'), 'held')).toBe('30000.00');
     const paymentId = readNumber(readArray(holding.body, 'collections')[0], 'paymentId');
     const short = await request(baseUrl, '/admin/driver-settlements', {
       method: 'POST',
@@ -137,6 +141,8 @@ describe('Pharmacy receipts and driver settlement', () => {
     const settled = await request(baseUrl, `/admin/drivers/${driverId}/settlement`, { token: adminToken });
     expect(readString(readCurrency(settled.body, 'SYP', 'holdings'), 'handedOver')).toBe('30000.00');
     expect(readString(readCurrency(settled.body, 'SYP', 'holdings'), 'held')).toBe('0.00');
+    const ownSettled = await request(baseUrl, '/driver/settlement', { token: driverToken });
+    expect(readString(readCurrency(ownSettled.body, 'SYP', 'holdings'), 'held')).toBe('0.00');
     const again = await request(baseUrl, '/admin/driver-settlements', {
       method: 'POST',
       token: adminToken,

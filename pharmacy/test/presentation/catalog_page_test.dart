@@ -70,7 +70,7 @@ void main() {
     await tester.tap(find.text('باراسيتامول 500'));
     await tester.pumpAndSettle();
     expect(find.text('15,000 ل.س'), findsWidgets);
-    expect(find.text('إضافة 5 إلى الفاتورة'), findsOneWidget);
+    expect(find.text('إضافة 4 إلى الفاتورة'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('catalog-add')));
     await tester.tap(find.byKey(const Key('catalog-add')));
     await tester.pump();
@@ -144,12 +144,53 @@ void main() {
     expect(find.text('ابن الهيثم · Paracetamol'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a product already on the invoice can be removed from the card and the detail', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final _FakeCatalogRepository repository = _FakeCatalogRepository(
+      page: CatalogProductPage(
+        items: [_sample()],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      ),
+    );
+    final List<int> removed = <int>[];
+    await _pumpCatalog(
+      tester,
+      repository,
+      onAdd: (_) {},
+      quantityOf: (int productId) => productId == 4 ? 4 : 0,
+      onRemove: (CatalogProduct product) => removed.add(product.id),
+    );
+    await tester.tap(find.text('أدوية وطنية'));
+    await tester.pumpAndSettle();
+    expect(find.text('إزالة'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('catalog-remove')));
+    await tester.pump();
+    expect(removed, <int>[4]);
+    await tester.tap(find.text('باراسيتامول 500'));
+    await tester.pumpAndSettle();
+    final Finder detailRemove = find.text('إزالة من الفاتورة');
+    expect(detailRemove, findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(detailRemove);
+    await tester.pump();
+    expect(removed, <int>[4, 4]);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpCatalog(
   WidgetTester tester,
   _FakeCatalogRepository repository, {
   required ValueChanged<CatalogProduct> onAdd,
+  ValueChanged<CatalogProduct>? onRemove,
+  int Function(int productId)? quantityOf,
   CatalogBarcodeScan? scanBarcode,
 }) {
   final CatalogBloc bloc = CatalogBloc(
@@ -165,7 +206,12 @@ Future<void> _pumpCatalog(
         home: Directionality(
           textDirection: TextDirection.rtl,
           child: Scaffold(
-            body: CatalogPage(onAdd: onAdd, scanBarcode: scanBarcode),
+            body: CatalogPage(
+              onAdd: onAdd,
+              onRemove: onRemove,
+              quantityOf: quantityOf,
+              scanBarcode: scanBarcode,
+            ),
           ),
         ),
       ),

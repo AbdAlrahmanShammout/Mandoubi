@@ -39,6 +39,19 @@ class OrdersBloc extends Bloc<OrdersEvent, OrdersState> {
   ) async {
     try {
       await _load(emit);
+      final int? openId = state.order?.id;
+      if (openId == null) {
+        return;
+      }
+      final result = await _readOrder(openId);
+      result.fold(
+        (Failure failure) => emit(
+          state.copyWith(isLoading: false, error: failure.message),
+        ),
+        (PharmacyOrder order) => emit(
+          state.copyWith(isLoading: false, order: order, clearError: true),
+        ),
+      );
     } finally {
       if (!event.done.isCompleted) {
         event.done.complete();

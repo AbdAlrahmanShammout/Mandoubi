@@ -13,6 +13,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
     on<CatalogSearchRequested>(_onSearch);
     on<CatalogProductOpened>(_onOpen);
     on<CatalogStepBack>(_onBack);
+    on<CatalogRefreshRequested>(_onRefresh);
   }
 
   final SearchCatalogUseCase _searchCatalog;
@@ -66,6 +67,40 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
         state.copyWith(isLoading: false, product: product, clearError: true),
       ),
     );
+  }
+
+  Future<void> _onRefresh(
+    CatalogRefreshRequested event,
+    Emitter<CatalogState> emit,
+  ) async {
+    try {
+      final int? productId = state.product?.id;
+      if (state.surface == CatalogSurface.detail && productId != null) {
+        final result = await _readProduct(productId);
+        result.fold(
+          (failure) => emit(state.copyWith(error: failure.message)),
+          (product) =>
+              emit(state.copyWith(product: product, clearError: true)),
+        );
+        return;
+      }
+      if (state.surface != CatalogSurface.results) {
+        return;
+      }
+      final result = await _searchCatalog(
+        search: state.search,
+        category: state.category,
+        offset: state.page?.offset ?? 0,
+      );
+      result.fold(
+        (failure) => emit(state.copyWith(error: failure.message)),
+        (page) => emit(state.copyWith(page: page, clearError: true)),
+      );
+    } finally {
+      if (!event.done.isCompleted) {
+        event.done.complete();
+      }
+    }
   }
 
   void _onBack(CatalogStepBack event, Emitter<CatalogState> emit) {

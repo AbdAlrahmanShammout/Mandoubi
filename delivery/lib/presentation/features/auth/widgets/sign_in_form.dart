@@ -32,125 +32,214 @@ class SignInForm extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.primaryDark,
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: ShellBrand(onDark: true),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 36, 24, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'مرحباً بعودتك',
-                      style: AppTypeScale.labelStyle.copyWith(
-                        color: const Color(0xFF65C99A),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'مهمات التسليم،\nفي مكان واحد.',
-                      key: const Key('sign-in-headline'),
-                      style: AppTypeScale.signInHeadlineStyle.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'سجّل الدخول برقم الموبايل وكلمة المرور التي أنشأها المسؤول.',
-                      style: AppTypeScale.bodyStyle.copyWith(
-                        color: const Color(0xFFA4B6AE),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(AppSpacing.sheetRadius),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (sessionEnded && message != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      color: AppColors.warningSoft,
-                      child: Text(
-                        message!,
-                        style: AppTypeScale.labelStyle.copyWith(
-                          color: AppColors.warning,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(24, 24, 24, 0),
+                        child: ShellBrand(
+                          onDark: true,
+                          caption: 'تطبيق المندوب',
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  const Text('رقم الموبايل', style: AppTypeScale.labelStyle),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: mobileController,
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    style: AppTypeScale.fieldStyle,
-                    decoration: const InputDecoration(hintText: '0999000000'),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('كلمة المرور', style: AppTypeScale.labelStyle),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: passwordController,
-                    obscureText: !passwordVisible,
-                    style: AppTypeScale.fieldStyle,
-                    decoration: InputDecoration(
-                      hintText: '••••••••',
-                      suffixIcon: IconButton(
-                        onPressed: onTogglePassword,
-                        icon: Icon(
-                          passwordVisible
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          size: AppSpacing.icon,
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'منصة التوصيل',
+                                style: AppTypeScale.labelStyle.copyWith(
+                                  color: AppColors.mint,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'مهمات التسليم،\nفي مكان واحد.',
+                                key: const Key('sign-in-headline'),
+                                style: AppTypeScale.signInHeadlineStyle
+                                    .copyWith(color: Colors.white),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'سجّل الدخول برقم الموبايل وكلمة المرور التي أنشأها المسؤول.',
+                                style: AppTypeScale.bodyStyle.copyWith(
+                                  color: const Color(0xFFA4B6AE),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  if (!sessionEnded && message != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      message!,
-                      key: const Key('sign-in-error'),
-                      style: AppTypeScale.labelStyle.copyWith(
-                        color: AppColors.danger,
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+                        decoration: const BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(AppSpacing.sheetRadius),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (sessionEnded) ...[
+                              _SessionNotice(message: message),
+                              const SizedBox(height: 12),
+                            ],
+                            const Text(
+                              'رقم الموبايل',
+                              style: AppTypeScale.labelStyle,
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: mobileController,
+                              keyboardType: TextInputType.phone,
+                              textDirection: TextDirection.ltr,
+                              style: AppTypeScale.fieldStyle,
+                              decoration: const InputDecoration(
+                                hintText: '0999000000',
+                                prefixIcon: Icon(
+                                  Icons.phone_outlined,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'كلمة المرور',
+                              style: AppTypeScale.labelStyle,
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: passwordController,
+                              obscureText: !passwordVisible,
+                              style: AppTypeScale.fieldStyle,
+                              decoration: InputDecoration(
+                                hintText: '••••••••',
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline,
+                                  size: 18,
+                                ),
+                                suffixIcon: IconButton(
+                                  onPressed: onTogglePassword,
+                                  icon: Icon(
+                                    passwordVisible
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    size: AppSpacing.icon,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (!sessionEnded && message != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                message!,
+                                key: const Key('sign-in-error'),
+                                style: AppTypeScale.labelStyle.copyWith(
+                                  color: AppColors.danger,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              onPressed: isSubmitting ? null : onSubmit,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    isSubmitting
+                                        ? 'جارٍ الدخول'
+                                        : 'تسجيل الدخول',
+                                  ),
+                                  if (!isSubmitting) ...[
+                                    const SizedBox(width: 8),
+                                    const Icon(Icons.arrow_forward, size: 18),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'الحساب ينشئه المسؤول. لا يوجد تسجيل ذاتي.',
+                              textAlign: TextAlign.center,
+                              style: AppTypeScale.captionStyle.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'تسجيل الدخول متاح على موبايل واحد، والدخول من موبايل آخر ينهي الجلسة السابقة.',
+                              textAlign: TextAlign.center,
+                              style: AppTypeScale.captionStyle.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: isSubmitting ? null : onSubmit,
-                    child: Text(isSubmitting ? 'جارٍ الدخول' : 'تسجيل الدخول'),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'الحساب ينشئه المسؤول. لا يوجد تسجيل ذاتي.',
-                    textAlign: TextAlign.center,
-                    style: AppTypeScale.captionStyle.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            );
+          },
         ),
+      ),
+    );
+  }
+}
+
+class _SessionNotice extends StatelessWidget {
+  const _SessionNotice({this.message});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('session-ended'),
+      padding: const EdgeInsets.all(AppSpacing.inset),
+      decoration: BoxDecoration(
+        color: AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+        border: Border.all(color: const Color(0xFFEAD0A8)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.lock_outline, color: AppColors.warning, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'انتهت الجلسة',
+                  style: AppTypeScale.labelStyle.copyWith(
+                    color: AppColors.warning,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  message ?? 'سجّل الدخول من جديد للمتابعة.',
+                  style: AppTypeScale.bodyStyle.copyWith(
+                    color: AppColors.warning,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

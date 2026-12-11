@@ -9,23 +9,27 @@ import 'package:pharmacy/domain/entities/orders/pharmacy_invoice_item.dart';
 import 'package:pharmacy/presentation/core/widgets/pharmacy_surfaces.dart';
 import 'package:pharmacy/presentation/features/catalog/catalog_labels.dart';
 import 'package:pharmacy/presentation/features/invoice/invoice_labels.dart';
+import 'package:pharmacy/presentation/features/invoice/widgets/quantity_summary_strip.dart';
 
 /// Read-only category invoice. The snapshot has no image and no warehouse.
 class InvoiceSnapshotView extends StatelessWidget {
   const InvoiceSnapshotView({
     required this.invoice,
     required this.onBack,
+    this.onRefresh,
     super.key,
   });
 
   final PharmacyInvoice invoice;
   final VoidCallback onBack;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final Color accent = PharmacySurfaces.accent(invoice.category);
     final Color statusColor = PharmacySurfaces.statusColor(invoice.status);
-    return ListView(
+    final Widget list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         _Back(label: 'الطلب', onPressed: onBack),
@@ -51,6 +55,15 @@ class InvoiceSnapshotView extends StatelessWidget {
           const SizedBox(height: 12),
         ],
       ],
+    );
+    final Future<void> Function()? onRefresh = this.onRefresh;
+    if (onRefresh == null) {
+      return list;
+    }
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: onRefresh,
+      child: list,
     );
   }
 }
@@ -273,6 +286,13 @@ class _SnapshotLine extends StatelessWidget {
             item.productName,
             style: AppTypeScale.bodyStyle.copyWith(fontWeight: FontWeight.w700),
           ),
+          const SizedBox(height: 2),
+          Text(
+            InvoiceLabels.money(item.unitPrice, item.currency),
+            style: AppTypeScale.captionStyle.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
           const SizedBox(height: 4),
           Text(
             item.barcode,
@@ -281,17 +301,12 @@ class _SnapshotLine extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _PriceRow(label: 'الكمية المدفوعة', value: '${item.paidQuantity}'),
-          const SizedBox(height: 8),
-          _PriceRow(label: 'العدد المجاني', value: '${item.freeQuantity}'),
-          const SizedBox(height: 8),
-          _PriceRow(label: 'المجموع الكلي', value: '${item.totalQuantity}'),
-          const SizedBox(height: 12),
-          _PriceRow(
-            label: 'سعر الوحدة',
-            value: InvoiceLabels.money(item.unitPrice, item.currency),
+          QuantitySummaryStrip(
+            paidQuantity: item.paidQuantity,
+            freeQuantity: item.freeQuantity,
+            totalQuantity: item.totalQuantity,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           _PriceRow(
             label: 'سعر المستهلك',
             value: InvoiceLabels.money(item.consumerUnitPrice, item.currency),
@@ -300,7 +315,7 @@ class _SnapshotLine extends StatelessWidget {
           Text(
             InvoiceLabels.money(item.lineAmount, item.currency),
             style: AppTypeScale.bodyStyle.copyWith(
-              color: accent,
+              color: AppColors.primary,
               fontWeight: FontWeight.w700,
             ),
           ),

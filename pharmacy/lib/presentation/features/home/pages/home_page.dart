@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharmacy/core/theme/app_colors.dart';
@@ -36,7 +38,11 @@ class HomePage extends StatelessWidget {
     final List<PharmacyOrder> recent = _newest(orders.orders);
     final bool isEmptyHome =
         lineCount == 0 && recent.isEmpty && orders.mostRequested.isEmpty;
-    return ListView(
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () => _refreshHome(context),
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         if (lineCount > 0)
@@ -75,15 +81,22 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 10),
           ],
       ],
+      ),
     );
+  }
+
+  Future<void> _refreshHome(BuildContext context) {
+    final Completer<void> done = Completer<void>();
+    context.read<OrdersBloc>().add(OrdersRefreshRequested(done));
+    return done.future;
   }
 
   List<PharmacyOrder> _newest(List<PharmacyOrder> orders) {
     const int limit = 3;
     if (orders.length <= limit) {
-      return orders.reversed.toList();
+      return orders;
     }
-    return orders.sublist(orders.length - limit).reversed.toList();
+    return orders.sublist(0, limit);
   }
 }
 

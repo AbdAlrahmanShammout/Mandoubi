@@ -9,7 +9,7 @@ import 'package:pharmacy/domain/entities/orders/pharmacy_order.dart';
 import 'package:pharmacy/domain/failure/failure.dart';
 import 'package:pharmacy/domain/repositories/order_repository.dart';
 
-/// Loads order history from pharmacy-api without reordering the server list.
+/// Loads order history from pharmacy-api. Newest-first ordering happens in the use case.
 @LazySingleton(as: OrderRepository)
 class OrderRepositoryImpl implements OrderRepository {
   OrderRepositoryImpl(this._remote);

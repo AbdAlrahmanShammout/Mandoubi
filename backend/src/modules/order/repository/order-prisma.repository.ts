@@ -29,9 +29,9 @@ export class OrderPrismaRepository extends OrderRepository {
     const result = await this.prisma.order.findUnique({ where: { id }, include: orderDetailsInclude });
     return result ? OrderMapper.toEntity(result) : null;
   }
-  /** Lists every order, oldest first. */
+  /** Lists every order, newest first. */
   async list(): Promise<OrderEntity[]> {
-    const results = await this.prisma.order.findMany({ include: orderDetailsInclude, orderBy: { id: 'asc' } });
+    const results = await this.prisma.order.findMany({ include: orderDetailsInclude, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
     return results.map((result) => OrderMapper.toEntity(result));
   }
   /** Searches the order number and pharmacy name, then returns one page. */
@@ -63,9 +63,9 @@ export class OrderPrismaRepository extends OrderRepository {
       total: matched.length,
     };
   }
-  /** Lists the orders submitted by one pharmacy, oldest first. */
+  /** Lists the orders submitted by one pharmacy, newest first. */
   async listByPharmacyId(pharmacyId: number): Promise<OrderEntity[]> {
-    const results = await this.prisma.order.findMany({ where: { pharmacyId }, include: orderDetailsInclude, orderBy: { id: 'asc' } });
+    const results = await this.prisma.order.findMany({ where: { pharmacyId }, include: orderDetailsInclude, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
     return results.map((result) => OrderMapper.toEntity(result));
   }
 }

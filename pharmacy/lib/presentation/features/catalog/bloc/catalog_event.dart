@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:pharmacy/domain/entities/catalog/catalog_enums.dart';
 
 /// Catalog search, paging, and product detail.
@@ -28,4 +30,11 @@ final class CatalogProductOpened extends CatalogEvent {
 /// Returns from detail to the list, or from the list to the categories.
 final class CatalogStepBack extends CatalogEvent {
   const CatalogStepBack();
+}
+
+/// Reloads the current results page or the open product.
+final class CatalogRefreshRequested extends CatalogEvent {
+  const CatalogRefreshRequested(this.done);
+
+  final Completer<void> done;
 }

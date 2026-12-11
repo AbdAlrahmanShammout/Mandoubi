@@ -66,12 +66,16 @@ class OrderSummaryTile extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 12,
+                runSpacing: 4,
                 children: [
                   for (final InvoiceMoneyTotal total in order.totals)
-                    _OrderMoney(
-                      label: InvoiceLabels.money(total.amount, total.currency),
+                    Text(
+                      InvoiceLabels.money(total.amount, total.currency),
+                      style: AppTypeScale.bodyStyle.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                 ],
               ),
@@ -136,30 +140,6 @@ class _OrderBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(label, style: AppTypeScale.badgeStyle.copyWith(color: color)),
-    );
-  }
-}
-
-class _OrderMoney extends StatelessWidget {
-  const _OrderMoney({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: AppTypeScale.captionStyle.copyWith(
-          color: AppColors.primary,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
     );
   }
 }

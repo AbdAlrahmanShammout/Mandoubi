@@ -11,6 +11,7 @@ import 'package:pharmacy/presentation/features/notifications/bloc/notifications_
 class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   NotificationsBloc(this._repository) : super(const NotificationsState()) {
     on<NotificationsStarted>(_onStart);
+    on<NotificationsRefreshRequested>(_onRefresh);
     on<NotificationsNextPageRequested>(_onNext);
     on<NotificationReadRequested>(_onRead);
     on<NotificationsMarkAllRequested>(_onMarkAll);
@@ -22,7 +23,24 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   Future<void> _onStart(
     NotificationsStarted event,
     Emitter<NotificationsState> emit,
+  ) {
+    return _reload(emit);
+  }
+
+  Future<void> _onRefresh(
+    NotificationsRefreshRequested event,
+    Emitter<NotificationsState> emit,
   ) async {
+    try {
+      await _reload(emit);
+    } finally {
+      if (!event.done.isCompleted) {
+        event.done.complete();
+      }
+    }
+  }
+
+  Future<void> _reload(Emitter<NotificationsState> emit) async {
     emit(state.copyWith(isLoading: true, clearError: true));
     final page = await _repository.list(limit: pageSize, offset: 0);
     final unread = await _repository.countUnread();

@@ -78,7 +78,7 @@ export function buildPharmacyStatement(input: { readonly charges: readonly State
     deliveredAt: charge.deliveredAt,
     dueDate: charge.deliveredAt,
     overdue: charge.deliveredAt < input.now,
-  }));
+  })).sort((left, right) => right.deliveredAt.getTime() - left.deliveredAt.getTime() || right.invoiceId - left.invoiceId);
   return { currencies, unpaidInvoices };
 }
 

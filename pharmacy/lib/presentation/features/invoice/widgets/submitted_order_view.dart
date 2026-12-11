@@ -32,10 +32,11 @@ class SubmittedOrderView extends StatelessWidget {
         ],
         _OrderTotals(totals: order.totals),
         const SizedBox(height: 16),
-        FilledButton(
+        FilledButton.icon(
           key: const Key('invoice-new'),
           onPressed: onNewInvoice,
-          child: const Text('فاتورة جديدة'),
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('فاتورة جديدة'),
         ),
       ],
     );

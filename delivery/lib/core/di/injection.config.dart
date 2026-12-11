@@ -19,6 +19,8 @@ import 'package:delivery/data/datasource/remote/delivery_api_client.dart'
     as _i670;
 import 'package:delivery/data/datasource/remote/delivery_remote_data_source.dart'
     as _i643;
+import 'package:delivery/data/datasource/remote/holding_remote_data_source.dart'
+    as _i516;
 import 'package:delivery/data/datasource/remote/notification_remote_data_source.dart'
     as _i889;
 import 'package:delivery/data/datasource/remote/task_api_client.dart' as _i493;
@@ -27,11 +29,13 @@ import 'package:delivery/data/datasource/remote/task_remote_data_source.dart'
 import 'package:delivery/data/repository/auth_repository_impl.dart' as _i10;
 import 'package:delivery/data/repository/delivery_repository_impl.dart'
     as _i611;
+import 'package:delivery/data/repository/holding_repository_impl.dart' as _i301;
 import 'package:delivery/data/repository/notification_repository_impl.dart'
     as _i796;
 import 'package:delivery/data/repository/task_repository_impl.dart' as _i953;
 import 'package:delivery/domain/repositories/auth_repository.dart' as _i909;
 import 'package:delivery/domain/repositories/delivery_repository.dart' as _i817;
+import 'package:delivery/domain/repositories/holding_repository.dart' as _i481;
 import 'package:delivery/domain/repositories/notification_repository.dart'
     as _i334;
 import 'package:delivery/domain/repositories/task_repository.dart' as _i1003;
@@ -85,8 +89,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i670.DeliveryApiClient>(
       () => registerModule.deliveryApiClient(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i516.HoldingRemoteDataSource>(
+      () => _i516.HoldingRemoteDataSource(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i889.NotificationRemoteDataSource>(
       () => _i889.NotificationRemoteDataSource(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i481.HoldingRepository>(
+      () => _i301.HoldingRepositoryImpl(gh<_i516.HoldingRemoteDataSource>()),
     );
     gh.lazySingleton<_i181.AuthRemoteDataSource>(
       () => _i181.AuthRemoteDataSource(gh<_i568.AuthApiClient>()),

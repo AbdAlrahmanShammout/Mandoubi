@@ -5,7 +5,7 @@ import 'package:pharmacy/domain/failure/failure.dart';
 
 /// Submitted orders and the server ranking of requested products.
 abstract class OrderRepository {
-  /// Orders for the signed-in pharmacy, oldest first.
+  /// Orders for the signed-in pharmacy. The use case shows the newest first.
   Future<Either<Failure, List<PharmacyOrder>>> listOrders();
 
   /// One own order, including its category invoices and snapshotted lines.

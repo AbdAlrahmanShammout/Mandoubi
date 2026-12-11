@@ -50,6 +50,7 @@ void main() {
       expect(find.text('العدد المجاني'), findsOneWidget);
       expect(find.text('المجموع الكلي'), findsOneWidget);
       expect(find.text('باراسيتامول 500'), findsOneWidget);
+      expect(find.text('عرض: اشترِ 4 واحصل على 1 مجاناً'), findsOneWidget);
       await tester.tap(find.text('إكسسوارات'));
       await tester.pumpAndSettle();
       expect(find.text('قفازات'), findsOneWidget);

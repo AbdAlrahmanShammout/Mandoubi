@@ -6,6 +6,7 @@ import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
 import 'package:pharmacy/presentation/core/widgets/pharmacy_surfaces.dart';
 import 'package:pharmacy/presentation/features/catalog/catalog_labels.dart';
 import 'package:pharmacy/presentation/features/catalog/widgets/catalog_product_image.dart';
+import 'package:pharmacy/presentation/features/catalog/widgets/quantity_presets.dart';
 
 /// Product detail. The add action is absent when the product cannot be ordered.
 class CatalogProductDetail extends StatelessWidget {
@@ -15,6 +16,7 @@ class CatalogProductDetail extends StatelessWidget {
     this.addedQuantity = 0,
     this.onSetQuantity,
     this.onAdd,
+    this.onRemove,
     super.key,
   });
 
@@ -23,11 +25,13 @@ class CatalogProductDetail extends StatelessWidget {
   final int addedQuantity;
   final ValueChanged<int>? onSetQuantity;
   final VoidCallback? onAdd;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final Color accent = PharmacySurfaces.accent(product.category);
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         _BackButton(label: 'المنتجات', onPressed: onBack),
@@ -153,6 +157,7 @@ class CatalogProductDetail extends StatelessWidget {
             addedQuantity: addedQuantity,
             onSetQuantity: onSetQuantity,
             onAdd: onAdd,
+            onRemove: onRemove,
           ),
       ],
     );
@@ -217,20 +222,20 @@ class _Fact extends StatelessWidget {
   }
 }
 
-const List<int> _quantityPresets = [5, 10, 20, 40, 50, 100, 200];
-
 class _QuantityAdder extends StatefulWidget {
   const _QuantityAdder({
     required this.product,
     required this.addedQuantity,
     this.onSetQuantity,
     this.onAdd,
+    this.onRemove,
   });
 
   final CatalogProduct product;
   final int addedQuantity;
   final ValueChanged<int>? onSetQuantity;
   final VoidCallback? onAdd;
+  final VoidCallback? onRemove;
 
   @override
   State<_QuantityAdder> createState() => _QuantityAdderState();
@@ -271,12 +276,8 @@ class _QuantityAdderState extends State<_QuantityAdder> {
     if (widget.addedQuantity > 0) {
       return widget.addedQuantity.clamp(_minimum, _maximum);
     }
-    for (final int preset in _quantityPresets) {
-      if (preset >= _minimum && preset <= _maximum) {
-        return preset;
-      }
-    }
-    return _minimum;
+    final List<int> presets = buildQuantityPresets(widget.product);
+    return presets.isEmpty ? _minimum : presets.first;
   }
 
   void _select(int quantity) {
@@ -297,10 +298,7 @@ class _QuantityAdderState extends State<_QuantityAdder> {
 
   @override
   Widget build(BuildContext context) {
-    final List<int> presets = [
-      for (final int preset in _quantityPresets)
-        if (preset >= _minimum && preset <= _maximum) preset,
-    ];
+    final List<int> presets = buildQuantityPresets(widget.product);
     final bool saved = widget.addedQuantity == _quantity && widget.addedQuantity > 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -353,13 +351,27 @@ class _QuantityAdderState extends State<_QuantityAdder> {
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton(
+        FilledButton.icon(
           key: const Key('catalog-add'),
           onPressed: _commit,
-          child: Text(
+          icon: Icon(saved ? Icons.check : Icons.add, size: 18),
+          label: Text(
             saved ? 'في الفاتورة · $_quantity' : 'إضافة $_quantity إلى الفاتورة',
           ),
         ),
+        if (widget.addedQuantity > 0 && widget.onRemove != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('catalog-remove'),
+            onPressed: widget.onRemove,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.danger,
+              side: const BorderSide(color: AppColors.danger),
+            ),
+            icon: const Icon(Icons.delete_outline, size: 18),
+            label: const Text('إزالة من الفاتورة'),
+          ),
+        ],
       ],
     );
   }

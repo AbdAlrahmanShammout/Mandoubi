@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharmacy/core/di/injection.dart';
@@ -57,7 +59,11 @@ class _NotificationsView extends StatelessWidget {
                 if (state.isLoading && state.items.isEmpty) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                return ListView(
+                return RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: () => _refresh(context),
+                  child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(AppSpacing.page),
                   children: [
                     if (state.error != null)
@@ -89,6 +95,7 @@ class _NotificationsView extends StatelessWidget {
                         child: const Text('المزيد'),
                       ),
                   ],
+                  ),
                 );
               },
             ),
@@ -96,6 +103,12 @@ class _NotificationsView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _refresh(BuildContext context) {
+    final Completer<void> done = Completer<void>();
+    context.read<NotificationsBloc>().add(NotificationsRefreshRequested(done));
+    return done.future;
   }
 
   Future<void> _open(BuildContext context, AppNotification item) async {

@@ -60,7 +60,11 @@ class _StatementPageState extends State<StatementPage> {
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : ListView(
+                : RefreshIndicator(
+                    color: AppColors.primary,
+                    onRefresh: _load,
+                    child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(AppSpacing.page),
                     children: [
                       if (_error != null)
@@ -99,6 +103,7 @@ class _StatementPageState extends State<StatementPage> {
                         ),
                       ],
                     ],
+                    ),
                   ),
           ),
         ],

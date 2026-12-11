@@ -3,6 +3,7 @@ import 'package:pharmacy/core/theme/app_colors.dart';
 import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
+import 'package:pharmacy/presentation/features/catalog/widgets/quantity_presets.dart';
 
 /// Compact sheet that picks a paid quantity within the product order limits.
 /// Resolves with the chosen quantity, or nothing when dismissed.
@@ -25,8 +26,6 @@ Future<int?> showQuantitySheet({
     ),
   );
 }
-
-const List<int> _presets = [5, 10, 20, 40, 50, 100, 200];
 
 class _QuantitySheet extends StatefulWidget {
   const _QuantitySheet({required this.product, required this.initialQuantity});
@@ -65,10 +64,7 @@ class _QuantitySheetState extends State<_QuantitySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final List<int> presets = [
-      for (final int preset in _presets)
-        if (preset >= _minimum && preset <= _maximum) preset,
-    ];
+    final List<int> presets = buildQuantityPresets(widget.product);
     final bool updating = widget.initialQuantity > 0;
     return SafeArea(
       child: Padding(
@@ -149,10 +145,11 @@ class _QuantitySheetState extends State<_QuantitySheet> {
               ],
             ),
             const SizedBox(height: 14),
-            FilledButton(
+            FilledButton.icon(
               key: const Key('quantity-confirm'),
               onPressed: () => Navigator.of(context).pop(_quantity),
-              child: Text(
+              icon: Icon(updating ? Icons.check : Icons.add, size: 18),
+              label: Text(
                 updating
                     ? 'تحديث الكمية إلى $_quantity'
                     : 'إضافة $_quantity إلى الفاتورة',

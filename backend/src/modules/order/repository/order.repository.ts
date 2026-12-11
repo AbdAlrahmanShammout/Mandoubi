@@ -23,10 +23,10 @@ export abstract class OrderRepository {
   abstract create(input: CreateOrderRepoInput, context?: TransactionContext): Promise<OrderEntity>;
   /** Loads one order with its invoices, or null when it is missing. */
   abstract findById(id: number): Promise<OrderEntity | null>;
-  /** Lists every order, oldest first. */
+  /** Lists every order, newest first. */
   abstract list(): Promise<OrderEntity[]>;
   /** Returns one page of orders matching the search, derived status, and day, plus the full match count. */
   abstract search(input: OrderSearchInput): Promise<{ readonly items: readonly OrderEntity[]; readonly total: number }>;
-  /** Lists the orders submitted by one pharmacy, oldest first. */
+  /** Lists the orders submitted by one pharmacy, newest first. */
   abstract listByPharmacyId(pharmacyId: number): Promise<OrderEntity[]>;
 }
