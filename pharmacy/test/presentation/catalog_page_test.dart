@@ -50,7 +50,12 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final CatalogProduct product = _sample();
     final _FakeCatalogRepository repository = _FakeCatalogRepository(
-      page: CatalogProductPage(items: [product], total: 1, limit: 20, offset: 0),
+      page: CatalogProductPage(
+        items: [product],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      ),
     );
     CatalogProduct? added;
     await _pumpCatalog(
@@ -65,6 +70,8 @@ void main() {
     await tester.tap(find.text('باراسيتامول 500'));
     await tester.pumpAndSettle();
     expect(find.text('15,000 ل.س'), findsWidgets);
+    expect(find.text('إضافة 5 إلى الفاتورة'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('catalog-add')));
     await tester.tap(find.byKey(const Key('catalog-add')));
     await tester.pump();
     expect(added?.id, 4);
@@ -85,12 +92,65 @@ void main() {
     expect(find.byKey(const Key('catalog-empty')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a scanned barcode opens the matching product', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final _FakeCatalogRepository repository = _FakeCatalogRepository(
+      page: CatalogProductPage(
+        items: [_sample()],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      ),
+    );
+    await _pumpCatalog(
+      tester,
+      repository,
+      onAdd: (_) {},
+      scanBarcode: (_) async => '6281000000001',
+    );
+    await tester.tap(find.byKey(const Key('catalog-scan')));
+    await tester.pumpAndSettle();
+    expect(repository.searchText, '6281000000001');
+    expect(find.text('ابن الهيثم · Paracetamol'), findsOneWidget);
+    expect(find.text('6281000000001'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a scan that does not match stays on the results', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final _FakeCatalogRepository repository = _FakeCatalogRepository(
+      page: CatalogProductPage(
+        items: [_sample()],
+        total: 1,
+        limit: 20,
+        offset: 0,
+      ),
+    );
+    await _pumpCatalog(
+      tester,
+      repository,
+      onAdd: (_) {},
+      scanBarcode: (_) async => '000',
+    );
+    await tester.tap(find.byKey(const Key('catalog-scan')));
+    await tester.pumpAndSettle();
+    expect(repository.searchText, '000');
+    expect(find.text('نتائج البحث'), findsOneWidget);
+    expect(find.text('ابن الهيثم · Paracetamol'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpCatalog(
   WidgetTester tester,
   _FakeCatalogRepository repository, {
   required ValueChanged<CatalogProduct> onAdd,
+  CatalogBarcodeScan? scanBarcode,
 }) {
   final CatalogBloc bloc = CatalogBloc(
     SearchCatalogUseCase(repository),
@@ -104,7 +164,9 @@ Future<void> _pumpCatalog(
         theme: AppTheme.light(),
         home: Directionality(
           textDirection: TextDirection.rtl,
-          child: Scaffold(body: CatalogPage(onAdd: onAdd)),
+          child: Scaffold(
+            body: CatalogPage(onAdd: onAdd, scanBarcode: scanBarcode),
+          ),
         ),
       ),
     ),

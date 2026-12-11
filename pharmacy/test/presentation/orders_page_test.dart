@@ -68,7 +68,11 @@ void main() {
     expect(find.textContaining('مرفوضة'), findsOneWidget);
     expect(find.text('نفد المخزون'), findsOneWidget);
     expect(find.text('اتصل لاحقاً'), findsOneWidget);
-    expect(find.text('مدفوع 4 · مجاني 1 · النهائية 5'), findsOneWidget);
+    expect(find.text('الكمية المدفوعة'), findsOneWidget);
+    expect(find.text('العدد المجاني'), findsOneWidget);
+    expect(find.text('المجموع الكلي'), findsOneWidget);
+    expect(find.text('4'), findsWidgets);
+    expect(find.text('5'), findsWidgets);
     expect(find.text('4242'), findsNothing);
     expect(find.text('تعديل'), findsNothing);
     expect(find.text('إلغاء'), findsNothing);

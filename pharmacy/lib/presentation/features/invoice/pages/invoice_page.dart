@@ -3,9 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharmacy/core/theme/app_colors.dart';
 import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
+import 'package:pharmacy/domain/entities/catalog/catalog_enums.dart';
 import 'package:pharmacy/domain/entities/invoice/invoice_money_total.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice_line.dart';
+import 'package:pharmacy/presentation/core/widgets/pharmacy_surfaces.dart';
 import 'package:pharmacy/presentation/features/catalog/catalog_labels.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_event.dart';
@@ -71,89 +73,82 @@ class _InvoiceEditor extends StatelessWidget {
     final DateTime clock = now;
     final bool reviewing = state.surface == InvoiceSurface.review;
     final bool blocked = state.invoice.hasStockWarningAt(clock);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.page,
-            AppSpacing.page,
-            AppSpacing.page,
-            0,
-          ),
-          child: Text(
-            'الفاتورة',
-            key: Key('shell-page-title'),
-            style: AppTypeScale.pageTitleStyle,
-          ),
-        ),
-        if (state.notice != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              state.notice!,
-              key: const Key('invoice-notice'),
-              style: AppTypeScale.captionStyle.copyWith(
-                color: AppColors.danger,
+    return DefaultTabController(
+      length: WorkingInvoice.groupOrder.length,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (reviewing)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                12,
+                AppSpacing.page,
+                0,
+              ),
+              child: _ReviewWarning(),
+            ),
+          if (state.notice != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                8,
+                AppSpacing.page,
+                0,
+              ),
+              child: Text(
+                state.notice!,
+                key: const Key('invoice-notice'),
+                style: AppTypeScale.captionStyle.copyWith(
+                  color: AppColors.danger,
+                ),
               ),
             ),
-          ),
-        Expanded(
-          child: state.invoice.isEmpty
-              ? _EmptyInvoice(onOpenCatalog: onOpenCatalog)
-              : ListView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.page,
-                  ),
-                  children: [
-                    for (final WorkingInvoiceGroup group
-                        in state.invoice.groups) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        CatalogLabels.category(group.category),
-                        style: AppTypeScale.sectionTitleStyle,
-                      ),
-                      for (final WorkingInvoiceLine line in group.lines)
-                        InvoiceLineTile(
-                          line: line,
+          if (state.invoice.isNotEmpty)
+            _CategoryTabBar(invoice: state.invoice),
+          Expanded(
+            child: state.invoice.isEmpty
+                ? _EmptyInvoice(onOpenCatalog: onOpenCatalog)
+                : TabBarView(
+                    children: [
+                      for (final ProductCategory category
+                          in WorkingInvoice.groupOrder)
+                        _CategoryTabView(
+                          category: category,
+                          invoice: state.invoice,
                           now: clock,
                           canEdit: !reviewing && !state.isSubmitting,
-                          onIncrease: () =>
+                          onIncrease: (WorkingInvoiceLine line) =>
                               _change(context, line, line.paidQuantity + 1),
-                          onDecrease: () =>
+                          onDecrease: (WorkingInvoiceLine line) =>
                               _change(context, line, line.paidQuantity - 1),
-                          onRemove: () => context.read<InvoiceBloc>().add(
-                            InvoiceLineRemoved(line.product.id),
-                          ),
+                          onRemove: (WorkingInvoiceLine line) =>
+                              context.read<InvoiceBloc>().add(
+                                InvoiceLineRemoved(line.product.id),
+                              ),
                         ),
                     ],
-                    const SizedBox(height: 12),
-                    const Text(
-                      'المجموع',
-                      style: AppTypeScale.sectionTitleStyle,
-                    ),
-                    for (final InvoiceMoneyTotal total in state.invoice.totals)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          InvoiceLabels.money(total.amount, total.currency),
-                          key: Key('invoice-total-${total.currency.apiValue}'),
-                          style: AppTypeScale.bodyStyle.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-        if (state.invoice.isNotEmpty)
-          _InvoiceActions(
-            reviewing: reviewing,
-            blocked: blocked,
-            isSubmitting: state.isSubmitting,
-            error: state.error,
+                  ),
           ),
-      ],
+          if (state.invoice.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                8,
+                AppSpacing.page,
+                12,
+              ),
+              child: _InvoiceTotals(totals: state.invoice.totals),
+            ),
+          if (state.invoice.isNotEmpty)
+            _InvoiceActions(
+              reviewing: reviewing,
+              blocked: blocked,
+              isSubmitting: state.isSubmitting,
+              error: state.error,
+            ),
+        ],
+      ),
     );
   }
 
@@ -167,6 +162,150 @@ class _InvoiceEditor extends StatelessWidget {
         productId: line.product.id,
         paidQuantity: paidQuantity,
       ),
+    );
+  }
+}
+
+class _CategoryTabBar extends StatelessWidget {
+  const _CategoryTabBar({required this.invoice});
+
+  final WorkingInvoice invoice;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(AppSpacing.page, 12, AppSpacing.page, 0),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: TabBar(
+        key: const Key('invoice-category-tabs'),
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(AppSpacing.controlRadius - 3),
+        ),
+        indicatorPadding: const EdgeInsets.all(3),
+        labelColor: AppColors.primary,
+        unselectedLabelColor: AppColors.textSecondary,
+        labelStyle: AppTypeScale.labelStyle,
+        unselectedLabelStyle: AppTypeScale.labelStyle,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+        tabs: [
+          for (final ProductCategory category in WorkingInvoice.groupOrder)
+            Tab(
+              height: 42,
+              child: _CategoryTabLabel(
+                category: category,
+                count: _countLines(category),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  int _countLines(ProductCategory category) {
+    return invoice.lines
+        .where((WorkingInvoiceLine line) => line.product.category == category)
+        .length;
+  }
+}
+
+class _CategoryTabLabel extends StatelessWidget {
+  const _CategoryTabLabel({required this.category, required this.count});
+
+  final ProductCategory category;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            CatalogLabels.category(category),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (count > 0) ...[
+          const SizedBox(width: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(
+              color: PharmacySurfaces.accent(category).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '$count',
+              style: AppTypeScale.captionStyle.copyWith(
+                color: PharmacySurfaces.accent(category),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CategoryTabView extends StatelessWidget {
+  const _CategoryTabView({
+    required this.category,
+    required this.invoice,
+    required this.now,
+    required this.canEdit,
+    required this.onIncrease,
+    required this.onDecrease,
+    required this.onRemove,
+  });
+
+  final ProductCategory category;
+  final WorkingInvoice invoice;
+  final DateTime now;
+  final bool canEdit;
+  final ValueChanged<WorkingInvoiceLine> onIncrease;
+  final ValueChanged<WorkingInvoiceLine> onDecrease;
+  final ValueChanged<WorkingInvoiceLine> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<WorkingInvoiceLine> lines = [
+      for (final WorkingInvoiceLine line in invoice.lines)
+        if (line.product.category == category) line,
+    ];
+    if (lines.isEmpty) {
+      return Center(
+        child: Text(
+          'لا توجد منتجات في هذه الفئة',
+          key: Key('invoice-tab-empty-${category.apiValue}'),
+          style: AppTypeScale.captionStyle.copyWith(
+            color: AppColors.textSecondary,
+          ),
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      children: [
+        const SizedBox(height: 12),
+        _InvoiceGroup(
+          group: WorkingInvoiceGroup(category: category, lines: lines),
+          now: now,
+          canEdit: canEdit,
+          onIncrease: onIncrease,
+          onDecrease: onDecrease,
+          onRemove: onRemove,
+        ),
+        const SizedBox(height: 12),
+      ],
     );
   }
 }
@@ -231,15 +370,6 @@ class _InvoiceActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (reviewing) ...[
-            Text(
-              InvoiceLabels.cannotEdit,
-              style: AppTypeScale.captionStyle.copyWith(
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
           if (blocked) ...[
             Text(
               InvoiceLabels.stockWarning,
@@ -287,6 +417,149 @@ class _InvoiceActions extends StatelessWidget {
               child: const Text('رجوع إلى الفاتورة'),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewWarning extends StatelessWidget {
+  const _ReviewWarning();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.inset),
+      decoration: BoxDecoration(
+        color: AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+        border: Border.all(color: const Color(0xFFEAD1A8)),
+      ),
+      child: const Row(
+        children: [
+          Icon(Icons.lock_outline, size: 16, color: AppColors.warning),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              InvoiceLabels.cannotEdit,
+              style: AppTypeScale.captionStyle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InvoiceGroup extends StatelessWidget {
+  const _InvoiceGroup({
+    required this.group,
+    required this.now,
+    required this.canEdit,
+    required this.onIncrease,
+    required this.onDecrease,
+    required this.onRemove,
+  });
+
+  final WorkingInvoiceGroup group;
+  final DateTime now;
+  final bool canEdit;
+  final ValueChanged<WorkingInvoiceLine> onIncrease;
+  final ValueChanged<WorkingInvoiceLine> onDecrease;
+  final ValueChanged<WorkingInvoiceLine> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color accent = PharmacySurfaces.accent(group.category);
+    return Container(
+      decoration: PharmacySurfaces.card(accent: accent),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.inset,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: PharmacySurfaces.soft(group.category),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppSpacing.cardRadius),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  PharmacySurfaces.icon(group.category),
+                  size: 18,
+                  color: accent,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'ستصبح فاتورة مستقلة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypeScale.captionStyle.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final WorkingInvoiceLine line in group.lines)
+            InvoiceLineTile(
+              line: line,
+              now: now,
+              canEdit: canEdit,
+              onIncrease: () => onIncrease(line),
+              onDecrease: () => onDecrease(line),
+              onRemove: () => onRemove(line),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InvoiceTotals extends StatelessWidget {
+  const _InvoiceTotals({required this.totals});
+
+  final List<InvoiceMoneyTotal> totals;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.inset),
+      decoration: PharmacySurfaces.darkPanel(),
+      child: Row(
+        children: [
+          for (final InvoiceMoneyTotal total in totals)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    total.currency == InvoiceCurrency.syp
+                        ? 'الإجمالي بالليرة'
+                        : 'الإجمالي بالدولار',
+                    style: AppTypeScale.captionStyle.copyWith(
+                      color: const Color(0xFFA4B7AE),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    InvoiceLabels.money(total.amount, total.currency),
+                    key: Key('invoice-total-${total.currency.apiValue}'),
+                    style: AppTypeScale.bodyStyle.copyWith(
+                      color: AppColors.mint,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

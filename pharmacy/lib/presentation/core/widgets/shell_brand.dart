@@ -5,10 +5,16 @@ import 'package:pharmacy/core/theme/app_type_scale.dart';
 
 /// Wordmark shown on the pharmacy shell and the sign-in screen.
 class ShellBrand extends StatelessWidget {
-  const ShellBrand({this.onDark = false, this.caption, super.key});
+  const ShellBrand({
+    this.onDark = false,
+    this.caption,
+    this.markOnly = false,
+    super.key,
+  });
 
   final bool onDark;
   final String? caption;
+  final bool markOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -16,21 +22,29 @@ class ShellBrand extends StatelessWidget {
     final Color captionColor = onDark
         ? const Color(0xFFD5E4DC)
         : AppColors.textSecondary;
+    final Widget mark = Container(
+      width: AppSpacing.brandMark,
+      height: AppSpacing.brandMark,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.primaryDark,
+        borderRadius: BorderRadius.circular(11),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x24092D22),
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Image.asset('assets/brand/mandoubi_logo.png', fit: BoxFit.contain),
+    );
+    if (markOnly) {
+      return mark;
+    }
     return Row(
       children: [
-        Container(
-          width: AppSpacing.brandMark,
-          height: AppSpacing.brandMark,
-          alignment: Alignment.center,
-          color: onDark ? AppColors.primary : AppColors.primaryDark,
-          child: Text(
-            'م',
-            style: AppTypeScale.badgeStyle.copyWith(
-              color: Colors.white,
-              fontSize: 14,
-            ),
-          ),
-        ),
+        mark,
         const SizedBox(width: 8),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,10 +54,11 @@ class ShellBrand extends StatelessWidget {
               'مندوبي',
               style: AppTypeScale.wordmarkStyle.copyWith(color: titleColor),
             ),
-            Text(
-              caption ?? 'تطبيق الصيدلية',
-              style: AppTypeScale.captionStyle.copyWith(color: captionColor),
-            ),
+            if (caption != null)
+              Text(
+                caption!,
+                style: AppTypeScale.captionStyle.copyWith(color: captionColor),
+              ),
           ],
         ),
       ],

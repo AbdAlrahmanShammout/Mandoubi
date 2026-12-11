@@ -21,6 +21,7 @@ class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
   ) : super(const InvoiceState()) {
     on<InvoiceStarted>(_onStarted);
     on<InvoiceLineAdded>(_onAdded);
+    on<InvoiceQuantityChosen>(_onQuantityChosen);
     on<InvoiceQuantityChanged>(_onQuantityChanged);
     on<InvoiceLineRemoved>(_onRemoved);
     on<InvoiceReviewOpened>(_onReviewOpened);
@@ -73,6 +74,49 @@ class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
       (failure) => emit(state.copyWith(notice: failure.message)),
       (invoice) => emit(
         state.copyWith(invoice: invoice, clearNotice: true, clearError: true),
+      ),
+    );
+  }
+
+  Future<void> _onQuantityChosen(
+    InvoiceQuantityChosen event,
+    Emitter<InvoiceState> emit,
+  ) async {
+    final int? pharmacyId = state.pharmacyId;
+    if (pharmacyId == null) {
+      return;
+    }
+    WorkingInvoice invoice = state.invoice;
+    final bool hasLine = invoice.lines.any(
+      (line) => line.product.id == event.product.id,
+    );
+    if (!hasLine) {
+      final added = await _addLine(
+        pharmacyId: pharmacyId,
+        invoice: invoice,
+        product: event.product,
+      );
+      final bool failed = added.fold((failure) {
+        emit(state.copyWith(notice: failure.message));
+        return true;
+      }, (WorkingInvoice next) {
+        invoice = next;
+        return false;
+      });
+      if (failed) {
+        return;
+      }
+    }
+    final result = await _changeQuantity(
+      pharmacyId: pharmacyId,
+      invoice: invoice,
+      productId: event.product.id,
+      paidQuantity: event.quantity,
+    );
+    result.fold(
+      (failure) => emit(state.copyWith(notice: failure.message)),
+      (WorkingInvoice next) => emit(
+        state.copyWith(invoice: next, clearNotice: true, clearError: true),
       ),
     );
   }

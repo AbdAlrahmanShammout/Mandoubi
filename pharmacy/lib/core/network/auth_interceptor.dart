@@ -22,9 +22,11 @@ class AuthInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final bool isSignIn = err.requestOptions.path.endsWith('/auth/sign-in');
+    final bool isSignOut = err.requestOptions.path.endsWith('/auth/sign-out');
     final bool rejected = err.response?.statusCode == 401;
-    if (!isSignIn && rejected) {
+    if (!isSignIn && !isSignOut && rejected) {
       _tokenStorage.clearToken();
+      _tokenStorage.markSessionEnded();
       _sessionSignals.revoke();
     }
     handler.next(err);

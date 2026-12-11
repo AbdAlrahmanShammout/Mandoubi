@@ -35,11 +35,21 @@ abstract final class AppTheme {
       textTheme: textTheme,
       primaryTextTheme: textTheme,
       visualDensity: VisualDensity.compact,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: AppTypeScale.pageTitleStyle,
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
           textStyle: AppTypeScale.buttonStyle,
-          shape: const RoundedRectangleBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+          ),
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
         ),
@@ -48,7 +58,9 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSpacing.buttonHeight),
           textStyle: AppTypeScale.buttonStyle,
-          shape: const RoundedRectangleBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+          ),
           foregroundColor: AppColors.primary,
           side: const BorderSide(color: AppColors.border),
         ),
@@ -57,7 +69,10 @@ abstract final class AppTheme {
         isDense: true,
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.inset,
+          vertical: 12,
+        ),
         constraints: BoxConstraints(minHeight: AppSpacing.fieldHeight),
         hintStyle: TextStyle(
           fontFamily: AppFonts.body,
@@ -66,15 +81,21 @@ abstract final class AppTheme {
         ),
         labelStyle: AppTypeScale.labelStyle,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppSpacing.controlRadius),
+          ),
           borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppSpacing.controlRadius),
+          ),
           borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
+          borderRadius: BorderRadius.all(
+            Radius.circular(AppSpacing.controlRadius),
+          ),
           borderSide: BorderSide(color: AppColors.primary),
         ),
       ),

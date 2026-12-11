@@ -3,7 +3,6 @@ import 'package:pharmacy/core/theme/app_colors.dart';
 import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice_line.dart';
-import 'package:pharmacy/presentation/features/catalog/catalog_labels.dart';
 import 'package:pharmacy/presentation/features/catalog/widgets/catalog_product_image.dart';
 import 'package:pharmacy/presentation/features/invoice/invoice_labels.dart';
 
@@ -36,7 +35,10 @@ class InvoiceLineTile extends StatelessWidget {
         line.paidQuantity >= line.product.maximumOrderQuantity;
     return Container(
       key: Key('invoice-line-$productId'),
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.inset,
+        vertical: 12,
+      ),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
@@ -52,12 +54,21 @@ class InvoiceLineTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            'مدفوع ${line.paidQuantity} · مجاني $freeQuantity · النهائية ${line.totalQuantityAt(now)}',
+          Column(
             key: Key('invoice-quantities-$productId'),
-            style: AppTypeScale.labelStyle,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _QuantityRow(label: 'الكمية المدفوعة', value: line.paidQuantity),
+              const SizedBox(height: 6),
+              _QuantityRow(label: 'العدد المجاني', value: freeQuantity),
+              const SizedBox(height: 6),
+              _QuantityRow(
+                label: 'المجموع الكلي',
+                value: line.totalQuantityAt(now),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             InvoiceLabels.money(line.lineAmount, line.product.invoiceCurrency),
             style: AppTypeScale.bodyStyle.copyWith(fontWeight: FontWeight.w600),
@@ -90,6 +101,33 @@ class InvoiceLineTile extends StatelessWidget {
   }
 }
 
+class _QuantityRow extends StatelessWidget {
+  const _QuantityRow({required this.label, required this.value});
+
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: AppTypeScale.captionStyle.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        Text(
+          '$value',
+          style: AppTypeScale.labelStyle.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
+
 class _LineFacts extends StatelessWidget {
   const _LineFacts({required this.line});
 
@@ -105,13 +143,6 @@ class _LineFacts extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: AppTypeScale.bodyStyle.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          CatalogLabels.category(line.product.category),
-          style: AppTypeScale.captionStyle.copyWith(
-            color: AppColors.textSecondary,
-          ),
         ),
         const SizedBox(height: 2),
         Text(
@@ -181,7 +212,7 @@ class _QuantityControls extends StatelessWidget {
             minimumSize: const Size(0, AppSpacing.iconButton),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
-          child: const Text('حذف'),
+          child: const Text('إزالة'),
         ),
       ],
     );

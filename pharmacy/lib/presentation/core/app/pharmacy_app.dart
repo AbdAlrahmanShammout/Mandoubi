@@ -44,8 +44,31 @@ class PharmacyApp extends StatelessWidget {
             child: child ?? const SizedBox.shrink(),
           );
         },
-        home: const _SessionHost(),
+        home: const _SessionGate(),
       ),
+    );
+  }
+}
+
+class _SessionGate extends StatelessWidget {
+  const _SessionGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (AuthState previous, AuthState current) {
+        final bool wasSignedIn =
+            previous is Authenticated ||
+            (previous is AuthSubmitting && previous.pharmacy != null);
+        return wasSignedIn && current is Unauthenticated;
+      },
+      listener: (BuildContext context, AuthState state) {
+        Navigator.of(
+          context,
+          rootNavigator: true,
+        ).popUntil((Route<dynamic> route) => route.isFirst);
+      },
+      child: const _SessionHost(),
     );
   }
 }

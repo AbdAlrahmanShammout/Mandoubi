@@ -93,6 +93,8 @@ void main() {
       expect(_addButton('أموكسيسيلين موقوف'), findsNothing);
       await tester.tap(_addButton('باراسيتامول 500'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quantity-confirm')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('التصنيفات'));
       await tester.pumpAndSettle();
       await _search(tester, 'أمو');
@@ -100,11 +102,15 @@ void main() {
       expect(_addButton('أموكسيسيلين موقوف'), findsNothing);
       await tester.tap(_addButton('أموكسيسيلين أجنبي'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quantity-confirm')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('التصنيفات'));
       await tester.pumpAndSettle();
       await _search(tester, '6281000000003');
       expect(catalog.queries.last.search, '6281000000003');
       await tester.tap(_addButton('قفازات'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('quantity-confirm')));
       await tester.pumpAndSettle();
       expect(find.text('3'), findsOneWidget);
       await tester.tap(find.text('الفاتورة'));
@@ -116,7 +122,20 @@ void main() {
         await tester.tap(find.byKey(const Key('invoice-increase-1')));
         await tester.pumpAndSettle();
       }
-      expect(find.text('مدفوع 4 · مجاني 1 · النهائية 5'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('invoice-quantities-1')),
+          matching: find.text('4'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('invoice-quantities-1')),
+          matching: find.text('5'),
+        ),
+        findsOneWidget,
+      );
       final IconButton increase = tester.widget<IconButton>(
         find.byKey(const Key('invoice-increase-1')),
       );
@@ -155,7 +174,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('نفد المخزون'), findsOneWidget);
       expect(find.text('اتصل لاحقاً'), findsOneWidget);
-      expect(find.text('مدفوع 1 · مجاني 0 · النهائية 1'), findsOneWidget);
+      expect(find.text('الكمية المدفوعة'), findsOneWidget);
+      expect(find.text('العدد المجاني'), findsOneWidget);
+      expect(find.text('المجموع الكلي'), findsOneWidget);
+      expect(find.text('0'), findsWidgets);
       expect(find.text('4242'), findsNothing);
       expect(find.text('تعديل'), findsNothing);
       expect(find.text('إلغاء'), findsNothing);

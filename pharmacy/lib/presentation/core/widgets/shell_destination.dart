@@ -22,7 +22,7 @@ class ShellDestination {
     ShellDestination(
       label: 'المنتجات',
       icon: Icons.medication_outlined,
-      description: 'تصفح المنتجات وابحث بالاسم أو الباركود.',
+      description: 'تصفح المنتجات وابحث بالاسم أو الباركود أو بالكاميرا.',
     ),
     ShellDestination(
       label: 'الفاتورة',

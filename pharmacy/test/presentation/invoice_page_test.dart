@@ -45,12 +45,41 @@ void main() {
           ),
         );
       await tester.pumpAndSettle();
-      expect(find.text('مدفوع 1 · مجاني 0 · النهائية 1'), findsNWidgets(2));
+      expect(find.byKey(const Key('invoice-category-tabs')), findsOneWidget);
+      expect(find.text('الكمية المدفوعة'), findsOneWidget);
+      expect(find.text('العدد المجاني'), findsOneWidget);
+      expect(find.text('المجموع الكلي'), findsOneWidget);
+      expect(find.text('باراسيتامول 500'), findsOneWidget);
+      await tester.tap(find.text('إكسسوارات'));
+      await tester.pumpAndSettle();
+      expect(find.text('قفازات'), findsOneWidget);
+      expect(find.text('باراسيتامول 500'), findsNothing);
+      await tester.tap(find.text('أدوية أجنبية'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('لا توجد منتجات في هذه الفئة'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('أدوية وطنية'));
+      await tester.pumpAndSettle();
       for (var step = 0; step < 3; step++) {
         await tester.tap(find.byKey(const Key('invoice-increase-1')));
         await tester.pumpAndSettle();
       }
-      expect(find.text('مدفوع 4 · مجاني 1 · النهائية 5'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('invoice-quantities-1')),
+          matching: find.text('4'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('invoice-quantities-1')),
+          matching: find.text('5'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('invoice-total-SYP')), findsOneWidget);
       expect(find.byKey(const Key('invoice-total-USD')), findsOneWidget);
       await tester.tap(find.byKey(const Key('invoice-review')));

@@ -1,7 +1,18 @@
 allprojects {
     repositories {
-        google()
+        exclusiveContent {
+            forRepository {
+                maven { url = uri("https://maven.aliyun.com/repository/google") }
+            }
+            filter {
+                includeGroupByRegex("androidx\\..*")
+                includeGroupByRegex("com\\.google\\.android\\..*")
+                includeGroup("com.google.mlkit")
+                includeGroup("com.google.firebase")
+            }
+        }
         mavenCentral()
+        google()
     }
 }
 

@@ -9,16 +9,40 @@ import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
 import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart';
 import 'package:pharmacy/presentation/features/catalog/bloc/catalog_event.dart';
 import 'package:pharmacy/presentation/features/catalog/bloc/catalog_state.dart';
+import 'package:pharmacy/presentation/core/widgets/pharmacy_surfaces.dart';
 import 'package:pharmacy/presentation/features/catalog/catalog_labels.dart';
+import 'package:pharmacy/presentation/features/catalog/pages/barcode_scanner_page.dart';
 import 'package:pharmacy/presentation/features/catalog/widgets/catalog_product_detail.dart';
 import 'package:pharmacy/presentation/features/catalog/widgets/catalog_product_row.dart';
+import 'package:pharmacy/presentation/features/catalog/widgets/quantity_sheet.dart';
+
+/// Opens the camera and returns the scanned barcode, or nothing if cancelled.
+typedef CatalogBarcodeScan = Future<String?> Function(BuildContext context);
+
+/// Sets one product's paid quantity on the device invoice.
+typedef CatalogQuantityAdd = void Function(CatalogProduct product, int quantity);
 
 /// Products tab: categories, server search, and product detail.
 class CatalogPage extends StatefulWidget {
-  const CatalogPage({this.onAdd, super.key});
+  const CatalogPage({
+    this.onAdd,
+    this.onSetQuantity,
+    this.quantityOf,
+    this.scanBarcode,
+    super.key,
+  });
 
   /// Called when an orderable product is added. Unavailable products never call it.
   final ValueChanged<CatalogProduct>? onAdd;
+
+  /// Sets the paid quantity from the product detail control.
+  final CatalogQuantityAdd? onSetQuantity;
+
+  /// Paid quantity already stored for a product, or zero when it is absent.
+  final int Function(int productId)? quantityOf;
+
+  /// Camera scan. Tests pass a fake; the products tab uses the device camera.
+  final CatalogBarcodeScan? scanBarcode;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -26,6 +50,7 @@ class CatalogPage extends StatefulWidget {
 
 class _CatalogPageState extends State<CatalogPage> {
   final TextEditingController _searchController = TextEditingController();
+  String? _scannedBarcode;
 
   @override
   void dispose() {
@@ -35,50 +60,80 @@ class _CatalogPageState extends State<CatalogPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CatalogBloc, CatalogState>(
-      builder: (BuildContext context, CatalogState state) {
-        return PopScope(
-          canPop: state.surface == CatalogSurface.browse,
-          onPopInvokedWithResult: (bool didPop, Object? result) {
-            if (!didPop) {
-              context.read<CatalogBloc>().add(const CatalogStepBack());
-            }
-          },
-          child: switch (state.surface) {
-            CatalogSurface.browse => _CatalogBrowse(
-              controller: _searchController,
-              onSearch: () => _search(context, category: null),
-              onCategory: (ProductCategory category) =>
-                  _search(context, category: category),
-            ),
-            CatalogSurface.results => _CatalogResults(
-              state: state,
-              onAdd: widget.onAdd,
-              onBack: () =>
-                  context.read<CatalogBloc>().add(const CatalogStepBack()),
-              onOpen: (int id) =>
-                  context.read<CatalogBloc>().add(CatalogProductOpened(id)),
-              onPage: (int offset) => context.read<CatalogBloc>().add(
-                CatalogSearchRequested(
-                  search: state.search,
-                  category: state.category,
-                  offset: offset,
+    return BlocListener<CatalogBloc, CatalogState>(
+      listenWhen: (CatalogState previous, CatalogState current) =>
+          _scannedBarcode != null && previous.isLoading && !current.isLoading,
+      listener: _openScannedProduct,
+      child: BlocBuilder<CatalogBloc, CatalogState>(
+        builder: (BuildContext context, CatalogState state) {
+          return PopScope(
+            canPop: state.surface == CatalogSurface.browse,
+            onPopInvokedWithResult: (bool didPop, Object? result) {
+              if (!didPop) {
+                context.read<CatalogBloc>().add(const CatalogStepBack());
+              }
+            },
+            child: switch (state.surface) {
+              CatalogSurface.browse => _CatalogBrowse(
+                controller: _searchController,
+                onSearch: () => _search(context, category: null),
+                onScan: () => _scan(context),
+                onCategory: (ProductCategory category) =>
+                    _search(context, category: category),
+              ),
+              CatalogSurface.results => _CatalogResults(
+                state: state,
+                onAdd: widget.onAdd == null && widget.onSetQuantity == null
+                    ? null
+                    : (CatalogProduct product) =>
+                          _addFromList(context, product),
+                quantityOf: widget.quantityOf,
+                onBack: () =>
+                    context.read<CatalogBloc>().add(const CatalogStepBack()),
+                onOpen: (int id) =>
+                    context.read<CatalogBloc>().add(CatalogProductOpened(id)),
+                onPage: (int offset) => context.read<CatalogBloc>().add(
+                  CatalogSearchRequested(
+                    search: state.search,
+                    category: state.category,
+                    offset: offset,
+                  ),
                 ),
               ),
-            ),
-            CatalogSurface.detail => _CatalogDetailBody(
-              state: state,
-              onAdd: widget.onAdd,
-              onBack: () =>
-                  context.read<CatalogBloc>().add(const CatalogStepBack()),
-            ),
-          },
-        );
-      },
+              CatalogSurface.detail => _CatalogDetailBody(
+                state: state,
+                onAdd: widget.onAdd,
+                onSetQuantity: widget.onSetQuantity,
+                quantityOf: widget.quantityOf,
+                onBack: () =>
+                    context.read<CatalogBloc>().add(const CatalogStepBack()),
+              ),
+            },
+          );
+        },
+      ),
     );
   }
 
+  Future<void> _addFromList(BuildContext context, CatalogProduct product) async {
+    final CatalogQuantityAdd? onSetQuantity = widget.onSetQuantity;
+    if (onSetQuantity == null) {
+      widget.onAdd?.call(product);
+      return;
+    }
+    final int current = widget.quantityOf?.call(product.id) ?? 0;
+    final int? picked = await showQuantitySheet(
+      context: context,
+      product: product,
+      initialQuantity: current,
+    );
+    if (picked != null) {
+      onSetQuantity(product, picked);
+    }
+  }
+
   void _search(BuildContext context, {required ProductCategory? category}) {
+    _scannedBarcode = null;
     context.read<CatalogBloc>().add(
       CatalogSearchRequested(
         search: _searchController.text,
@@ -86,17 +141,54 @@ class _CatalogPageState extends State<CatalogPage> {
       ),
     );
   }
+
+  Future<void> _scan(BuildContext context) async {
+    final CatalogBarcodeScan scan =
+        widget.scanBarcode ?? BarcodeScannerPage.open;
+    final String? raw = await scan(context);
+    if (!context.mounted) {
+      return;
+    }
+    final String barcode = raw?.trim() ?? '';
+    if (barcode.isEmpty) {
+      return;
+    }
+    _searchController.text = barcode;
+    _scannedBarcode = barcode;
+    context.read<CatalogBloc>().add(CatalogSearchRequested(search: barcode));
+  }
+
+  void _openScannedProduct(BuildContext context, CatalogState state) {
+    final String? barcode = _scannedBarcode;
+    _scannedBarcode = null;
+    if (barcode == null ||
+        state.error != null ||
+        state.surface != CatalogSurface.results) {
+      return;
+    }
+    final List<CatalogProduct> matches = [
+      for (final CatalogProduct product
+          in state.page?.items ?? const <CatalogProduct>[])
+        if (product.barcode.trim() == barcode) product,
+    ];
+    if (matches.length != 1) {
+      return;
+    }
+    context.read<CatalogBloc>().add(CatalogProductOpened(matches.single.id));
+  }
 }
 
 class _CatalogBrowse extends StatelessWidget {
   const _CatalogBrowse({
     required this.controller,
     required this.onSearch,
+    required this.onScan,
     required this.onCategory,
   });
 
   final TextEditingController controller;
   final VoidCallback onSearch;
+  final VoidCallback onScan;
   final ValueChanged<ProductCategory> onCategory;
 
   @override
@@ -104,8 +196,6 @@ class _CatalogBrowse extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
-        const Text('المنتجات', style: AppTypeScale.pageTitleStyle),
-        const SizedBox(height: 12),
         TextField(
           key: const Key('catalog-search'),
           controller: controller,
@@ -113,12 +203,31 @@ class _CatalogBrowse extends StatelessWidget {
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => onSearch(),
           decoration: InputDecoration(
-            hintText: 'الاسم أو الباركود',
-            suffixIcon: IconButton(
-              tooltip: 'بحث',
-              onPressed: onSearch,
-              icon: const Icon(Icons.search, size: AppSpacing.icon),
+            hintText: 'ابحث باسم المنتج أو الباركود',
+            prefixIcon: const Icon(Icons.search, size: AppSpacing.icon),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: const Key('catalog-scan'),
+                  tooltip: 'مسح الباركود',
+                  onPressed: onScan,
+                  icon: const Icon(Icons.qr_code_scanner, size: 20),
+                ),
+                IconButton(
+                  tooltip: 'بحث',
+                  onPressed: onSearch,
+                  icon: const Icon(Icons.arrow_forward, size: 18),
+                ),
+              ],
             ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'اكتب الاسم أو الباركود، أو امسحه بالكاميرا.',
+          style: AppTypeScale.captionStyle.copyWith(
+            color: AppColors.textSecondary,
           ),
         ),
         const SizedBox(height: 16),
@@ -142,30 +251,34 @@ class _CategoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color accent = PharmacySurfaces.accent(category);
     return Material(
       color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
       child: InkWell(
         onTap: onPressed,
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 72),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.border),
-          ),
+          constraints: const BoxConstraints(minHeight: 82),
+          padding: const EdgeInsets.all(AppSpacing.inset),
+          decoration: PharmacySurfaces.card(accent: accent),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
-                color: AppColors.primarySoft,
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: PharmacySurfaces.soft(category),
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 alignment: Alignment.center,
-                child: const Icon(
-                  Icons.medication_outlined,
-                  size: 20,
-                  color: AppColors.primary,
+                child: Icon(
+                  PharmacySurfaces.icon(category),
+                  size: 22,
+                  color: accent,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,11 +297,7 @@ class _CategoryButton extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_left,
-                size: 18,
-                color: AppColors.primary,
-              ),
+              Icon(Icons.arrow_forward, size: 18, color: accent),
             ],
           ),
         ),
@@ -204,6 +313,7 @@ class _CatalogResults extends StatelessWidget {
     required this.onOpen,
     required this.onPage,
     this.onAdd,
+    this.quantityOf,
   });
 
   final CatalogState state;
@@ -211,6 +321,7 @@ class _CatalogResults extends StatelessWidget {
   final ValueChanged<int> onOpen;
   final ValueChanged<int> onPage;
   final ValueChanged<CatalogProduct>? onAdd;
+  final int Function(int productId)? quantityOf;
 
   @override
   Widget build(BuildContext context) {
@@ -222,10 +333,10 @@ class _CatalogResults extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_forward, size: 18),
+            icon: const Icon(Icons.arrow_back, size: 18),
             label: const Text('التصنيفات', style: AppTypeScale.labelStyle),
           ),
         ),
@@ -270,6 +381,7 @@ class _CatalogResults extends StatelessWidget {
             CatalogProductRow(
               product: product,
               onOpen: () => onOpen(product.id),
+              addedQuantity: quantityOf?.call(product.id) ?? 0,
               onAdd: product.canOrder && onAdd != null
                   ? () => onAdd!(product)
                   : null,
@@ -327,11 +439,15 @@ class _CatalogDetailBody extends StatelessWidget {
     required this.state,
     required this.onBack,
     this.onAdd,
+    this.onSetQuantity,
+    this.quantityOf,
   });
 
   final CatalogState state;
   final VoidCallback onBack;
   final ValueChanged<CatalogProduct>? onAdd;
+  final CatalogQuantityAdd? onSetQuantity;
+  final int Function(int productId)? quantityOf;
 
   @override
   Widget build(BuildContext context) {
@@ -343,9 +459,13 @@ class _CatalogDetailBody extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [
-          TextButton(
-            onPressed: onBack,
-            child: const Text('رجوع', style: AppTypeScale.labelStyle),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: const Text('رجوع', style: AppTypeScale.labelStyle),
+            ),
           ),
           Text(
             state.error ?? 'تعذر قراءة المنتج',
@@ -357,6 +477,10 @@ class _CatalogDetailBody extends StatelessWidget {
     return CatalogProductDetail(
       product: product,
       onBack: onBack,
+      addedQuantity: quantityOf?.call(product.id) ?? 0,
+      onSetQuantity: product.canOrder && onSetQuantity != null
+          ? (int quantity) => onSetQuantity!(product, quantity)
+          : null,
       onAdd: product.canOrder && onAdd != null ? () => onAdd!(product) : null,
     );
   }

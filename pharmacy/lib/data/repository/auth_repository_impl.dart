@@ -34,6 +34,7 @@ class AuthRepositoryImpl implements AuthRepository {
         SignInRequestDto(mobileNumber: mobileNumber, password: password),
       );
       await _tokenStorage.saveToken(response.accessToken);
+      await _tokenStorage.clearSessionEnded();
       final PharmacyProfileDto profile = await _remoteDataSource.readMe();
       return Right(profile.toEntity());
     } on DioException catch (error) {
@@ -48,6 +49,11 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Either<Failure, PharmacyProfile>> readCurrentPharmacy() async {
     if (!hasSession()) {
+      if (_tokenStorage.readSessionEnded()) {
+        return const Left(
+          UnauthenticatedFailure('انتهت الجلسة. سجّل الدخول من جديد'),
+        );
+      }
       return const Left(UnauthenticatedFailure(''));
     }
     try {
@@ -66,10 +72,12 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       await _remoteDataSource.signOut();
       await _tokenStorage.clearToken();
+      await _tokenStorage.clearSessionEnded();
       return const Right(null);
     } on DioException catch (error) {
       if (error.response?.statusCode == 401) {
         await _tokenStorage.clearToken();
+        await _tokenStorage.clearSessionEnded();
         return const Right(null);
       }
       return Left(mapDioFailure(error));

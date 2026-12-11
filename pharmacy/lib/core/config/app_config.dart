@@ -1,9 +1,9 @@
 /// Runtime settings for the pharmacy client.
 abstract final class AppConfig {
-  /// Pharmacy API origin. Override with `--dart-define=API_BASE_URL=...`.
+  /// Pharmacy API origin on the dev AWS host. Override with `--dart-define=API_BASE_URL=...`.
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:3000',
+    defaultValue: 'http://13.50.163.197',
   );
 
   /// Connect and receive timeout for every pharmacy request.

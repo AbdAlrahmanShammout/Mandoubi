@@ -39,6 +39,43 @@ void main() {
     await dio.get<void>('/pharmacy/products');
     expect(adapter.authorization, isNull);
   });
+
+  test('a rejected session clears the token and remembers why', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final SharedPreferences preferences = await SharedPreferences.getInstance();
+    final TokenStorage storage = TokenStorage(preferences);
+    await storage.saveToken('pharmacy-token');
+    final SessionSignals signals = SessionSignals();
+    var revoked = false;
+    signals.revoked.listen((_) => revoked = true);
+    final Dio dio = DioFactory.create(storage, signals, enableLogging: false);
+    dio.httpClientAdapter = _StatusAdapter(401);
+    await expectLater(
+      dio.get<void>('/pharmacy/orders'),
+      throwsA(isA<DioException>()),
+    );
+    expect(storage.readToken(), isNull);
+    expect(storage.readSessionEnded(), isTrue);
+    expect(revoked, isTrue);
+  });
+}
+
+class _StatusAdapter implements HttpClientAdapter {
+  _StatusAdapter(this.statusCode);
+
+  final int statusCode;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString('{}', statusCode);
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 class _RecordingAdapter implements HttpClientAdapter {

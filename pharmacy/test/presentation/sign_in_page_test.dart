@@ -53,6 +53,41 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('a revoked session opens sign-in with a clear notice', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final SessionSignals signals = SessionSignals();
+    final AuthBloc bloc = AuthBloc(
+      SignInUseCase(_QuietAuthRepository()),
+      SignOutUseCase(_QuietAuthRepository()),
+      ReadCurrentPharmacyUseCase(_QuietAuthRepository()),
+      signals,
+    )..add(const SessionChecked());
+    addTearDown(bloc.close);
+    await tester.pumpWidget(
+      BlocProvider<AuthBloc>.value(
+        value: bloc,
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Directionality(
+            textDirection: TextDirection.rtl,
+            child: SignInPage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    signals.revoke();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('session-ended')), findsOneWidget);
+    expect(find.text('انتهت الجلسة'), findsOneWidget);
+    expect(find.text('سجّل الدخول من جديد للمتابعة.'), findsOneWidget);
+    expect(find.byKey(const Key('sign-in-headline')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _QuietAuthRepository implements AuthRepository {

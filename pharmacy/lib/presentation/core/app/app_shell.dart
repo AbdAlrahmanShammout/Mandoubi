@@ -6,15 +6,20 @@ import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/auth/pharmacy_profile.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
 import 'package:pharmacy/domain/repositories/notification_repository.dart';
+import 'package:pharmacy/presentation/core/widgets/pharmacy_surfaces.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_brand.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_destination.dart';
+import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart';
+import 'package:pharmacy/presentation/features/catalog/bloc/catalog_event.dart';
 import 'package:pharmacy/presentation/features/catalog/pages/catalog_page.dart';
 import 'package:pharmacy/presentation/features/home/pages/home_page.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_bloc.dart';
 import 'package:pharmacy/presentation/features/invoice/bloc/invoice_event.dart';
+import 'package:pharmacy/presentation/features/invoice/bloc/invoice_state.dart';
 import 'package:pharmacy/presentation/features/invoice/pages/invoice_page.dart';
 import 'package:pharmacy/presentation/features/notifications/bloc/notifications_state.dart';
 import 'package:pharmacy/presentation/features/notifications/pages/notifications_page.dart';
+import 'package:pharmacy/presentation/features/notifications/pages/statement_page.dart';
 import 'package:pharmacy/presentation/features/orders/bloc/orders_bloc.dart';
 import 'package:pharmacy/presentation/features/orders/bloc/orders_event.dart';
 import 'package:pharmacy/presentation/features/orders/pages/orders_page.dart';
@@ -93,6 +98,11 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final ShellDestination destination = ShellDestination.all[_selectedIndex];
+    final String? pharmacyName = widget.pharmacy?.name;
+    final String title = destination.label == 'الرئيسية' && pharmacyName != null
+        ? 'مرحباً، $pharmacyName'
+        : destination.label;
+    final String eyebrow = pharmacyName ?? destination.description;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -100,9 +110,12 @@ class _AppShellState extends State<AppShell> {
         child: Column(
           children: [
             _ShellHeader(
-              pharmacyName: widget.pharmacy?.name,
+              title: title,
+              eyebrow: eyebrow,
               unreadCount: _unreadCount,
-              onOpenNotifications: widget.notifications == null ? null : _openNotifications,
+              onOpenNotifications: widget.notifications == null
+                  ? null
+                  : _openNotifications,
             ),
             Expanded(
               child: _ShellBody(
@@ -112,6 +125,10 @@ class _AppShellState extends State<AppShell> {
                 onOpenCatalog: () => _openDestination('المنتجات'),
                 onOpenInvoice: () => _openDestination('الفاتورة'),
                 onOpenOrders: () => _openDestination('الطلبات'),
+                onOpenProduct: (int id) {
+                  context.read<CatalogBloc>().add(CatalogProductOpened(id));
+                  _openDestination('المنتجات');
+                },
               ),
             ),
             _ShellNav(
@@ -126,6 +143,15 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
+int _paidQuantity(InvoiceState state, int productId) {
+  for (final line in state.invoice.lines) {
+    if (line.product.id == productId) {
+      return line.paidQuantity;
+    }
+  }
+  return 0;
+}
+
 class _ShellBody extends StatelessWidget {
   const _ShellBody({
     required this.destination,
@@ -134,6 +160,7 @@ class _ShellBody extends StatelessWidget {
     required this.onOpenCatalog,
     required this.onOpenInvoice,
     required this.onOpenOrders,
+    required this.onOpenProduct,
   });
 
   final ShellDestination destination;
@@ -142,16 +169,32 @@ class _ShellBody extends StatelessWidget {
   final VoidCallback onOpenCatalog;
   final VoidCallback onOpenInvoice;
   final VoidCallback onOpenOrders;
+  final ValueChanged<int> onOpenProduct;
 
   @override
   Widget build(BuildContext context) {
     if (destination.label == 'الرئيسية') {
-      return HomePage(onOpenInvoice: onOpenInvoice, onOpenOrders: onOpenOrders);
+      return HomePage(
+        onOpenInvoice: onOpenInvoice,
+        onOpenOrders: onOpenOrders,
+        onOpenProduct: onOpenProduct,
+      );
     }
     if (destination.label == 'المنتجات') {
-      return CatalogPage(
-        onAdd: (CatalogProduct product) {
-          context.read<InvoiceBloc>().add(InvoiceLineAdded(product));
+      return BlocBuilder<InvoiceBloc, InvoiceState>(
+        builder: (BuildContext context, InvoiceState invoiceState) {
+          return CatalogPage(
+            quantityOf: (int productId) =>
+                _paidQuantity(invoiceState, productId),
+            onAdd: (CatalogProduct product) {
+              context.read<InvoiceBloc>().add(InvoiceLineAdded(product));
+            },
+            onSetQuantity: (CatalogProduct product, int quantity) {
+              context.read<InvoiceBloc>().add(
+                InvoiceQuantityChosen(product: product, quantity: quantity),
+              );
+            },
+          );
         },
       );
     }
@@ -161,46 +204,23 @@ class _ShellBody extends StatelessWidget {
     if (destination.label == 'الطلبات') {
       return const OrdersPage();
     }
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.page),
-      child: Align(
-        alignment: Alignment.topRight,
-        child: destination.label == 'الحساب'
-            ? _AccountPanel(
-                pharmacy: pharmacy,
-                description: destination.description,
-                onSignOut: onSignOut,
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    destination.label,
-                    key: const Key('shell-page-title'),
-                    style: AppTypeScale.pageTitleStyle,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    destination.description,
-                    style: AppTypeScale.bodyStyle.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
+    if (destination.label == 'الحساب') {
+      return _AccountPanel(pharmacy: pharmacy, onSignOut: onSignOut);
+    }
+    return const SizedBox.shrink();
   }
 }
 
 class _ShellHeader extends StatelessWidget {
   const _ShellHeader({
-    this.pharmacyName,
+    required this.title,
+    required this.eyebrow,
     this.unreadCount = 0,
     this.onOpenNotifications,
   });
 
-  final String? pharmacyName;
+  final String title;
+  final String eyebrow;
   final int unreadCount;
   final VoidCallback? onOpenNotifications;
 
@@ -210,12 +230,36 @@ class _ShellHeader extends StatelessWidget {
       height: AppSpacing.headerHeight,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+        color: Color(0xC2FFFFFF),
+        border: Border(bottom: BorderSide(color: Color(0x1210372A))),
       ),
       child: Row(
         children: [
-          Expanded(child: ShellBrand(caption: pharmacyName)),
+          const ShellBrand(markOnly: true),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  key: const Key('shell-page-title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypeScale.pageTitleStyle,
+                ),
+                Text(
+                  eyebrow,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypeScale.captionStyle.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
           IconButton(
             tooltip: 'الإشعارات',
             onPressed: onOpenNotifications ?? () {},
@@ -224,8 +268,10 @@ class _ShellHeader extends StatelessWidget {
               minimumSize: const Size.square(AppSpacing.iconButton),
               maximumSize: const Size.square(AppSpacing.iconButton),
               padding: EdgeInsets.zero,
-              shape: const RoundedRectangleBorder(
-                side: BorderSide(color: AppColors.border),
+              backgroundColor: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.controlRadius),
+                side: const BorderSide(color: AppColors.border),
               ),
             ),
             icon: _BellIcon(unreadCount: unreadCount),
@@ -252,9 +298,9 @@ class _BellIcon extends StatelessWidget {
         children: [
           const Icon(Icons.notifications_none, size: AppSpacing.icon),
           if (unreadCount > 0)
-            Positioned(
+            PositionedDirectional(
               top: -6,
-              left: -2,
+              end: -2,
               child: Container(
                 constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
                 padding: const EdgeInsets.symmetric(horizontal: 3),
@@ -336,9 +382,7 @@ class _ShellNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = isSelected
-        ? AppColors.primary
-        : AppColors.textSecondary;
+    final Color color = isSelected ? AppColors.primary : AppColors.navIdle;
     return InkWell(
       onTap: onPressed,
       child: Column(
@@ -382,9 +426,9 @@ class _NavIcon extends StatelessWidget {
         children: [
           Icon(icon, size: AppSpacing.icon, color: color),
           if (badgeCount > 0)
-            Positioned(
+            PositionedDirectional(
               top: -6,
-              left: -2,
+              end: -2,
               child: Container(
                 key: const Key('invoice-count'),
                 constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
@@ -410,50 +454,169 @@ class _NavIcon extends StatelessWidget {
 }
 
 class _AccountPanel extends StatelessWidget {
-  const _AccountPanel({
-    required this.description,
-    this.pharmacy,
-    this.onSignOut,
-  });
+  const _AccountPanel({this.pharmacy, this.onSignOut});
 
   final PharmacyProfile? pharmacy;
-  final String description;
   final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final PharmacyProfile? profile = pharmacy;
+    final String name = profile?.name ?? 'الحساب';
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.page),
       children: [
-        const Text(
-          'الحساب',
-          key: Key('shell-page-title'),
-          style: AppTypeScale.pageTitleStyle,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          pharmacy?.name ?? description,
-          style: AppTypeScale.bodyStyle.copyWith(
-            color: AppColors.textSecondary,
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(
+            vertical: 22,
+            horizontal: AppSpacing.inset,
+          ),
+          decoration: PharmacySurfaces.card(),
+          child: Column(
+            children: [
+              Container(
+                width: 62,
+                height: 62,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AppColors.primarySoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  name.isEmpty ? 'م' : name.substring(0, 1),
+                  style: AppTypeScale.pageTitleStyle.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 22,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(name, style: AppTypeScale.pageTitleStyle),
+              if (profile != null) ...[
+                const SizedBox(height: 6),
+                _StatusPill(active: profile.isActive),
+              ],
+            ],
           ),
         ),
-        if (pharmacy != null) ...[
-          const SizedBox(height: 4),
+        if (profile != null) ...[
+          const SizedBox(height: 10),
+          _ProfileFacts(profile: profile),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const StatementPage()),
+              );
+            },
+            icon: const Icon(Icons.arrow_forward, size: 18),
+            iconAlignment: IconAlignment.end,
+            label: const Text('فتح كشف الحساب'),
+          ),
+        ],
+        if (onSignOut != null) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onSignOut,
+            icon: const Icon(Icons.close, size: 16),
+            label: const Text('تسجيل الخروج'),
+          ),
+          const SizedBox(height: 10),
           Text(
-            pharmacy!.mobileNumber,
+            'تسجيل الخروج ينهي الجلسة على الخادم. لا توجد حقول تعديل.',
             style: AppTypeScale.captionStyle.copyWith(
               color: AppColors.textSecondary,
             ),
           ),
         ],
-        if (onSignOut != null) ...[
-          const SizedBox(height: 20),
-          OutlinedButton(
-            onPressed: onSignOut,
-            child: const Text('تسجيل الخروج'),
+      ],
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? AppColors.primarySoft : AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        active ? 'فعّال' : 'متوقف',
+        style: AppTypeScale.badgeStyle.copyWith(
+          color: active ? AppColors.success : AppColors.warning,
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileFacts extends StatelessWidget {
+  const _ProfileFacts({required this.profile});
+
+  final PharmacyProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: PharmacySurfaces.card(),
+      child: Column(
+        children: [
+          _FactRow(label: 'معرّف الصيدلية', value: '${profile.id}'),
+          _FactRow(label: 'رقم الموبايل', value: profile.mobileNumber),
+          _FactRow(label: 'العنوان', value: profile.address, isLast: true),
+        ],
+      ),
+    );
+  }
+}
+
+class _FactRow extends StatelessWidget {
+  const _FactRow({
+    required this.label,
+    required this.value,
+    this.isLast = false,
+  });
+
+  final String label;
+  final String value;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 50),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.inset),
+      decoration: BoxDecoration(
+        border: isLast
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: AppTypeScale.captionStyle.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: AppTypeScale.labelStyle,
+            ),
           ),
         ],
-      ],
+      ),
     );
   }
 }

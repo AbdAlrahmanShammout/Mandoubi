@@ -8,6 +8,7 @@ import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/invoice/invoice_money_total.dart';
 import 'package:pharmacy/domain/entities/orders/pharmacy_invoice.dart';
 import 'package:pharmacy/domain/entities/orders/pharmacy_order.dart';
+import 'package:pharmacy/presentation/core/widgets/pharmacy_surfaces.dart';
 import 'package:pharmacy/presentation/features/catalog/catalog_labels.dart';
 import 'package:pharmacy/presentation/features/invoice/invoice_labels.dart';
 import 'package:pharmacy/presentation/features/orders/bloc/orders_bloc.dart';
@@ -77,27 +78,49 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 }
 
-class _OrderList extends StatelessWidget {
+class _OrderList extends StatefulWidget {
   const _OrderList({required this.state});
 
   final OrdersState state;
 
   @override
+  State<_OrderList> createState() => _OrderListState();
+}
+
+class _OrderListState extends State<_OrderList> {
+  String _filter = 'all';
+
+  @override
   Widget build(BuildContext context) {
+    final OrdersState state = widget.state;
+    final List<PharmacyOrder> visible = state.orders
+        .where((PharmacyOrder order) => _matches(order.status))
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text(
-            'الطلبات',
-            key: Key('shell-page-title'),
-            style: AppTypeScale.pageTitleStyle,
+        if (state.orders.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              16,
+              AppSpacing.page,
+              4,
+            ),
+            child: _OrderFilters(
+              orders: state.orders,
+              selected: _filter,
+              onSelected: (String value) => setState(() => _filter = value),
+            ),
           ),
-        ),
         if (state.error != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              8,
+              AppSpacing.page,
+              0,
+            ),
             child: Text(
               state.error!,
               key: const Key('orders-error'),
@@ -106,23 +129,39 @@ class _OrderList extends StatelessWidget {
               ),
             ),
           ),
-        Expanded(child: _OrderListBody(state: state)),
+        Expanded(child: _OrderListBody(state: state, orders: visible)),
       ],
     );
   }
+
+  bool _matches(String status) {
+    if (_filter == 'all') {
+      return true;
+    }
+    return _bucket(status) == _filter;
+  }
+}
+
+String _bucket(String status) {
+  return switch (status) {
+    'PARTIALLY_DELIVERED' => 'delivery',
+    'COMPLETED' || 'APPROVED' => 'complete',
+    _ => 'review',
+  };
 }
 
 class _OrderListBody extends StatelessWidget {
-  const _OrderListBody({required this.state});
+  const _OrderListBody({required this.state, required this.orders});
 
   final OrdersState state;
+  final List<PharmacyOrder> orders;
 
   @override
   Widget build(BuildContext context) {
-    if (state.isLoading && state.orders.isEmpty) {
+    if (state.isLoading && orders.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (state.orders.isEmpty) {
+    if (orders.isEmpty) {
       return const _EmptyOrders();
     }
     return RefreshIndicator(
@@ -130,16 +169,138 @@ class _OrderListBody extends StatelessWidget {
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpacing.page),
-        itemCount: state.orders.length,
+        itemCount: orders.length,
         separatorBuilder: (BuildContext context, int index) =>
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
         itemBuilder: (BuildContext context, int index) {
-          final PharmacyOrder order = state.orders[index];
+          final PharmacyOrder order = orders[index];
           return OrderSummaryTile(
             order: order,
             onOpen: () => context.read<OrdersBloc>().add(OrderOpened(order.id)),
           );
         },
+      ),
+    );
+  }
+}
+
+class _OrderFilters extends StatelessWidget {
+  const _OrderFilters({
+    required this.orders,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<PharmacyOrder> orders;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final int review = orders
+        .where((PharmacyOrder order) => _bucket(order.status) == 'review')
+        .length;
+    final int delivery = orders
+        .where((PharmacyOrder order) => _bucket(order.status) == 'delivery')
+        .length;
+    final int complete = orders
+        .where((PharmacyOrder order) => _bucket(order.status) == 'complete')
+        .length;
+    final List<(String, String, int)> tabs = [
+      ('all', 'الكل', orders.length),
+      ('review', 'المراجعة', review),
+      ('delivery', 'التوصيل', delivery),
+      ('complete', 'مكتملة', complete),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE9EEEB),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (var index = 0; index < tabs.length; index++) ...[
+            if (index > 0) const _FilterDivider(),
+            Expanded(
+              child: _FilterTab(
+                label: tabs[index].$2,
+                count: tabs[index].$3,
+                selected: selected == tabs[index].$1,
+                onTap: () => onSelected(tabs[index].$1),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterDivider extends StatelessWidget {
+  const _FilterDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 28,
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      color: const Color(0xFFC5D0CA),
+    );
+  }
+}
+
+class _FilterTab extends StatelessWidget {
+  const _FilterTab({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = selected ? AppColors.primary : AppColors.navIdle;
+    return Material(
+      color: selected ? AppColors.surface : Colors.transparent,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(11),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Column(
+            children: [
+              Text(
+                label,
+                style: AppTypeScale.captionStyle.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.primary : const Color(0x9EFFFFFF),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$count',
+                  style: AppTypeScale.badgeStyle.copyWith(
+                    color: selected ? Colors.white : AppColors.navIdle,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -191,38 +352,54 @@ class _OrderDetail extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.page),
       children: [
         Align(
-          alignment: Alignment.centerRight,
+          alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_forward, size: 18),
+            icon: const Icon(Icons.arrow_back, size: 18),
             label: const Text('الطلبات', style: AppTypeScale.labelStyle),
           ),
         ),
         const SizedBox(height: 8),
-        Text('طلب ${order.id}', style: AppTypeScale.pageTitleStyle),
-        const SizedBox(height: 4),
-        Text(
-          order.pharmacyName,
-          style: AppTypeScale.bodyStyle.copyWith(
-            color: AppColors.textSecondary,
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.inset),
+          decoration: PharmacySurfaces.darkPanel(accentEdge: true),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'طلب ${order.id}',
+                style: AppTypeScale.pageTitleStyle.copyWith(color: Colors.white),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${InvoiceLabels.date(order.createdAt)} · ${InvoiceLabels.orderStatus(order.status)}',
+                key: const Key('order-detail-status'),
+                style: AppTypeScale.bodyStyle.copyWith(color: AppColors.mint),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${order.pharmacyName} · ${order.invoiceCount} فواتير',
+                style: AppTypeScale.captionStyle.copyWith(
+                  color: const Color(0xFFA4B7AE),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final InvoiceMoneyTotal total in order.totals)
+                    Text(
+                      InvoiceLabels.money(total.amount, total.currency),
+                      style: AppTypeScale.bodyStyle.copyWith(
+                        color: AppColors.mint,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 2),
-        Text(
-          '${InvoiceLabels.date(order.createdAt)} · ${InvoiceLabels.orderStatus(order.status)}',
-          key: const Key('order-detail-status'),
-          style: AppTypeScale.bodyStyle,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'عدد الفواتير ${order.invoiceCount}',
-          style: AppTypeScale.captionStyle,
-        ),
-        for (final InvoiceMoneyTotal total in order.totals)
-          Text(
-            InvoiceLabels.money(total.amount, total.currency),
-            style: AppTypeScale.bodyStyle.copyWith(fontWeight: FontWeight.w600),
-          ),
         const SizedBox(height: 12),
         for (final PharmacyInvoice invoice in order.invoices) ...[
           Material(
@@ -231,10 +408,8 @@ class _OrderDetail extends StatelessWidget {
               key: Key('order-invoice-${invoice.id}'),
               onTap: () => onOpenInvoice(invoice.id),
               child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.border),
-                ),
+                padding: const EdgeInsets.all(AppSpacing.inset),
+                decoration: PharmacySurfaces.card(accent: PharmacySurfaces.accent(invoice.category)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

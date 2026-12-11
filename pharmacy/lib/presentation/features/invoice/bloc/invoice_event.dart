@@ -19,6 +19,14 @@ final class InvoiceLineAdded extends InvoiceEvent {
   final CatalogProduct product;
 }
 
+/// Puts the product on the invoice at an exact paid quantity.
+final class InvoiceQuantityChosen extends InvoiceEvent {
+  const InvoiceQuantityChosen({required this.product, required this.quantity});
+
+  final CatalogProduct product;
+  final int quantity;
+}
+
 /// Sets the paid quantity. The use case stops at the minimum and maximum.
 final class InvoiceQuantityChanged extends InvoiceEvent {
   const InvoiceQuantityChanged({
