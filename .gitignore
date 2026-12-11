@@ -1,2 +1,5 @@
 # Local SSH keys. Never commit.
 infra/keys/*.pem
+
+# macOS junk
+.DS_Store

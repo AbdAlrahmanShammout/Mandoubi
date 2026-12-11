@@ -269,6 +269,8 @@
 .invoice-open > header p { color: var(--muted); font-size: 7px; margin-top: 3px; }
 .invoice-open > header > strong { font-size: 17px; }
 .invoice-open > header > strong small { color: var(--muted); font-size: 8px; }
+.print-button { white-space: nowrap; }
+.order-summary .print-button { margin-top: 10px; min-height: 32px; font-size: 7px; }
 .snapshot-banner { margin: 12px; padding: 9px 12px; background: #f5f4ed; border: 1px solid #ddd8bd; color: #72683a; display: flex; align-items: center; gap: 8px; }
 .snapshot-banner span { display: flex; flex-direction: column; }
 .snapshot-banner b { font-size: 7px; }

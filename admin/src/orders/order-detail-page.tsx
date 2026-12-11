@@ -11,6 +11,7 @@ import { Icon } from '@/components/icon';
 import { formatDateTime, formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { InvoiceReview } from '@/orders/invoice-review';
 import { formatMoney, invoiceStatusLabel, orderStatusLabel, rejectionSummary } from '@/orders/order-labels';
+import { printOrderDocument } from '@/orders/order-print';
 import { CatalogPage } from '@/shell/catalog-page';
 
 interface OrderReviewData {
@@ -80,7 +81,7 @@ export function OrderDetailPage(): ReactElement {
               {data.order.invoices.length === 0 && <p className="invoice-status-note">هذا الطلب بلا فواتير.</p>}
             </aside>
             {selected ? (
-              <InvoiceReview key={selected.id} invoice={selected} products={data.products} warehouses={data.warehouses} reasons={data.reasons} onChanged={reload} />
+              <InvoiceReview key={selected.id} order={data.order} invoice={selected} products={data.products} warehouses={data.warehouses} reasons={data.reasons} onChanged={reload} />
             ) : (
               <div className="ds-empty">
                 <b>اختر فاتورة</b>
@@ -118,6 +119,9 @@ function OrderSummary({ order }: { readonly order: OrderRecord }): ReactElement 
                 <Link to={`/accounts/pharmacies/${order.pharmacyId}`}>كشف الحساب</Link>
               </DetailParts>
             </p>
+            <button type="button" className="ds-btn ds-secondary print-button" onClick={() => printOrderDocument({ order })}>
+              <Icon name="printer" size={15} /> طباعة الطلب
+            </button>
           </div>
         </div>
       </div>

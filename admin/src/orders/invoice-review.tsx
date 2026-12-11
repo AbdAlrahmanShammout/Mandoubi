@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { approveInvoice, getInvoice, rejectInvoice } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
-import type { InvoiceItemRecord, InvoiceRecord, ProductRecord, RejectionReasonRecord, WarehouseRecord } from '@/api/api-types';
+import type { InvoiceItemRecord, InvoiceRecord, OrderRecord, ProductRecord, RejectionReasonRecord, WarehouseRecord } from '@/api/api-types';
 import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { CategoryLabel } from '@/components/category-label';
@@ -11,10 +11,12 @@ import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { InvoiceDispatch } from '@/orders/invoice-dispatch';
 import { buildRejectInput, formatMoney, invoiceStatusLabel, readLineAvailability } from '@/orders/order-labels';
+import { printOrderDocument } from '@/orders/order-print';
 
 const CUSTOM_REASON_MAX_LENGTH = 500;
 
 interface InvoiceReviewProps {
+  readonly order: OrderRecord;
   readonly invoice: InvoiceRecord;
   readonly products: readonly ProductRecord[];
   readonly warehouses: readonly WarehouseRecord[];
@@ -25,7 +27,7 @@ interface InvoiceReviewProps {
 /**
  * One category invoice: the submitted snapshot, the current availability at its stored warehouses, and the review decision.
  */
-export function InvoiceReview({ invoice, products, warehouses, reasons, onChanged }: InvoiceReviewProps): ReactElement {
+export function InvoiceReview({ order, invoice, products, warehouses, reasons, onChanged }: InvoiceReviewProps): ReactElement {
   const confirm = useConfirm();
   const loaded = useLoad(`invoice-${invoice.id}`, () => getInvoice(invoice.id), describeAdminError);
   const current = loaded.data ?? invoice;
@@ -99,6 +101,9 @@ export function InvoiceReview({ invoice, products, warehouses, reasons, onChange
           )}
         </strong>
         <Badge tone={tone}>{statusLabel}</Badge>
+        <button type="button" className="ds-btn ds-secondary print-button" onClick={() => printOrderDocument({ order, invoice: current })}>
+          <Icon name="printer" size={15} /> طباعة الفاتورة
+        </button>
       </header>
       <div className="snapshot-banner">
         <Icon name="lock" size={16} />

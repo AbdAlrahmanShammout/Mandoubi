@@ -108,6 +108,13 @@ export function Icon({ name, size = 18 }: IconProps): ReactElement {
       </>
     ),
     filter: <path d="M3 5h18l-7 8v6l-4 2v-8z" />,
+    printer: (
+      <>
+        <path d="M7 8V3h10v5" />
+        <path d="M7 16H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-3" />
+        <path d="M7 13h10v8H7z" />
+      </>
+    ),
     save: (
       <>
         <path d="M5 3h12l3 3v15H4V3z" />
