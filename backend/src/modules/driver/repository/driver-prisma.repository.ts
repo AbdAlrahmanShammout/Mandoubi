@@ -6,6 +6,7 @@ import { PrismaProviderService } from '@/providers/database/prisma/prisma-provid
 import { CreateDriverRepoInput, UpdateDriverProfileRepoInput, UpdateDriverStatusRepoInput } from '@/modules/driver/defs/driver-repository.defs';
 import { DriverEntity } from '@/modules/driver/entity/driver.entity';
 import { DriverMapper } from '@/modules/driver/mapper/driver.mapper';
+import { buildDriverLedgerWhere } from '@/modules/driver/helpers/driver-ledger-where.helper';
 import { DriverRepository, DriverSearchInput } from '@/modules/driver/repository/driver.repository';
 import { driverDetailsInclude } from '@/modules/driver/types/driver-details.include';
 
@@ -95,6 +96,7 @@ const MAX_INT4 = 2147483647;
 function driverSearchWhere(input: DriverSearchInput): Prisma.DriverWhereInput {
   return {
     deletedAt: null,
+    ...buildDriverLedgerWhere(input.ledger),
     ...(input.status ? { status: input.status } : {}),
     ...(input.search ? { OR: driverSearchTerms(input.search) } : {}),
   };

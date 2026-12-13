@@ -1,6 +1,7 @@
 import { TransactionContext } from '@/common/base/transaction-context';
 import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyProfileRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
+import { PharmacyLedgerFilter } from '@/modules/pharmacy/enum/pharmacy-ledger-filter.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
 /**
@@ -9,6 +10,7 @@ import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 export interface PharmacySearchInput {
   readonly search?: string;
   readonly status?: AccountStatus;
+  readonly ledger?: PharmacyLedgerFilter;
   readonly limit: number;
   readonly offset: number;
 }

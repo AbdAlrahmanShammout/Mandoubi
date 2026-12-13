@@ -37,6 +37,12 @@ export interface NamedListQuery {
   readonly offset: number;
 }
 
+export type DriverLedgerFilter = 'HOLDS' | 'WITHOUT_TRIPS';
+
+export interface DriverListQuery extends NamedListQuery {
+  readonly ledger?: DriverLedgerFilter;
+}
+
 export interface OrderListQuery {
   readonly search?: string;
   readonly status?: OrderStatus;
@@ -264,9 +270,12 @@ export interface RejectInvoiceInput {
 
 export type PharmacyAccountStatus = 'ACTIVE' | 'DISABLED' | 'PENDING' | 'REJECTED';
 
+export type PharmacyLedgerFilter = 'OWES' | 'WITHOUT_ORDERS';
+
 export interface PharmacyListQuery {
   readonly search?: string;
   readonly status?: PharmacyAccountStatus;
+  readonly ledger?: PharmacyLedgerFilter;
   readonly limit: number;
   readonly offset: number;
 }
@@ -424,6 +433,17 @@ export interface DriverCollection {
   readonly invoiceIds: readonly number[];
 }
 
+export interface DriverDayAmount {
+  readonly currency: InvoiceCurrency;
+  readonly amount: string;
+}
+
+export interface DriverDay {
+  readonly day: string;
+  readonly tripCount: number;
+  readonly amounts: readonly DriverDayAmount[];
+}
+
 export interface DriverPosition {
   readonly driverId: number;
   readonly driverName: string;
@@ -433,6 +453,7 @@ export interface DriverPosition {
   readonly notDeliveredCount: number;
   readonly holdings: readonly CurrencyHolding[];
   readonly collections: readonly DriverCollection[];
+  readonly days: readonly DriverDay[];
 }
 
 export interface DriverSettlementInput {

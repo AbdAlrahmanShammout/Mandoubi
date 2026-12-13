@@ -51,7 +51,6 @@ export function OrderDetailPage(): ReactElement {
       {data && (
         <div className="detail-page order-phase-page">
           <OrderSummary order={data.order} />
-          {(data.order.status === 'READY' || data.order.status === 'INCOMPLETE') && <OrderDispatch order={data.order} onChanged={reload} />}
           <div className="phase-invoice-layout">
             <aside className="invoice-list phase-invoice-list">
               <div className="aside-title">
@@ -94,6 +93,7 @@ export function OrderDetailPage(): ReactElement {
               </div>
             )}
           </div>
+          {(data.order.status === 'READY' || data.order.status === 'INCOMPLETE') && <OrderDispatch order={data.order} onChanged={reload} />}
         </div>
       )}
     </CatalogPage>

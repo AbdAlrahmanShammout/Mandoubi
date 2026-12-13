@@ -3,7 +3,7 @@ import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowConflict, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
-import { CreateDeliveryAssignmentRepoInput, CreateDeliveryEventRepoInput } from '@/modules/delivery/defs/delivery-repository.defs';
+import { CreateDeliveryAssignmentRepoInput, CreateDeliveryEventRepoInput, DriverTripSource } from '@/modules/delivery/defs/delivery-repository.defs';
 import { DeliveryAssignmentEntity } from '@/modules/delivery/entity/delivery-assignment.entity';
 import { DeliveryEventEntity } from '@/modules/delivery/entity/delivery-event.entity';
 import { DeliveryAssignmentMapper } from '@/modules/delivery/mapper/delivery-assignment.mapper';
@@ -50,6 +50,14 @@ export class DeliveryPrismaRepository extends DeliveryRepository {
   async listByDriverId(driverId: number): Promise<DeliveryAssignmentEntity[]> {
     const results = await this.prisma.deliveryAssignment.findMany({ where: { driverId }, include: deliveryAssignmentInclude, orderBy: { id: 'asc' } });
     return results.map((result) => DeliveryAssignmentMapper.toEntity(result));
+  }
+  /** Uses the latest delivery time, and the assignment time when the driver has not recorded a result. */
+  async listTripsByDriverId(driverId: number): Promise<DriverTripSource[]> {
+    const results = await this.prisma.deliveryAssignment.findMany({
+      where: { driverId },
+      select: { orderId: true, createdAt: true, events: { select: { occurredAt: true }, orderBy: { id: 'desc' }, take: 1 } },
+    });
+    return results.map((result) => ({ orderId: result.orderId, occurredAt: result.events[0]?.occurredAt ?? result.createdAt }));
   }
   /** Updates the driver on the assignment that already belongs to the order. */
   async reassign(input: { readonly orderId: number; readonly driverId: number; readonly assignedByUserId: number }, context: TransactionContext): Promise<boolean> {

@@ -7,6 +7,7 @@ import type {
   NotificationRecord,
   DebtReport,
   DriverPosition,
+  DriverListQuery,
   DriverRecord,
   AreaRecord,
   CreateDriverInput,
@@ -367,7 +368,7 @@ export function deleteArea(id: number, replacementAreaId?: number): Promise<void
 /**
  * Searches drivers by name, mobile number, or id.
  */
-export function searchDrivers(query: NamedListQuery): Promise<PageResult<DriverRecord>> {
+export function searchDrivers(query: DriverListQuery): Promise<PageResult<DriverRecord>> {
   return request<PageResult<DriverRecord>>(`/admin/drivers${toQuery(query)}`);
 }
 

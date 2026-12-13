@@ -10,6 +10,14 @@ export interface CreateDeliveryAssignmentRepoInput {
 }
 
 /**
+ * One assigned order and the moment it counts as that driver's trip.
+ */
+export interface DriverTripSource {
+  readonly orderId: number;
+  readonly occurredAt: Date;
+}
+
+/**
  * Append-only delivery result.
  */
 export interface CreateDeliveryEventRepoInput extends ResolvedDeliveryResult {

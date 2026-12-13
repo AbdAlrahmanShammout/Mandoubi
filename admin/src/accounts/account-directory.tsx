@@ -5,6 +5,7 @@ import type { PartyChoice } from '@/accounts/party-field';
 import { ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
+import { SegmentedFilter } from '@/components/segmented-filter';
 
 const DIRECTORY_PAGE_SIZE = 8;
 
@@ -13,28 +14,44 @@ interface AccountPage {
   readonly total: number;
 }
 
+interface DirectoryFilter {
+  readonly value: string;
+  readonly label: string;
+  readonly emptyLabel: string;
+}
+
+interface AccountLoadInput {
+  readonly search: string;
+  readonly limit: number;
+  readonly offset: number;
+  readonly ledger: string;
+}
+
 interface AccountDirectoryProps {
   readonly kind: string;
   readonly title: string;
   readonly hint: string;
   readonly placeholder: string;
   readonly emptyLabel: string;
+  readonly filters: readonly DirectoryFilter[];
   readonly actionLabel: string;
   readonly to: (id: number) => string;
-  readonly load: (input: { readonly search: string; readonly limit: number; readonly offset: number }) => Promise<AccountPage>;
+  readonly load: (input: AccountLoadInput) => Promise<AccountPage>;
 }
 
 /**
  * Searchable pharmacy or driver list that opens the account without typing an id.
  */
-export function AccountDirectory({ kind, title, hint, placeholder, emptyLabel, actionLabel, to, load }: AccountDirectoryProps): ReactElement {
+export function AccountDirectory({ kind, title, hint, placeholder, emptyLabel, filters, actionLabel, to, load }: AccountDirectoryProps): ReactElement {
   const [query, setQuery] = useState('');
+  const [ledger, setLedger] = useState('');
   const [page, setPage] = useState(1);
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * DIRECTORY_PAGE_SIZE;
+  const selectedFilter = filters.find((filter) => filter.value === ledger);
   const { data, errorMessage, isLoading, reload } = useLoad(
-    `${kind}-${search}-${offset}`,
-    () => load({ search, limit: DIRECTORY_PAGE_SIZE, offset }),
+    `${kind}-${search}-${ledger}-${offset}`,
+    () => load({ search, limit: DIRECTORY_PAGE_SIZE, offset, ledger }),
     describeAdminError,
   );
   const parties = data?.items ?? [];
@@ -49,6 +66,15 @@ export function AccountDirectory({ kind, title, hint, placeholder, emptyLabel, a
         value={query}
         onChange={(value) => {
           setQuery(value);
+          setPage(1);
+        }}
+      />
+      <SegmentedFilter
+        label="عرض"
+        value={ledger.length > 0 ? ledger : 'ALL'}
+        options={[['ALL', 'الكل'], ...filters.map((filter) => [filter.value, filter.label] as const)]}
+        onChange={(value) => {
+          setLedger(value === 'ALL' ? '' : value);
           setPage(1);
         }}
       />
@@ -68,11 +94,18 @@ export function AccountDirectory({ kind, title, hint, placeholder, emptyLabel, a
           </Link>
         ))}
         {isLoading && parties.length === 0 && <p className="invoice-status-note">جارٍ البحث</p>}
-        {!isLoading && !errorMessage && total === 0 && <p className="invoice-status-note">{search.length > 0 ? 'لا توجد نتائج لهذا البحث.' : emptyLabel}</p>}
+        {!isLoading && !errorMessage && total === 0 && <p className="invoice-status-note">{resolveEmptyLabel(search, emptyLabel, selectedFilter)}</p>}
       </div>
       <DirectoryPager page={page} total={total} onPageChange={setPage} />
     </section>
   );
+}
+
+function resolveEmptyLabel(search: string, emptyLabel: string, filter: DirectoryFilter | undefined): string {
+  if (search.length > 0) {
+    return 'لا توجد نتائج لهذا البحث.';
+  }
+  return filter?.emptyLabel ?? emptyLabel;
 }
 
 function DirectoryPager({ page, total, onPageChange }: { readonly page: number; readonly total: number; readonly onPageChange: (page: number) => void }): ReactElement | null {

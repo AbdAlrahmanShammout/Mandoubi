@@ -7,6 +7,7 @@ import { Pagination } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { Icon } from '@/components/icon';
+import { SegmentedFilter } from '@/components/segmented-filter';
 import { formatDateTime } from '@/format/format-value';
 import { notificationKindLabel, notificationKindOptions } from '@/notifications/notification-labels';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -66,8 +67,8 @@ export function NotificationListPage(): ReactElement {
     <CatalogPage crumb="الإشعارات" title="الإشعارات" description="رسائل الإدارة عن الطلبات الجديدة وتحديثات التوصيل.">
       <PageBanner message={errorMessage || actionError} onRetry={reload} />
       <div className="catalog-tools">
-        <Filter label="النوع" value={kind} options={notificationKindOptions()} onChange={(value) => { setKind(value); setPage(1); }} />
-        <Filter label="القراءة" value={read} options={READ_OPTIONS} onChange={(value) => { setRead(value); setPage(1); }} />
+        <SegmentedFilter label="النوع" value={kind} options={notificationKindOptions()} onChange={(value) => { setKind(value); setPage(1); }} />
+        <SegmentedFilter label="القراءة" value={read} options={READ_OPTIONS} onChange={(value) => { setRead(value); setPage(1); }} />
         <button type="button" className="ds-btn" onClick={markAll}>تعليم الكل كمقروء</button>
       </div>
       <div className="catalog-table-card">
@@ -118,30 +119,6 @@ function NotificationRow({ notification, onOpen }: { readonly notification: Noti
         </button>
       </td>
     </tr>
-  );
-}
-
-function Filter({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly options: readonly (readonly [string, string])[];
-  readonly onChange: (value: string) => void;
-}): ReactElement {
-  return (
-    <label className="ds-filter">
-      <small>{label}</small>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map(([optionValue, optionLabel]) => (
-          <option key={optionValue} value={optionValue}>{optionLabel}</option>
-        ))}
-      </select>
-      <Icon name="chevron" size={14} />
-    </label>
   );
 }
 

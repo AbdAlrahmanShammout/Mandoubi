@@ -1,5 +1,5 @@
 import { TransactionContext } from '@/common/base/transaction-context';
-import { CreateDeliveryAssignmentRepoInput, CreateDeliveryEventRepoInput } from '@/modules/delivery/defs/delivery-repository.defs';
+import { CreateDeliveryAssignmentRepoInput, CreateDeliveryEventRepoInput, DriverTripSource } from '@/modules/delivery/defs/delivery-repository.defs';
 import { DeliveryAssignmentEntity } from '@/modules/delivery/entity/delivery-assignment.entity';
 import { DeliveryEventEntity } from '@/modules/delivery/entity/delivery-event.entity';
 
@@ -15,6 +15,8 @@ export abstract class DeliveryRepository {
   abstract listOpenByDriverId(driverId: number): Promise<DeliveryAssignmentEntity[]>;
   /** Lists every order assigned to one driver. */
   abstract listByDriverId(driverId: number): Promise<DeliveryAssignmentEntity[]>;
+  /** Lists each assigned order with the time of its latest delivery, or the assignment time. */
+  abstract listTripsByDriverId(driverId: number): Promise<DriverTripSource[]>;
   /** Points an existing order assignment at another driver. Returns false when the order has no assignment. */
   abstract reassign(input: { readonly orderId: number; readonly driverId: number; readonly assignedByUserId: number }, context: TransactionContext): Promise<boolean>;
   /** Inserts one delivery result. Existing rows stay unchanged. */

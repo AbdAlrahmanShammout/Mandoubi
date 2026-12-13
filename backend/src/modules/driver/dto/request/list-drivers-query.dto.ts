@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional } from 'class-validator';
 import { PageQueryDto } from '@/common/paging/page-query.dto';
+import { DriverLedgerFilter } from '@/modules/driver/enum/driver-ledger-filter.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
 /**
@@ -11,4 +12,8 @@ export class ListDriversQueryDto extends PageQueryDto {
   @IsOptional()
   @IsEnum(AccountStatus)
   status?: AccountStatus;
+  @ApiPropertyOptional({ enum: DriverLedgerFilter })
+  @IsOptional()
+  @IsEnum(DriverLedgerFilter)
+  ledger?: DriverLedgerFilter;
 }

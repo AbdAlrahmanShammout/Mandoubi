@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionRunner } from '@/common/base/transaction-runner';
 import { DeliveryService } from '@/modules/delivery/delivery.service';
 import { DriverSettlementEntity } from '@/modules/driver-settlement/entity/driver-settlement.entity';
+import { DriverDay, groupDriverDays } from '@/modules/driver-settlement/helpers/group-driver-days.helper';
 import { planDriverSettlement } from '@/modules/driver-settlement/helpers/plan-driver-settlement.helper';
 import { DriverSettlementRepository } from '@/modules/driver-settlement/repository/driver-settlement.repository';
 import { DriverService } from '@/modules/driver/driver.service';
@@ -43,6 +44,7 @@ export interface DriverPosition {
   readonly notDeliveredCount: number;
   readonly holdings: readonly CurrencyHolding[];
   readonly collections: readonly DriverCollectionLine[];
+  readonly days: readonly DriverDay[];
 }
 
 /**
@@ -74,6 +76,7 @@ export class DriverSettlementService {
   async getPosition(driverId: number): Promise<DriverPosition> {
     const driver = await this.driverService.getDriverById(driverId);
     const assignments = await this.deliveryService.listForDriver(driverId);
+    const trips = await this.deliveryService.listTripsForDriver(driverId);
     const collections = await this.paymentService.listDriverCollections(driverId);
     const settlements = await this.driverSettlementRepository.listByDriverId(driverId);
     const statuses = assignments.map((assignment) => assignment.invoice?.status);
@@ -92,6 +95,10 @@ export class DriverSettlementService {
         settled: collection.settled,
         invoiceIds: collection.invoiceIds,
       })),
+      days: groupDriverDays({
+        trips,
+        collections: collections.map((collection) => ({ currency: collection.currency, amount: collection.amount, settled: collection.settled, occurredAt: collection.occurredAt })),
+      }),
     };
   }
   /**

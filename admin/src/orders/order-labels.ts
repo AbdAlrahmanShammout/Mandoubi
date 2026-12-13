@@ -2,19 +2,19 @@ import type { InvoiceItemRecord, InvoiceRecord, InvoiceStatus, MoneyTotal, Order
 import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 
 const ORDER_STATUS_LABELS: Record<OrderStatus, readonly [string, string]> = {
-  PENDING: ['قيد المراجعة', 'amber'],
+  PENDING: ['قيد المراجعة', 'blue'],
   REJECTED: ['مرفوض', 'red'],
   READY: ['جاهز للتوصيل', 'green'],
-  ASSIGNED: ['عند السائق', 'blue'],
+  ASSIGNED: ['عند السائق', 'violet'],
   COMPLETED: ['مكتمل', 'green'],
   INCOMPLETE: ['توصيل ناقص', 'amber'],
 };
 
 const INVOICE_STATUS_LABELS: Record<InvoiceStatus, readonly [string, string]> = {
-  PENDING: ['قيد المراجعة', 'amber'],
+  PENDING: ['قيد المراجعة', 'blue'],
   APPROVED: ['موافق عليها', 'green'],
   REJECTED: ['مرفوضة', 'red'],
-  ASSIGNED: ['مسنَدة لسائق', 'blue'],
+  ASSIGNED: ['مسنَدة لسائق', 'violet'],
   DELIVERED_PAID: ['سُلّمت ومدفوعة', 'green'],
   DELIVERED_UNPAID: ['سُلّمت وغير مدفوعة', 'amber'],
   NOT_DELIVERED: ['لم تُسلّم', 'red'],

@@ -5,6 +5,7 @@ import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { InternalException } from '@/common/exceptions/internal.exception';
 import { InvalidStateException } from '@/common/exceptions/invalid-state.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
+import { DriverTripSource } from '@/modules/delivery/defs/delivery-repository.defs';
 import { DeliveryAssignmentEntity } from '@/modules/delivery/entity/delivery-assignment.entity';
 import { DeliveryEventEntity } from '@/modules/delivery/entity/delivery-event.entity';
 import { DeliveryResult } from '@/modules/delivery/enum/delivery-result.enum';
@@ -111,6 +112,12 @@ export class DeliveryService {
   async listOpenForDriver(driverId: number): Promise<DeliveryAssignmentEntity[]> {
     const assignments = await this.deliveryRepository.listOpenByDriverId(driverId);
     return assignments.flatMap((assignment) => tasksForStatuses(assignment, OPEN_INVOICE_STATUSES));
+  }
+  /**
+   * Lists each order assigned to the driver, timed by its latest delivery.
+   */
+  async listTripsForDriver(driverId: number): Promise<DriverTripSource[]> {
+    return this.deliveryRepository.listTripsByDriverId(driverId);
   }
   /**
    * Lists every non-rejected invoice on orders assigned to one driver.

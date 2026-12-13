@@ -8,6 +8,7 @@ import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
+import { SegmentedFilter } from '@/components/segmented-filter';
 import { CatalogPage } from '@/shell/catalog-page';
 
 const STATUS_LABEL: Record<PharmacyAccountStatus, string> = {
@@ -122,23 +123,21 @@ export function PharmacyListPage(): ReactElement {
             setPage(1);
           }}
         />
-        <label className="ds-filter">
-          <small>الحالة</small>
-          <select
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="ALL">كل الصيدليات</option>
-            <option value="PENDING">بانتظار الموافقة</option>
-            <option value="ACTIVE">فعّال</option>
-            <option value="REJECTED">مرفوض</option>
-            <option value="DISABLED">متوقف</option>
-          </select>
-          <Icon name="chevron" size={14} />
-        </label>
+        <SegmentedFilter
+          label="الحالة"
+          value={status}
+          options={[
+            ['ALL', 'كل الصيدليات'],
+            ['PENDING', 'بانتظار الموافقة'],
+            ['ACTIVE', 'فعّال'],
+            ['REJECTED', 'مرفوض'],
+            ['DISABLED', 'متوقف'],
+          ]}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
       </div>
       <div className="catalog-table-card simple-list-card">
         <table className="orders-table">

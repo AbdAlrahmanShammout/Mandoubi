@@ -6,6 +6,7 @@ import { PrismaProviderService } from '@/providers/database/prisma/prisma-provid
 import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyProfileRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyMapper } from '@/modules/pharmacy/mapper/pharmacy.mapper';
+import { buildPharmacyLedgerWhere } from '@/modules/pharmacy/helpers/pharmacy-ledger-where.helper';
 import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
 import { pharmacyDetailsInclude } from '@/modules/pharmacy/types/pharmacy-details.include';
 
@@ -98,6 +99,7 @@ const MAX_INT4 = 2147483647;
 function pharmacySearchWhere(input: PharmacySearchInput): Prisma.PharmacyWhereInput {
   return {
     deletedAt: null,
+    ...buildPharmacyLedgerWhere(input.ledger),
     ...(input.status ? { status: input.status } : {}),
     ...(input.search ? { OR: pharmacySearchTerms(input.search) } : {}),
   };

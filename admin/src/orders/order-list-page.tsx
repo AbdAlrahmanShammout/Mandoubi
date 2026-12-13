@@ -7,6 +7,7 @@ import { Pagination, ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { Icon } from '@/components/icon';
+import { SegmentedFilter } from '@/components/segmented-filter';
 import { formatDateTime } from '@/format/format-value';
 import { categoryLabel } from '@/catalog/catalog-labels';
 import { formatMoney, invoiceStatusLabel, orderStatusLabel } from '@/orders/order-labels';
@@ -64,15 +65,6 @@ export function OrderListPage(): ReactElement {
             setPage(1);
           }}
         />
-        <Filter
-          label="حالة الطلب"
-          value={status}
-          options={STATUS_OPTIONS}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
-        />
         <label className="ds-filter">
           <small>تاريخ الطلب</small>
           <input
@@ -84,6 +76,15 @@ export function OrderListPage(): ReactElement {
             }}
           />
         </label>
+        <SegmentedFilter
+          label="حالة الطلب"
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={(value) => {
+            setStatus(value);
+            setPage(1);
+          }}
+        />
       </div>
       <div className="catalog-table-card">
         <div className="catalog-table-meta">
@@ -170,31 +171,5 @@ function OrderRow({ order, onOpen }: { readonly order: OrderRecord; readonly onO
         </button>
       </td>
     </tr>
-  );
-}
-
-function Filter({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly options: readonly (readonly [string, string])[];
-  readonly onChange: (value: string) => void;
-}): ReactElement {
-  return (
-    <label className="ds-filter">
-      <small>{label}</small>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map(([optionValue, optionLabel]) => (
-          <option key={optionValue} value={optionValue}>
-            {optionLabel}
-          </option>
-        ))}
-      </select>
-      <Icon name="chevron" size={14} />
-    </label>
   );
 }

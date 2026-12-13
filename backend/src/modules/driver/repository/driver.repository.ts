@@ -1,6 +1,7 @@
 import { TransactionContext } from '@/common/base/transaction-context';
 import { CreateDriverRepoInput, UpdateDriverProfileRepoInput, UpdateDriverStatusRepoInput } from '@/modules/driver/defs/driver-repository.defs';
 import { DriverEntity } from '@/modules/driver/entity/driver.entity';
+import { DriverLedgerFilter } from '@/modules/driver/enum/driver-ledger-filter.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
 /**
@@ -9,6 +10,7 @@ import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 export interface DriverSearchInput {
   readonly search?: string;
   readonly status?: AccountStatus;
+  readonly ledger?: DriverLedgerFilter;
   readonly limit: number;
   readonly offset: number;
 }

@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { CurrencyHolding, DriverCollectionLine, DriverPosition } from '@/modules/driver-settlement/driver-settlement.service';
+import { DriverDay, DriverDayAmount } from '@/modules/driver-settlement/helpers/group-driver-days.helper';
 import { DriverSettlementEntity } from '@/modules/driver-settlement/entity/driver-settlement.entity';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { BaseModelResponse } from '@/common/base/base-model.response';
@@ -48,6 +49,37 @@ export class DriverCollectionLineResponse {
 }
 
 /**
+ * Unsettled cash collected on one day.
+ */
+export class DriverDayAmountResponse {
+  @ApiProperty({ enum: InvoiceCurrency, example: InvoiceCurrency.SYP })
+  readonly currency: InvoiceCurrency;
+  @ApiProperty({ example: '30000.00' })
+  readonly amount: string;
+  constructor(amount: DriverDayAmount) {
+    this.currency = amount.currency;
+    this.amount = amount.amount;
+  }
+}
+
+/**
+ * Trips and leftover cash for one calendar day.
+ */
+export class DriverDayResponse {
+  @ApiProperty({ example: '2026-06-01' })
+  readonly day: string;
+  @ApiProperty({ example: 2 })
+  readonly tripCount: number;
+  @ApiProperty({ type: DriverDayAmountResponse, isArray: true })
+  readonly amounts: DriverDayAmountResponse[];
+  constructor(day: DriverDay) {
+    this.day = day.day;
+    this.tripCount = day.tripCount;
+    this.amounts = day.amounts.map((amount) => new DriverDayAmountResponse(amount));
+  }
+}
+
+/**
  * Driver assignment counts and held amounts.
  */
 export class DriverPositionResponse {
@@ -67,6 +99,8 @@ export class DriverPositionResponse {
   readonly holdings: CurrencyHoldingResponse[];
   @ApiProperty({ type: DriverCollectionLineResponse, isArray: true })
   readonly collections: DriverCollectionLineResponse[];
+  @ApiProperty({ type: DriverDayResponse, isArray: true })
+  readonly days: DriverDayResponse[];
   constructor(position: DriverPosition) {
     this.driverId = position.driverId;
     this.driverName = position.driverName;
@@ -76,6 +110,7 @@ export class DriverPositionResponse {
     this.notDeliveredCount = position.notDeliveredCount;
     this.holdings = position.holdings.map((holding) => new CurrencyHoldingResponse(holding));
     this.collections = position.collections.map((collection) => new DriverCollectionLineResponse(collection));
+    this.days = position.days.map((day) => new DriverDayResponse(day));
   }
 }
 

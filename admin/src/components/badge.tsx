@@ -10,9 +10,6 @@ interface BadgeProps {
  */
 export function Badge({ children, tone = 'neutral' }: BadgeProps): ReactElement {
   return (
-    <span className={`badge badge-${tone}`}>
-      <span className="status-dot" />
-      {children}
-    </span>
+    <span className={`badge badge-${tone}`}>{children}</span>
   );
 }
