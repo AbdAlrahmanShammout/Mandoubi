@@ -127,7 +127,7 @@ describe('Invoice approval and stock reservation', () => {
     expect(untouched.status).toBe(200);
     expect(readNullable(untouched.body, 'rejectionReasonId')).toBeNull();
     const order = await request(baseUrl, `/pharmacy/orders/${readNumber(first.body, 'id')}`, { token: pharmacyToken });
-    expect(readString(order.body, 'status')).toBe('PARTIALLY_APPROVED');
+    expect(readString(order.body, 'status')).toBe('READY');
     const product = await request(baseUrl, `/admin/products/${nationalProductId}`, { token: adminToken });
     const primary = findStock(product.body, primaryWarehouseId);
     const other = findStock(product.body, otherWarehouseId);

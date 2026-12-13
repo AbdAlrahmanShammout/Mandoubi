@@ -10,24 +10,23 @@ import { PharmacyMapper } from '@/modules/pharmacy/mapper/pharmacy.mapper';
  */
 export class DeliveryAssignmentMapper {
   /**
-   * Copies the assignment, the invoice, and the pharmacy to visit.
+   * Copies the assignment, the order invoices, and the pharmacy to visit.
    */
   static toEntity(payload: DeliveryAssignmentType): DeliveryAssignmentEntity {
-    const invoice = payload.invoice;
-    const pharmacy = invoice?.order?.pharmacy;
-    if (!invoice || !invoice.order || !pharmacy) {
+    const order = payload.order;
+    const pharmacy = order?.pharmacy;
+    if (!order || !pharmacy || !order.invoices) {
       throw new InternalException('The delivery assignment relations were not loaded');
     }
     const assignment = new DeliveryAssignmentEntity({
       id: payload.id,
-      invoiceId: payload.invoiceId,
+      orderId: payload.orderId,
       driverId: payload.driverId,
       assignedByUserId: payload.assignedByUserId,
       createdAt: payload.createdAt,
       updatedAt: payload.updatedAt,
     });
-    assignment.orderId = invoice.order.id;
-    assignment.invoice = InvoiceMapper.toEntity(invoice as InvoiceType);
+    assignment.invoices = order.invoices.map((invoice) => InvoiceMapper.toEntity(invoice as InvoiceType));
     assignment.pharmacy = PharmacyMapper.toEntity(pharmacy);
     return assignment;
   }

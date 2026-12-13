@@ -19,7 +19,8 @@ class AssignedInvoice {
 
   /// The driver still has to collect this invoice.
   bool get hasAmountToCollect {
-    return status == 'ASSIGNED' ||
+    return status == 'APPROVED' ||
+        status == 'ASSIGNED' ||
         status == 'OUT_FOR_DELIVERY' ||
         status == 'DELIVERED_UNPAID';
   }

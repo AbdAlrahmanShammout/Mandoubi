@@ -1,5 +1,6 @@
 export interface SignInResponse {
   readonly accessToken: string;
+  readonly refreshToken: string;
   readonly tokenType: string;
   readonly expiresIn: string;
 }
@@ -181,7 +182,7 @@ export interface NotificationListQuery {
   readonly offset?: number;
 }
 
-export type OrderStatus = 'PENDING' | 'PARTIALLY_APPROVED' | 'APPROVED' | 'PARTIALLY_DELIVERED' | 'COMPLETED';
+export type OrderStatus = 'PENDING' | 'REJECTED' | 'READY' | 'ASSIGNED' | 'COMPLETED' | 'INCOMPLETE';
 
 export type InvoiceStatus =
   | 'PENDING'

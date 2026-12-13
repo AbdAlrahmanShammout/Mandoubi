@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import type { AdminUser } from '@/api/api-types';
 import { getCurrentAdmin, setUnauthorizedHandler, signInAdmin, signOutAdmin } from '@/api/admin-api-client';
-import { clearSession, readAccessToken, saveSession } from '@/api/session-store';
+import { clearSession, hasSession, saveSession } from '@/api/session-store';
 
 interface AuthContextValue {
   readonly admin: AdminUser | null;
@@ -37,8 +37,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
         window.location.assign('/sign-in');
       }
     });
-    const accessToken = readAccessToken();
-    if (!accessToken) {
+    if (!hasSession()) {
       setIsReady(true);
       return;
     }
@@ -56,7 +55,7 @@ export function AuthProvider({ children }: { readonly children: ReactNode }): Re
       isReady,
       signIn: async (mobileNumber: string, password: string): Promise<void> => {
         const session = await signInAdmin(mobileNumber, password);
-        saveSession(session.accessToken, session.expiresIn);
+        saveSession(session.accessToken, session.refreshToken, session.expiresIn);
         const current = await getCurrentAdmin();
         setAdmin(current);
       },

@@ -1,24 +1,29 @@
 import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
 import { OrderStatus } from '@/modules/order/enum/order-status.enum';
 
-const FINISHED_STATUSES: readonly InvoiceStatus[] = [InvoiceStatus.REJECTED, InvoiceStatus.DELIVERED_PAID, InvoiceStatus.DELIVERED_UNPAID];
-const DELIVERY_STATUSES: readonly InvoiceStatus[] = [InvoiceStatus.ASSIGNED, InvoiceStatus.DELIVERED_PAID, InvoiceStatus.DELIVERED_UNPAID, InvoiceStatus.NOT_DELIVERED, InvoiceStatus.RETURNED_TO_WAREHOUSE, InvoiceStatus.OUT_FOR_DELIVERY];
+const AWAITING_RESULT: readonly InvoiceStatus[] = [InvoiceStatus.APPROVED, InvoiceStatus.ASSIGNED, InvoiceStatus.OUT_FOR_DELIVERY];
+const UNFINISHED_DELIVERY: readonly InvoiceStatus[] = [InvoiceStatus.NOT_DELIVERED, InvoiceStatus.RETURNED_TO_WAREHOUSE];
+const DELIVERED: readonly InvoiceStatus[] = [InvoiceStatus.DELIVERED_PAID, InvoiceStatus.DELIVERED_UNPAID];
 
 /**
- * Calculates the parent order state from the invoices that belong to it.
+ * Calculates the parent order state. A driver can be assigned only when every invoice is approved or rejected.
  */
-export function deriveOrderStatus(statuses: readonly InvoiceStatus[]): OrderStatus {
-  if (statuses.length === 0 || statuses.every((status) => status === InvoiceStatus.PENDING)) {
+export function deriveOrderStatus(statuses: readonly InvoiceStatus[], hasAssignment: boolean): OrderStatus {
+  if (statuses.length === 0 || statuses.some((status) => status === InvoiceStatus.PENDING)) {
     return OrderStatus.PENDING;
   }
-  if (statuses.every((status) => FINISHED_STATUSES.includes(status))) {
+  if (statuses.every((status) => status === InvoiceStatus.REJECTED)) {
+    return OrderStatus.REJECTED;
+  }
+  const deliverable = statuses.filter((status) => status !== InvoiceStatus.REJECTED);
+  if (deliverable.some((status) => AWAITING_RESULT.includes(status))) {
+    return hasAssignment ? OrderStatus.ASSIGNED : OrderStatus.READY;
+  }
+  if (deliverable.some((status) => UNFINISHED_DELIVERY.includes(status))) {
+    return OrderStatus.INCOMPLETE;
+  }
+  if (deliverable.every((status) => DELIVERED.includes(status))) {
     return OrderStatus.COMPLETED;
   }
-  if (statuses.some((status) => DELIVERY_STATUSES.includes(status))) {
-    return OrderStatus.PARTIALLY_DELIVERED;
-  }
-  if (statuses.every((status) => status === InvoiceStatus.APPROVED)) {
-    return OrderStatus.APPROVED;
-  }
-  return OrderStatus.PARTIALLY_APPROVED;
+  return OrderStatus.PENDING;
 }

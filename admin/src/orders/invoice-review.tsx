@@ -208,7 +208,7 @@ export function InvoiceReview({ order, invoice, products, warehouses, reasons, o
         </div>
       )}
       {current.status !== 'PENDING' && current.status !== 'REJECTED' && (
-        <InvoiceDispatch invoice={current} onChanged={() => { loaded.reload(); onChanged(); }} />
+        <InvoiceDispatch invoice={current} orderStatus={order.status} onChanged={() => { loaded.reload(); onChanged(); }} />
       )}
       {errorMessage && <p className="form-error invoice-action-error">{errorMessage}</p>}
     </section>

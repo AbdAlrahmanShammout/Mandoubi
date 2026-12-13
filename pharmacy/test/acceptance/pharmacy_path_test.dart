@@ -166,7 +166,7 @@ void main() {
       expect(find.byKey(const Key('order-row-30')), findsOneWidget);
       await tester.tap(find.byKey(const Key('order-row-30')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('موافق عليه جزئياً'), findsOneWidget);
+      expect(find.textContaining('جاهز للتوصيل'), findsOneWidget);
       expect(find.text('موافق عليها'), findsOneWidget);
       expect(find.text('مرفوضة'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('order-invoice-32')));
@@ -556,7 +556,7 @@ PharmacyOrder _order(
     id: _orderId,
     pharmacyId: _pharmacy.id,
     pharmacyName: _pharmacy.name,
-    status: reviewed ? 'PARTIALLY_APPROVED' : 'PENDING',
+    status: reviewed ? 'READY' : 'PENDING',
     invoiceCount: invoices.length,
     totals: invoice.totals,
     invoices: invoices,

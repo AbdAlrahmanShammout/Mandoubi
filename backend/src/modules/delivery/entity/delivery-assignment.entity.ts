@@ -4,13 +4,13 @@ import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { DeliveryAssignmentZodType } from '@/modules/delivery/zod/delivery-assignment.zod';
 
 /**
- * The driver an administrator assigned to one invoice.
+ * The driver an administrator assigned to one order.
  */
 export class DeliveryAssignmentEntity extends BaseEntity {
-  invoiceId!: number;
+  orderId!: number;
   driverId!: number;
   assignedByUserId!: number;
-  orderId!: number;
+  invoices?: InvoiceEntity[];
   invoice?: InvoiceEntity;
   pharmacy?: PharmacyEntity;
   constructor(data: DeliveryAssignmentZodType) {

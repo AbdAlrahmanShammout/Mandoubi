@@ -103,7 +103,7 @@ export class InvoiceService {
     }
   }
   /**
-   * Moves an assigned invoice to the recorded delivery result and returns its lines.
+   * Moves an approved invoice of an assigned order to the recorded delivery result and returns its lines.
    */
   async markDelivered(id: number, status: InvoiceStatus, context: TransactionContext): Promise<InvoiceEntity> {
     const delivered = await this.invoiceRepository.markDelivered(id, status, context);
@@ -157,6 +157,17 @@ export class InvoiceService {
     const invoice = await this.requireInvoice(id, context);
     if (!returned) {
       throw new InvalidStateException({ message: 'Only an unpaid or undelivered invoice can return to the warehouse', code: 'RETURN_NOT_ALLOWED' });
+    }
+    return invoice;
+  }
+  /**
+   * Puts a missed or returned invoice back to approved. Stock is reserved by the caller when it was released.
+   */
+  async reopenForDelivery(id: number, context: TransactionContext): Promise<InvoiceEntity> {
+    const reopened = await this.invoiceRepository.reopenForDelivery(id, context);
+    const invoice = await this.requireInvoice(id, context);
+    if (!reopened) {
+      throw new InvalidStateException({ message: 'Only a missed or returned invoice can go out again', code: 'INVOICE_NOT_REOPENABLE' });
     }
     return invoice;
   }

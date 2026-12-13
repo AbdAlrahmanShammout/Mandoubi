@@ -21,6 +21,7 @@ void main() {
   });
 
   test('an assigned invoice is collected and a paid one is not', () {
+    expect(_invoice('APPROVED').hasAmountToCollect, isTrue);
     expect(_invoice('ASSIGNED').hasAmountToCollect, isTrue);
     expect(_invoice('OUT_FOR_DELIVERY').hasAmountToCollect, isTrue);
     expect(_invoice('DELIVERED_UNPAID').hasAmountToCollect, isTrue);

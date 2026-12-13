@@ -3,10 +3,11 @@ import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 
 const ORDER_STATUS_LABELS: Record<OrderStatus, readonly [string, string]> = {
   PENDING: ['قيد المراجعة', 'amber'],
-  PARTIALLY_APPROVED: ['موافقة جزئية', 'amber'],
-  APPROVED: ['موافق عليها', 'green'],
-  PARTIALLY_DELIVERED: ['تسليم جزئي', 'blue'],
+  REJECTED: ['مرفوض', 'red'],
+  READY: ['جاهز للتوصيل', 'green'],
+  ASSIGNED: ['عند السائق', 'blue'],
   COMPLETED: ['مكتمل', 'green'],
+  INCOMPLETE: ['توصيل ناقص', 'amber'],
 };
 
 const INVOICE_STATUS_LABELS: Record<InvoiceStatus, readonly [string, string]> = {

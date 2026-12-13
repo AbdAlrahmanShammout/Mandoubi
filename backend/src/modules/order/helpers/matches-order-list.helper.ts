@@ -6,6 +6,7 @@ export interface OrderListStub {
   readonly id: number;
   readonly pharmacyName: string;
   readonly invoiceStatuses: readonly InvoiceStatus[];
+  readonly hasAssignment: boolean;
 }
 
 export interface OrderListMatch {
@@ -17,7 +18,7 @@ export interface OrderListMatch {
  * Keeps an order when its number or pharmacy name matches and its derived status matches.
  */
 export function matchesOrderList(order: OrderListStub, query: OrderListMatch): boolean {
-  const matchesStatus = query.status === undefined || deriveOrderStatus(order.invoiceStatuses) === query.status;
+  const matchesStatus = query.status === undefined || deriveOrderStatus(order.invoiceStatuses, order.hasAssignment) === query.status;
   if (!matchesStatus) {
     return false;
   }

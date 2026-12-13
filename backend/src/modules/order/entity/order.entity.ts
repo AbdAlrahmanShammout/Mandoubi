@@ -10,6 +10,7 @@ export class OrderEntity extends BaseEntity {
   pharmacyId!: number;
   pharmacy?: PharmacyEntity;
   invoices?: InvoiceEntity[];
+  hasAssignment = false;
   constructor(data: OrderZodType) {
     super();
     Object.assign(this, data);

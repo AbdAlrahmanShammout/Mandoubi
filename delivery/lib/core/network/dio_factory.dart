@@ -23,7 +23,7 @@ abstract final class DioFactory {
         },
       ),
     );
-    dio.interceptors.add(AuthInterceptor(tokenStorage, sessionSignals));
+    dio.interceptors.add(AuthInterceptor(tokenStorage, sessionSignals, dio));
     if (enableLogging) {
       dio.interceptors.add(
         LogInterceptor(requestBody: true, responseBody: true),

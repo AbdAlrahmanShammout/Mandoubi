@@ -31,8 +31,10 @@ export abstract class InvoiceRepository {
   abstract markRejected(input: RejectInvoiceRepoInput, context: TransactionContext): Promise<boolean>;
   /** Moves an approved invoice to assigned. Returns false when it is not approved. */
   abstract markAssigned(id: number, context: TransactionContext): Promise<boolean>;
-  /** Moves an assigned or redelivered invoice to a delivery result. Returns false when it is not open. */
+  /** Moves an approved invoice that belongs to an assigned order to a delivery result. Returns false when it is not open. */
   abstract markDelivered(id: number, status: InvoiceStatus, context: TransactionContext): Promise<boolean>;
+  /** Puts a missed or returned invoice back to approved so the order can go out again. */
+  abstract reopenForDelivery(id: number, context: TransactionContext): Promise<boolean>;
   /** Moves a missed or unpaid delivery back to the warehouse. Returns false when the status does not match. */
   abstract markReturned(id: number, context: TransactionContext): Promise<boolean>;
   /** Sends a returned invoice out again. Returns false when it is not in the warehouse. */

@@ -145,8 +145,8 @@ class _OrderListState extends State<_OrderList> {
 
 String _bucket(String status) {
   return switch (status) {
-    'PARTIALLY_DELIVERED' => 'delivery',
-    'COMPLETED' || 'APPROVED' => 'complete',
+    'READY' || 'ASSIGNED' || 'INCOMPLETE' => 'delivery',
+    'COMPLETED' || 'REJECTED' => 'complete',
     _ => 'review',
   };
 }

@@ -43,16 +43,18 @@ describe('Order split', () => {
   it('counts free units against available stock', () => {
     expect(() => prepareOrderInvoices({ lines: [{ productId: 1, paidQuantity: 8 }], products: [product({ id: 1, availableQuantity: 9 })], now })).toThrow(InvalidStateException);
   });
-  it('derives the parent status from the invoices', () => {
-    expect(deriveOrderStatus([InvoiceStatus.PENDING, InvoiceStatus.PENDING])).toBe(OrderStatus.PENDING);
-    expect(deriveOrderStatus([InvoiceStatus.APPROVED, InvoiceStatus.PENDING])).toBe(OrderStatus.PARTIALLY_APPROVED);
-    expect(deriveOrderStatus([InvoiceStatus.APPROVED, InvoiceStatus.APPROVED])).toBe(OrderStatus.APPROVED);
-    expect(deriveOrderStatus([InvoiceStatus.APPROVED, InvoiceStatus.REJECTED])).toBe(OrderStatus.PARTIALLY_APPROVED);
-    expect(deriveOrderStatus([InvoiceStatus.REJECTED, InvoiceStatus.REJECTED])).toBe(OrderStatus.COMPLETED);
-    expect(deriveOrderStatus([InvoiceStatus.ASSIGNED, InvoiceStatus.APPROVED])).toBe(OrderStatus.PARTIALLY_DELIVERED);
-    expect(deriveOrderStatus([InvoiceStatus.DELIVERED_PAID, InvoiceStatus.REJECTED])).toBe(OrderStatus.COMPLETED);
-    expect(deriveOrderStatus([InvoiceStatus.NOT_DELIVERED])).toBe(OrderStatus.PARTIALLY_DELIVERED);
-    expect(deriveOrderStatus([InvoiceStatus.RETURNED_TO_WAREHOUSE, InvoiceStatus.OUT_FOR_DELIVERY])).toBe(OrderStatus.PARTIALLY_DELIVERED);
+  it('derives the parent status from the invoices and the order assignment', () => {
+    expect(deriveOrderStatus([InvoiceStatus.PENDING, InvoiceStatus.PENDING], false)).toBe(OrderStatus.PENDING);
+    expect(deriveOrderStatus([InvoiceStatus.APPROVED, InvoiceStatus.PENDING], false)).toBe(OrderStatus.PENDING);
+    expect(deriveOrderStatus([InvoiceStatus.APPROVED, InvoiceStatus.APPROVED], false)).toBe(OrderStatus.READY);
+    expect(deriveOrderStatus([InvoiceStatus.APPROVED, InvoiceStatus.REJECTED], false)).toBe(OrderStatus.READY);
+    expect(deriveOrderStatus([InvoiceStatus.REJECTED, InvoiceStatus.REJECTED], false)).toBe(OrderStatus.REJECTED);
+    expect(deriveOrderStatus([InvoiceStatus.APPROVED, InvoiceStatus.APPROVED], true)).toBe(OrderStatus.ASSIGNED);
+    expect(deriveOrderStatus([InvoiceStatus.ASSIGNED, InvoiceStatus.APPROVED], true)).toBe(OrderStatus.ASSIGNED);
+    expect(deriveOrderStatus([InvoiceStatus.DELIVERED_PAID, InvoiceStatus.REJECTED], true)).toBe(OrderStatus.COMPLETED);
+    expect(deriveOrderStatus([InvoiceStatus.NOT_DELIVERED], true)).toBe(OrderStatus.INCOMPLETE);
+    expect(deriveOrderStatus([InvoiceStatus.RETURNED_TO_WAREHOUSE, InvoiceStatus.OUT_FOR_DELIVERY], true)).toBe(OrderStatus.ASSIGNED);
+    expect(deriveOrderStatus([InvoiceStatus.DELIVERED_PAID, InvoiceStatus.NOT_DELIVERED], true)).toBe(OrderStatus.INCOMPLETE);
   });
 });
 

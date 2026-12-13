@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
+import { DeliveryResult } from '@/modules/delivery/enum/delivery-result.enum';
 import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
 import { formatMoney, subtractMoney, sumMoney } from '@/modules/product/helpers/syp-price.helper';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
@@ -8,6 +9,7 @@ import { ReportRepository } from '@/modules/report/repository/report.repository'
 import { CurrencyTotal, DebtInvoice, DebtReport, DriverHolding, DriverReportRow, PharmacyBalance, ProductReport, ReportPeriod, SalesReport, SalesReportQuery, SellerTotal, WarehouseQuantity } from '@/modules/report/report.types';
 
 const DELIVERED = [InvoiceStatus.DELIVERED_PAID, InvoiceStatus.DELIVERED_UNPAID] as const;
+const DELIVERED_RESULTS = [DeliveryResult.DELIVERED_PAID, DeliveryResult.DELIVERED_UNPAID] as const;
 const SELLER_LIMIT = 10;
 
 /**
@@ -43,7 +45,7 @@ export class ReportPrismaRepository extends ReportRepository {
   async debts(period: ReportPeriod, now: Date): Promise<DebtReport> {
     const invoices = await this.prisma.invoice.findMany({
       where: { status: { in: [...DELIVERED] } },
-      include: { items: true, allocations: true, order: { include: { pharmacy: true } }, assignment: { include: { events: { orderBy: { occurredAt: 'asc' } } } } },
+      include: { items: true, allocations: true, order: { include: { pharmacy: true } }, events: { orderBy: { occurredAt: 'asc' } } },
     });
     const payments = await this.prisma.payment.findMany();
     const balances = buildBalances(invoices, payments);
@@ -60,7 +62,7 @@ export class ReportPrismaRepository extends ReportRepository {
   async drivers(): Promise<DriverReportRow[]> {
     const drivers = await this.prisma.driver.findMany({
       where: { deletedAt: null },
-      include: { assignments: { include: { invoice: true } }, payments: true, settlements: true },
+      include: { assignments: { include: { order: { include: { invoices: { select: { status: true } } } } } }, payments: true, settlements: true },
       orderBy: { id: 'asc' },
     });
     return drivers.map((driver) => toDriverRow(driver));
@@ -90,7 +92,7 @@ function deliveredWhere(query: SalesReportQuery): Prisma.InvoiceItemWhereInput {
       status: { in: [...DELIVERED] },
       ...(query.category ? { category: query.category } : {}),
       ...(query.pharmacyId ? { order: { pharmacyId: query.pharmacyId } } : {}),
-      assignment: { events: { some: { result: { in: [...DELIVERED] }, occurredAt: { gte: query.from, lte: query.to } } } },
+      events: { some: { result: { in: [...DELIVERED_RESULTS] }, occurredAt: { gte: query.from, lte: query.to } } },
     },
   };
 }
@@ -130,7 +132,7 @@ function buildBalances(invoices: readonly DeliveredInvoice[], payments: readonly
 
 function buildUnpaid(invoices: readonly DeliveredInvoice[], now: Date): DebtInvoice[] {
   return invoices.filter((invoice) => invoice.status === InvoiceStatus.DELIVERED_UNPAID).flatMap((invoice) => {
-    const deliveredAt = invoice.assignment?.events.find((event) => event.result === 'DELIVERED_PAID' || event.result === 'DELIVERED_UNPAID')?.occurredAt ?? invoice.updatedAt;
+    const deliveredAt = invoice.events.find((event) => event.result === 'DELIVERED_PAID' || event.result === 'DELIVERED_UNPAID')?.occurredAt ?? invoice.updatedAt;
     return groupAmounts(invoice.items.map((item) => ({ currency: item.currency, amount: item.lineAmount })))
       .filter((total) => !invoice.allocations.some((allocation) => allocation.currency === total.currency))
       .map((total) => ({
@@ -172,13 +174,13 @@ function toBalance(key: string, charge: { pharmacyId: number; pharmacyName: stri
 }
 
 function toDriverRow(driver: DriverRow): DriverReportRow {
-  const statuses = driver.assignments.map((assignment) => assignment.invoice.status);
+  const statuses = driver.assignments.flatMap((assignment) => assignment.order.invoices.map((invoice) => invoice.status).filter((status) => status !== InvoiceStatus.REJECTED && status !== InvoiceStatus.PENDING));
   const collections = driver.payments.filter((payment) => payment.kind === 'DRIVER_COLLECTION');
   const currencies = [...new Set([...collections.map((payment) => payment.currency), ...driver.settlements.map((settlement) => settlement.currency)])];
   return {
     driverId: driver.id,
     driverName: driver.name,
-    assignedCount: driver.assignments.length,
+    assignedCount: statuses.length,
     deliveredPaidCount: statuses.filter((status) => status === InvoiceStatus.DELIVERED_PAID).length,
     deliveredUnpaidCount: statuses.filter((status) => status === InvoiceStatus.DELIVERED_UNPAID).length,
     notDeliveredCount: statuses.filter((status) => status === InvoiceStatus.NOT_DELIVERED).length,
@@ -199,13 +201,13 @@ interface DeliveredInvoice {
   items: { currency: string; lineAmount: Prisma.Decimal }[];
   allocations: { currency: string }[];
   order: { pharmacyId: number; pharmacy: { name: string } };
-  assignment: { events: { result: string; occurredAt: Date }[] } | null;
+  events: { result: string; occurredAt: Date }[];
 }
 
 interface DriverRow {
   id: number;
   name: string;
-  assignments: { invoice: { status: string } }[];
+  assignments: { order: { invoices: { status: string }[] } }[];
   payments: { kind: string; currency: string; amount: Prisma.Decimal }[];
   settlements: { currency: string; amount: Prisma.Decimal }[];
 }

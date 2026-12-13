@@ -82,7 +82,8 @@ describe('Returns, reports, notifications, and audit', () => {
     await app.close();
   });
   it('returns stock once, sends the invoice out again, and keeps currency-grouped reports with notifications and audit', async () => {
-    const missedId = await deliver(4, 'NOT_DELIVERED');
+    const missed = await deliver(4, 'NOT_DELIVERED');
+    const missedId = missed.invoiceId;
     expect(await readStock()).toEqual({ quantity: 20, reservedQuantity: 4, availableQuantity: 16 });
     const returned = await request(baseUrl, '/admin/returns', { method: 'POST', token: adminToken, body: { invoiceId: missedId } });
     expect(returned.status).toBe(200);
@@ -92,9 +93,9 @@ describe('Returns, reports, notifications, and audit', () => {
     expect(repeatedReturn.status).toBe(400);
     expect(readString(repeatedReturn.body, 'code')).toBe('RETURN_NOT_ALLOWED');
     expect(await readStock()).toEqual({ quantity: 20, reservedQuantity: 0, availableQuantity: 20 });
-    const sentAgain = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: adminToken, body: { invoiceId: missedId, driverId } });
+    const sentAgain = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: adminToken, body: { orderId: missed.orderId, driverId } });
     expect(sentAgain.status).toBe(201);
-    expect(readString(readRecord(sentAgain.body, 'invoice'), 'status')).toBe('OUT_FOR_DELIVERY');
+    expect(readString(readRecord(sentAgain.body, 'invoice'), 'status')).toBe('APPROVED');
     expect(await readStock()).toEqual({ quantity: 20, reservedQuantity: 4, availableQuantity: 16 });
     const open = await request(baseUrl, '/driver/deliveries', { token: driverToken });
     expect(readArray(open.body)).toHaveLength(1);
@@ -105,7 +106,8 @@ describe('Returns, reports, notifications, and audit', () => {
     });
     expect(unpaid.status).toBe(200);
     expect(await readStock()).toEqual({ quantity: 16, reservedQuantity: 0, availableQuantity: 16 });
-    const restockedId = await deliver(2, 'DELIVERED_UNPAID');
+    const restockedDelivery = await deliver(2, 'DELIVERED_UNPAID');
+    const restockedId = restockedDelivery.invoiceId;
     expect(await readStock()).toEqual({ quantity: 14, reservedQuantity: 0, availableQuantity: 14 });
     const restocked = await request(baseUrl, '/admin/returns', { method: 'POST', token: adminToken, body: { invoiceId: restockedId } });
     expect(restocked.status).toBe(200);
@@ -114,7 +116,8 @@ describe('Returns, reports, notifications, and audit', () => {
     expect(secondRestock.status).toBe(400);
     expect(readString(secondRestock.body, 'code')).toBe('RETURN_NOT_ALLOWED');
     expect(await readStock()).toEqual({ quantity: 16, reservedQuantity: 0, availableQuantity: 16 });
-    const paidId = await deliver(2, 'DELIVERED_PAID');
+    const paidDelivery = await deliver(2, 'DELIVERED_PAID');
+    const paidId = paidDelivery.invoiceId;
     const paidReturn = await request(baseUrl, '/admin/returns', { method: 'POST', token: adminToken, body: { invoiceId: paidId } });
     expect(paidReturn.status).toBe(400);
     expect(readString(paidReturn.body, 'code')).toBe('RETURN_NOT_ALLOWED');
@@ -158,22 +161,23 @@ describe('Returns, reports, notifications, and audit', () => {
   });
 });
 
-async function deliver(paidQuantity: number, result: 'NOT_DELIVERED' | 'DELIVERED_UNPAID' | 'DELIVERED_PAID'): Promise<number> {
+async function deliver(paidQuantity: number, result: 'NOT_DELIVERED' | 'DELIVERED_UNPAID' | 'DELIVERED_PAID'): Promise<{ readonly orderId: number; readonly invoiceId: number }> {
   const submitted = await request(baseUrl, '/pharmacy/orders', {
     method: 'POST',
     token: pharmacyToken,
     body: { items: [{ productId, paidQuantity }] },
   });
   expect(submitted.status).toBe(201);
+  const orderId = readNumber(submitted.body, 'id');
   const invoiceId = readNumber(readArray(submitted.body, 'invoices')[0], 'id');
   const approved = await request(baseUrl, `/admin/invoices/${invoiceId}/approve`, { method: 'POST', token: adminToken, body: {} });
   expect(approved.status).toBe(200);
-  const assigned = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: adminToken, body: { invoiceId, driverId } });
+  const assigned = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: adminToken, body: { orderId, driverId } });
   expect(assigned.status).toBe(201);
   const body = result === 'NOT_DELIVERED' ? { result, nonDeliveryReason: 'PHARMACY_CLOSED' } : { result, recipientName: 'Lina Hassan' };
   const delivered = await request(baseUrl, `/driver/deliveries/${invoiceId}/result`, { method: 'POST', token: driverToken, body });
   expect(delivered.status).toBe(200);
-  return invoiceId;
+  return { orderId, invoiceId };
 }
 
 async function readStock(): Promise<{ quantity: number; reservedQuantity: number; availableQuantity: number }> {

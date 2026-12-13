@@ -10,10 +10,11 @@ abstract final class InvoiceLabels {
   static String orderStatus(String status) {
     return switch (status) {
       'PENDING' => 'قيد المراجعة',
-      'APPROVED' => 'موافق عليه',
-      'PARTIALLY_APPROVED' => 'موافق عليه جزئياً',
-      'PARTIALLY_DELIVERED' => 'تم التسليم جزئياً',
+      'REJECTED' => 'مرفوض',
+      'READY' => 'جاهز للتوصيل',
+      'ASSIGNED' => 'عند السائق',
       'COMPLETED' => 'مكتمل',
+      'INCOMPLETE' => 'توصيل ناقص',
       _ => 'قيد المتابعة',
     };
   }

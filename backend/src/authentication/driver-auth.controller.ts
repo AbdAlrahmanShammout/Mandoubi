@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from '@/authentication/auth.service';
+import { RefreshTokenRequestDto } from '@/authentication/dto/request/refresh-token-request.dto';
 import { SignInRequestDto } from '@/authentication/dto/request/sign-in-request.dto';
 import { SignInResponseDto } from '@/authentication/dto/response/sign-in-response.dto';
 import { LoggedInUser } from '@/common/decorators/requests/logged-in-user.decorator';
@@ -29,15 +30,36 @@ export class DriverAuthController {
     private readonly jwtConfig: JwtConfigService,
   ) {}
   /**
-   * Exchanges the driver mobile number and password for an access token.
+   * Exchanges the driver mobile number and password for an access token and a refresh token.
    */
   @Post('sign-in')
   @PublicRoute()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign in as a driver' })
   async signIn(@Body() body: SignInRequestDto): Promise<SignInResponseDto> {
-    const accessToken = await this.authService.signInDriver(body);
-    return new SignInResponseDto(accessToken, this.jwtConfig.accessExpiresIn);
+    const tokens = await this.authService.signInDriver(body);
+    return new SignInResponseDto(tokens.accessToken, this.jwtConfig.accessExpiresIn, tokens.refreshToken);
+  }
+  /**
+   * Rotates a driver refresh token and returns a new access token.
+   */
+  @Post('refresh')
+  @PublicRoute()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refresh a driver session' })
+  async refresh(@Body() body: RefreshTokenRequestDto): Promise<SignInResponseDto> {
+    const tokens = await this.authService.refreshDriver(body.refreshToken);
+    return new SignInResponseDto(tokens.accessToken, this.jwtConfig.accessExpiresIn, tokens.refreshToken);
+  }
+  /**
+   * Revokes the presented driver refresh token. The call succeeds when the token is already gone.
+   */
+  @Post('sign-out')
+  @PublicRoute()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Sign out this driver device' })
+  async signOut(@Body() body: RefreshTokenRequestDto): Promise<void> {
+    await this.authService.signOutDriver(body.refreshToken);
   }
   /**
    * Returns the driver named by the access token.

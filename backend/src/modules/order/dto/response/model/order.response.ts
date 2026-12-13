@@ -32,7 +32,7 @@ export class OrderResponse extends BaseModelResponse {
     this.pharmacyName = pharmacy.name;
     this.invoices = invoices.map((invoice) => new InvoiceResponse(invoice));
     this.invoiceCount = invoices.length;
-    this.status = deriveOrderStatus(invoices.map((invoice) => invoice.status));
+    this.status = deriveOrderStatus(invoices.map((invoice) => invoice.status), order.hasAssignment);
     this.totals = invoiceTotals(invoices.flatMap((invoice) => invoice.items ?? [])).map((total) => new MoneyTotalResponse(total));
   }
 }

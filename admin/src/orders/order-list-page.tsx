@@ -16,9 +16,10 @@ import { CatalogPage } from '@/shell/catalog-page';
 const STATUS_OPTIONS: readonly (readonly [string, string])[] = [
   ['ALL', 'كل الحالات'],
   ['PENDING', 'قيد المراجعة'],
-  ['PARTIALLY_APPROVED', 'موافقة جزئية'],
-  ['APPROVED', 'موافق عليها'],
-  ['PARTIALLY_DELIVERED', 'تسليم جزئي'],
+  ['REJECTED', 'مرفوض'],
+  ['READY', 'جاهز للتوصيل'],
+  ['ASSIGNED', 'عند السائق'],
+  ['INCOMPLETE', 'توصيل ناقص'],
   ['COMPLETED', 'مكتمل'],
 ];
 

@@ -10,9 +10,7 @@ abstract class AuthRepository {
     required String password,
   });
 
-  /// Drops the token stored on this device.
-  ///
-  /// The driver API has no sign-out route, so the token stays valid until it expires.
+  /// Revokes this device's refresh token and drops the stored tokens.
   Future<Either<Failure, void>> signOut();
 
   /// Reads the driver named by the stored token.

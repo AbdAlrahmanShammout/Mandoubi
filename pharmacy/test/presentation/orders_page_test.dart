@@ -39,7 +39,7 @@ void main() {
     final PharmacyOrder older = _order(id: 1);
     final PharmacyOrder newer = _order(
       id: 2,
-      status: 'PARTIALLY_APPROVED',
+      status: 'READY',
       invoices: [
         _invoice(
           id: 8,
@@ -61,7 +61,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('order-row-2')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('موافق عليه جزئياً'), findsOneWidget);
+    expect(find.textContaining('جاهز للتوصيل'), findsOneWidget);
     expect(find.byKey(const Key('order-invoice-8')), findsOneWidget);
     await tester.tap(find.byKey(const Key('order-invoice-8')));
     await tester.pumpAndSettle();

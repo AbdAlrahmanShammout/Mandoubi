@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from '@/authentication/auth.service';
+import { RefreshTokenRequestDto } from '@/authentication/dto/request/refresh-token-request.dto';
 import { SignInRequestDto } from '@/authentication/dto/request/sign-in-request.dto';
 import { SignInResponseDto } from '@/authentication/dto/response/sign-in-response.dto';
 import { LoggedInUser } from '@/common/decorators/requests/logged-in-user.decorator';
@@ -13,7 +14,6 @@ import { JwtConfigService } from '@/config/jwt/jwt-config.service';
 import { PharmacySessionGuard } from '@/modules/pharmacy/guards/pharmacy-session.guard';
 import { PharmacyResponse } from '@/modules/pharmacy/dto/response/model/pharmacy.response';
 import { PharmacyService } from '@/modules/pharmacy/pharmacy.service';
-import { PharmacySessionService } from '@/modules/pharmacy/pharmacy-session.service';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 import { UserService } from '@/modules/user/user.service';
@@ -31,11 +31,10 @@ export class PharmacyAuthController {
     private readonly authService: AuthService,
     private readonly userService: UserService,
     private readonly pharmacyService: PharmacyService,
-    private readonly pharmacySessionService: PharmacySessionService,
     private readonly jwtConfig: JwtConfigService,
   ) {}
   /**
-   * Exchanges the pharmacy mobile number and password for an access token.
+   * Exchanges the pharmacy mobile number and password for an access token and a refresh token.
    * A new sign-in revokes the previous server session.
    */
   @Post('sign-in')
@@ -43,8 +42,19 @@ export class PharmacyAuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign in as a pharmacy' })
   async signIn(@Body() body: SignInRequestDto): Promise<SignInResponseDto> {
-    const accessToken = await this.authService.signInPharmacy(body);
-    return new SignInResponseDto(accessToken, this.jwtConfig.accessExpiresIn);
+    const tokens = await this.authService.signInPharmacy(body);
+    return new SignInResponseDto(tokens.accessToken, this.jwtConfig.accessExpiresIn, tokens.refreshToken);
+  }
+  /**
+   * Rotates a pharmacy refresh token and returns a new access token.
+   */
+  @Post('refresh')
+  @PublicRoute()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refresh a pharmacy session' })
+  async refresh(@Body() body: RefreshTokenRequestDto): Promise<SignInResponseDto> {
+    const tokens = await this.authService.refreshPharmacy(body.refreshToken);
+    return new SignInResponseDto(tokens.accessToken, this.jwtConfig.accessExpiresIn, tokens.refreshToken);
   }
   /**
    * Returns the pharmacy named by the active session.
@@ -60,7 +70,7 @@ export class PharmacyAuthController {
     return new PharmacyResponse(pharmacy);
   }
   /**
-   * Revokes the active server session. The same access token is rejected afterward.
+   * Revokes the active server session and its refresh tokens.
    */
   @Post('sign-out')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -70,6 +80,6 @@ export class PharmacyAuthController {
     if (user.pharmacyId === null) {
       throw new UnauthenticatedException();
     }
-    await this.pharmacySessionService.closeSession(user.pharmacyId);
+    await this.authService.signOutPharmacy({ userId: user.id, pharmacyId: user.pharmacyId });
   }
 }

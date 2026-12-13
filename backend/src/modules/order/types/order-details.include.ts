@@ -6,4 +6,5 @@ import { pharmacyDetailsInclude } from '@/modules/pharmacy/types/pharmacy-detail
 export const orderDetailsInclude = {
   pharmacy: { include: pharmacyDetailsInclude },
   invoices: { include: invoiceDetailsInclude, orderBy: { id: 'asc' } },
+  assignment: true,
 } satisfies Prisma.OrderInclude;

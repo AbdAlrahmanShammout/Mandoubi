@@ -10,6 +10,7 @@ import { CategoryLabel } from '@/components/category-label';
 import { Icon } from '@/components/icon';
 import { formatDateTime, formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { InvoiceReview } from '@/orders/invoice-review';
+import { OrderDispatch } from '@/orders/order-dispatch';
 import { formatMoney, invoiceStatusLabel, orderStatusLabel, rejectionSummary } from '@/orders/order-labels';
 import { printOrderDocument } from '@/orders/order-print';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -50,6 +51,7 @@ export function OrderDetailPage(): ReactElement {
       {data && (
         <div className="detail-page order-phase-page">
           <OrderSummary order={data.order} />
+          {(data.order.status === 'READY' || data.order.status === 'INCOMPLETE') && <OrderDispatch order={data.order} onChanged={reload} />}
           <div className="phase-invoice-layout">
             <aside className="invoice-list phase-invoice-list">
               <div className="aside-title">

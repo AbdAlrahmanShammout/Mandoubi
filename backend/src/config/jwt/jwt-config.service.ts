@@ -19,6 +19,12 @@ export class JwtConfigService extends BaseConfigService {
     return this.getValue<string>('jwt.accessExpiresIn');
   }
   /**
+   * Refresh-token lifetime. Mobile clients exchange the token before this elapses.
+   */
+  get refreshExpiresIn(): string {
+    return this.getValue<string>('jwt.refreshExpiresIn');
+  }
+  /**
    * Issuer claim written into access tokens.
    */
   get issuer(): string {

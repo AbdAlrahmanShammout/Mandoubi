@@ -38,13 +38,14 @@ export class OrderPrismaRepository extends OrderRepository {
   async search(input: OrderSearchInput): Promise<{ readonly items: readonly OrderEntity[]; readonly total: number }> {
     const stubs = await this.prisma.order.findMany({
       where: createdRange(input.createdFrom, input.createdTo),
-      select: { id: true, pharmacy: { select: { name: true } }, invoices: { select: { status: true } } },
+      select: { id: true, pharmacy: { select: { name: true } }, invoices: { select: { status: true } }, assignment: { select: { id: true } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const matched = stubs.filter((order) => matchesOrderList({
       id: order.id,
       pharmacyName: order.pharmacy.name,
       invoiceStatuses: order.invoices.map((invoice) => invoice.status as InvoiceStatus),
+      hasAssignment: order.assignment !== null,
     }, input));
     const page = matched.slice(input.offset, input.offset + input.limit);
     if (page.length === 0) {

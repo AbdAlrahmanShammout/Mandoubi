@@ -2,12 +2,12 @@ import { Prisma } from '@prisma/client';
 import { invoiceDetailsInclude } from '@/modules/invoice/types/invoice-details.include';
 import { pharmacyDetailsInclude } from '@/modules/pharmacy/types/pharmacy-details.include';
 
-/** Assignment loaded with the invoice, its order, and the pharmacy to visit. */
+/** Assignment loaded with the order, its invoices, and the pharmacy to visit. */
 export const deliveryAssignmentInclude = {
-  invoice: {
+  order: {
     include: {
-      ...invoiceDetailsInclude,
-      order: { include: { pharmacy: { include: pharmacyDetailsInclude } } },
+      pharmacy: { include: pharmacyDetailsInclude },
+      invoices: { include: invoiceDetailsInclude, orderBy: { id: 'asc' } },
     },
   },
 } satisfies Prisma.DeliveryAssignmentInclude;

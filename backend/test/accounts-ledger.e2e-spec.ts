@@ -170,10 +170,11 @@ async function deliver(paidQuantity: number, result: 'DELIVERED_UNPAID' | 'DELIV
     body: { items: [{ productId, paidQuantity }] },
   });
   expect(submitted.status).toBe(201);
+  const orderId = readNumber(submitted.body, 'id');
   const invoiceId = readNumber(readArray(submitted.body, 'invoices')[0], 'id');
   const approved = await request(baseUrl, `/admin/invoices/${invoiceId}/approve`, { method: 'POST', token: adminToken, body: {} });
   expect(approved.status).toBe(200);
-  const assigned = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: adminToken, body: { invoiceId, driverId } });
+  const assigned = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: adminToken, body: { orderId, driverId } });
   expect(assigned.status).toBe(201);
   const delivered = await request(baseUrl, `/driver/deliveries/${invoiceId}/result`, {
     method: 'POST',

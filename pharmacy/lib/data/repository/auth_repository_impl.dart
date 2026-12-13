@@ -20,8 +20,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   bool hasSession() {
-    final String? token = _tokenStorage.readToken();
-    return token != null && token.isNotEmpty;
+    final String? accessToken = _tokenStorage.readToken();
+    final String? refreshToken = _tokenStorage.readRefreshToken();
+    final bool hasAccessToken = accessToken != null && accessToken.isNotEmpty;
+    final bool hasRefreshToken =
+        refreshToken != null && refreshToken.isNotEmpty;
+    return hasAccessToken || hasRefreshToken;
   }
 
   @override
@@ -33,7 +37,10 @@ class AuthRepositoryImpl implements AuthRepository {
       final response = await _remoteDataSource.signIn(
         SignInRequestDto(mobileNumber: mobileNumber, password: password),
       );
-      await _tokenStorage.saveToken(response.accessToken);
+      await _tokenStorage.saveSession(
+        accessToken: response.accessToken,
+        refreshToken: response.refreshToken,
+      );
       await _tokenStorage.clearSessionEnded();
       final PharmacyProfileDto profile = await _remoteDataSource.readMe();
       return Right(profile.toEntity());

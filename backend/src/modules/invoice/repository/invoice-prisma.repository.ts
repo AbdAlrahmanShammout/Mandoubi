@@ -74,10 +74,16 @@ export class InvoicePrismaRepository extends InvoiceRepository {
     const updated = await client.invoice.updateMany({ where: { id, status: 'APPROVED' }, data: { status: 'ASSIGNED' } });
     return updated.count === 1;
   }
-  /** Records a delivery result on an assigned or redelivered invoice. */
+  /** Records a delivery result on an approved invoice of an assigned order, or a legacy assigned invoice. */
   async markDelivered(id: number, status: InvoiceStatus, context: TransactionContext): Promise<boolean> {
     const client = resolvePrismaClient(this.prisma, context);
-    const updated = await client.invoice.updateMany({ where: { id, status: { in: ['ASSIGNED', 'OUT_FOR_DELIVERY'] } }, data: { status } });
+    const updated = await client.invoice.updateMany({ where: { id, status: { in: ['APPROVED', 'ASSIGNED', 'OUT_FOR_DELIVERY'] } }, data: { status } });
+    return updated.count === 1;
+  }
+  /** Returns a missed or warehoused invoice to approved without touching stock. */
+  async reopenForDelivery(id: number, context: TransactionContext): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const updated = await client.invoice.updateMany({ where: { id, status: { in: ['NOT_DELIVERED', 'RETURNED_TO_WAREHOUSE'] } }, data: { status: 'APPROVED' } });
     return updated.count === 1;
   }
   /** Returns a missed or unpaid invoice to the warehouse. */

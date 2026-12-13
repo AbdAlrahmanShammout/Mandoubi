@@ -11,8 +11,10 @@ import { DeliveryEventMapper } from '@/modules/delivery/mapper/delivery-event.ma
 import { DeliveryRepository } from '@/modules/delivery/repository/delivery.repository';
 import { deliveryAssignmentInclude } from '@/modules/delivery/types/delivery-assignment.include';
 
+const OPEN_INVOICE_STATUSES = ['APPROVED', 'ASSIGNED', 'OUT_FOR_DELIVERY'] as const;
+
 /**
- * Prisma storage for assignments and append-only delivery events.
+ * Prisma storage for order assignments and append-only delivery events.
  */
 @Injectable()
 export class DeliveryPrismaRepository extends DeliveryRepository {
@@ -29,16 +31,16 @@ export class DeliveryPrismaRepository extends DeliveryRepository {
       rethrowConflict(error, alreadyAssigned());
     }
   }
-  /** Loads one assignment with the pharmacy and invoice. */
-  async findByInvoiceId(invoiceId: number, context?: TransactionContext): Promise<DeliveryAssignmentEntity | null> {
+  /** Loads one assignment with the pharmacy and the order invoices. */
+  async findByOrderId(orderId: number, context?: TransactionContext): Promise<DeliveryAssignmentEntity | null> {
     const client = resolvePrismaClient(this.prisma, context);
-    const result = await client.deliveryAssignment.findUnique({ where: { invoiceId }, include: deliveryAssignmentInclude });
+    const result = await client.deliveryAssignment.findUnique({ where: { orderId }, include: deliveryAssignmentInclude });
     return result ? DeliveryAssignmentMapper.toEntity(result) : null;
   }
-  /** Lists assignments whose invoice is still waiting for a result. */
+  /** Lists assignments that still have an invoice waiting for a result. */
   async listOpenByDriverId(driverId: number): Promise<DeliveryAssignmentEntity[]> {
     const results = await this.prisma.deliveryAssignment.findMany({
-      where: { driverId, invoice: { status: { in: ['ASSIGNED', 'OUT_FOR_DELIVERY'] } } },
+      where: { driverId, order: { invoices: { some: { status: { in: [...OPEN_INVOICE_STATUSES] } } } } },
       include: deliveryAssignmentInclude,
       orderBy: { id: 'asc' },
     });
@@ -49,10 +51,10 @@ export class DeliveryPrismaRepository extends DeliveryRepository {
     const results = await this.prisma.deliveryAssignment.findMany({ where: { driverId }, include: deliveryAssignmentInclude, orderBy: { id: 'asc' } });
     return results.map((result) => DeliveryAssignmentMapper.toEntity(result));
   }
-  /** Updates the driver on the assignment that already belongs to the invoice. */
-  async reassign(input: { readonly invoiceId: number; readonly driverId: number; readonly assignedByUserId: number }, context: TransactionContext): Promise<boolean> {
+  /** Updates the driver on the assignment that already belongs to the order. */
+  async reassign(input: { readonly orderId: number; readonly driverId: number; readonly assignedByUserId: number }, context: TransactionContext): Promise<boolean> {
     const client = resolvePrismaClient(this.prisma, context);
-    const updated = await client.deliveryAssignment.updateMany({ where: { invoiceId: input.invoiceId }, data: { driverId: input.driverId, assignedByUserId: input.assignedByUserId } });
+    const updated = await client.deliveryAssignment.updateMany({ where: { orderId: input.orderId }, data: { driverId: input.driverId, assignedByUserId: input.assignedByUserId } });
     return updated.count === 1;
   }
   /** Inserts one event and does not update older events. */
@@ -70,5 +72,5 @@ export class DeliveryPrismaRepository extends DeliveryRepository {
 }
 
 function alreadyAssigned(): ConflictException {
-  return new ConflictException({ message: 'This invoice is already assigned', code: 'INVOICE_ALREADY_ASSIGNED' });
+  return new ConflictException({ message: 'This order already has a driver', code: 'ORDER_ALREADY_ASSIGNED' });
 }

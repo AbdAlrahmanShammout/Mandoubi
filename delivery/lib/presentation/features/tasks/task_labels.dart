@@ -20,7 +20,7 @@ abstract final class TaskLabels {
       'DELIVERED_UNPAID' => 'تم التسليم دون دفع',
       'NOT_DELIVERED' => 'لم يُسلَّم',
       'PENDING' => 'قيد المراجعة',
-      'APPROVED' => 'موافق عليها',
+      'APPROVED' => 'جاهزة للتسليم',
       'REJECTED' => 'مرفوضة',
       'RETURNED_TO_WAREHOUSE' => 'أُعيد إلى المستودع',
       _ => 'قيد المتابعة',

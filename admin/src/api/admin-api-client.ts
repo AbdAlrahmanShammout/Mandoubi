@@ -39,7 +39,7 @@ import type {
 } from '@/api/api-types';
 import { AdminApiError } from '@/api/admin-api-error';
 import type { FieldError } from '@/api/api-types';
-import { clearSession, readAccessToken } from '@/api/session-store';
+import { clearSession, readAccessToken, readRefreshToken, saveSession } from '@/api/session-store';
 
 const API_BASE_URL = import.meta.env.VITE_ADMIN_API_BASE_URL ?? '';
 
@@ -55,7 +55,7 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
 }
 
 /**
- * Exchanges the administrator mobile number and password for an access token.
+ * Exchanges the administrator mobile number and password for an access token and a refresh token.
  */
 export function signInAdmin(mobileNumber: string, password: string): Promise<SignInResponse> {
   return request<SignInResponse>('/admin/auth/sign-in', {
@@ -73,14 +73,22 @@ export function getCurrentAdmin(): Promise<AdminUser> {
 }
 
 /**
- * Asks the server to end the session, then drops the token locally.
- * The sign-out route is required and is not implemented on the server yet.
+ * Revokes this browser's refresh token, then drops the stored session.
  */
 export async function signOutAdmin(): Promise<void> {
+  const refreshToken = readRefreshToken();
+  if (!refreshToken) {
+    clearSession();
+    return;
+  }
   try {
-    await request<unknown>('/admin/auth/sign-out', { method: 'POST' });
+    await request<unknown>('/admin/auth/sign-out', {
+      method: 'POST',
+      body: { refreshToken },
+      authenticated: false,
+    });
   } catch (error) {
-    if (error instanceof AdminApiError && error.statusCode !== 404 && error.statusCode !== 401) {
+    if (error instanceof AdminApiError && error.statusCode !== 401) {
       clearSession();
       throw error;
     }
@@ -230,11 +238,11 @@ export function listRejectionReasons(): Promise<RejectionReasonRecord[]> {
 }
 
 /**
- * Assigns an approved invoice, or sends a returned invoice out again.
+ * Assigns a ready order, or sends an incomplete order out again.
  * Calls the admin deliveries controller.
  */
-export function assignDelivery(invoiceId: number, driverId: number): Promise<unknown> {
-  return request<unknown>('/admin/deliveries', { method: 'POST', body: { invoiceId, driverId } });
+export function assignDelivery(orderId: number, driverId: number): Promise<unknown> {
+  return request<unknown>('/admin/deliveries', { method: 'POST', body: { orderId, driverId } });
 }
 
 /**
@@ -412,7 +420,10 @@ interface RequestOptions {
   readonly method?: string;
   readonly body?: unknown;
   readonly authenticated?: boolean;
+  readonly retried?: boolean;
 }
+
+let refreshing: Promise<string | null> | null = null;
 
 async function request<TResponse>(path: string, options: RequestOptions = {}): Promise<TResponse> {
   const headers = new Headers({ Accept: 'application/json' });
@@ -421,11 +432,7 @@ async function request<TResponse>(path: string, options: RequestOptions = {}): P
   }
   const authenticated = options.authenticated !== false;
   if (authenticated) {
-    const accessToken = readAccessToken();
-    if (!accessToken) {
-      onUnauthorized();
-      throw new AdminApiError(401, 'UNAUTHORIZED', 'The session has ended');
-    }
+    const accessToken = await readUsableAccessToken(options.retried === true);
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
   let response: Response;
@@ -438,9 +445,14 @@ async function request<TResponse>(path: string, options: RequestOptions = {}): P
   } catch {
     throw new AdminApiError(0, 'NETWORK', 'The admin API could not be reached');
   }
-  if (response.status === 401 && authenticated) {
-    clearSession();
-    onUnauthorized();
+  if (response.status === 401 && authenticated && options.retried !== true) {
+    const renewed = await refreshAccessToken();
+    if (renewed) {
+      return request<TResponse>(path, { ...options, retried: true });
+    }
+    if (!readRefreshToken()) {
+      onUnauthorized();
+    }
   }
   if (!response.ok) {
     throw await readError(response);
@@ -449,6 +461,62 @@ async function request<TResponse>(path: string, options: RequestOptions = {}): P
     return undefined as TResponse;
   }
   return (await response.json()) as TResponse;
+}
+
+/**
+ * Returns a live access token, refreshing it when the stored one has expired.
+ */
+async function readUsableAccessToken(retried: boolean): Promise<string> {
+  const current = readAccessToken();
+  if (current) {
+    return current;
+  }
+  if (!retried) {
+    const renewed = await refreshAccessToken();
+    if (renewed) {
+      return renewed;
+    }
+  }
+  if (!readRefreshToken()) {
+    clearSession();
+    onUnauthorized();
+    throw new AdminApiError(401, 'UNAUTHORIZED', 'The session has ended');
+  }
+  throw new AdminApiError(0, 'NETWORK', 'The admin API could not be reached');
+}
+
+/**
+ * One refresh serves every request that failed while it was running.
+ */
+function refreshAccessToken(): Promise<string | null> {
+  if (refreshing) {
+    return refreshing;
+  }
+  refreshing = exchangeRefreshToken().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function exchangeRefreshToken(): Promise<string | null> {
+  const refreshToken = readRefreshToken();
+  if (!refreshToken) {
+    return null;
+  }
+  try {
+    const session = await request<SignInResponse>('/admin/auth/refresh', {
+      method: 'POST',
+      body: { refreshToken },
+      authenticated: false,
+    });
+    saveSession(session.accessToken, session.refreshToken, session.expiresIn);
+    return session.accessToken;
+  } catch (error) {
+    if (error instanceof AdminApiError && (error.statusCode === 401 || error.statusCode === 400)) {
+      clearSession();
+    }
+    return null;
+  }
 }
 
 async function readError(response: Response): Promise<AdminApiError> {

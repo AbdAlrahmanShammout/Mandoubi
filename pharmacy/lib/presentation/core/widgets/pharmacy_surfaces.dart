@@ -71,10 +71,10 @@ abstract final class PharmacySurfaces {
 
   static Color statusColor(String status) {
     return switch (status) {
-      'APPROVED' || 'DELIVERED_PAID' || 'COMPLETED' => AppColors.success,
+      'APPROVED' || 'DELIVERED_PAID' || 'COMPLETED' || 'READY' => AppColors.success,
       'REJECTED' || 'NOT_DELIVERED' => AppColors.danger,
-      'PARTIALLY_APPROVED' || 'DELIVERED_UNPAID' => AppColors.warning,
-      'ASSIGNED' || 'PARTIALLY_DELIVERED' => const Color(0xFF6B5BD6),
+      'DELIVERED_UNPAID' || 'INCOMPLETE' => AppColors.warning,
+      'ASSIGNED' => const Color(0xFF6B5BD6),
       _ => const Color(0xFF3D6CB5),
     };
   }

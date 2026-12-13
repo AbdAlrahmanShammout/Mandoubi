@@ -26,7 +26,7 @@ export class DeliveryTaskResponse extends BaseModelResponse {
     super(assignment);
     const pharmacy = requirePharmacy(assignment);
     const invoice = requireInvoice(assignment);
-    this.invoiceId = assignment.invoiceId;
+    this.invoiceId = invoice.id;
     this.orderId = assignment.orderId;
     this.driverId = assignment.driverId;
     this.pharmacyName = pharmacy.name;

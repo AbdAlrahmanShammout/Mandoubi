@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { TransactionRunner } from '@/common/base/transaction-runner';
+import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { InternalException } from '@/common/exceptions/internal.exception';
 import { InvalidStateException } from '@/common/exceptions/invalid-state.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
-import { isRepeatedDeliveryResult } from '@/modules/delivery/helpers/is-repeated-delivery-result.helper';
-import { DeliveryResultSelection, ResolvedDeliveryResult, resolveDeliveryResult } from '@/modules/delivery/helpers/resolve-delivery-result.helper';
 import { DeliveryAssignmentEntity } from '@/modules/delivery/entity/delivery-assignment.entity';
 import { DeliveryEventEntity } from '@/modules/delivery/entity/delivery-event.entity';
 import { DeliveryResult } from '@/modules/delivery/enum/delivery-result.enum';
+import { assignmentTask, tasksForStatuses } from '@/modules/delivery/helpers/assignment-task.helper';
+import { isRepeatedDeliveryResult } from '@/modules/delivery/helpers/is-repeated-delivery-result.helper';
+import { DeliveryResultSelection, ResolvedDeliveryResult, resolveDeliveryResult } from '@/modules/delivery/helpers/resolve-delivery-result.helper';
 import { DeliveryRepository } from '@/modules/delivery/repository/delivery.repository';
 import { DriverService } from '@/modules/driver/driver.service';
 import { InvoiceEntity } from '@/modules/invoice/entity/invoice.entity';
@@ -21,21 +23,35 @@ import { NotificationAudience } from '@/modules/notification/enum/notification-a
 import { NotificationKind } from '@/modules/notification/enum/notification-kind.enum';
 import { amountDueCopy, deliveryUpdatedCopy, invoiceAssignedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
+import { OrderStatus } from '@/modules/order/enum/order-status.enum';
+import { deriveOrderStatus } from '@/modules/order/helpers/derive-order-status.helper';
+import { OrderService } from '@/modules/order/order.service';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { ProductService } from '@/modules/product/product.service';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
+const OPEN_INVOICE_STATUSES: readonly InvoiceStatus[] = [InvoiceStatus.APPROVED, InvoiceStatus.ASSIGNED, InvoiceStatus.OUT_FOR_DELIVERY];
+const COUNTED_INVOICE_STATUSES: readonly InvoiceStatus[] = [
+  InvoiceStatus.APPROVED,
+  InvoiceStatus.ASSIGNED,
+  InvoiceStatus.OUT_FOR_DELIVERY,
+  InvoiceStatus.DELIVERED_PAID,
+  InvoiceStatus.DELIVERED_UNPAID,
+  InvoiceStatus.NOT_DELIVERED,
+  InvoiceStatus.RETURNED_TO_WAREHOUSE,
+];
+
 /**
- * Invoice an administrator gives to one driver.
+ * Order an administrator gives to one driver.
  */
 interface AssignDeliveryInput {
-  readonly invoiceId: number;
+  readonly orderId: number;
   readonly driverId: number;
   readonly assignedByUserId: number;
 }
 
 /**
- * Result recorded by the assigned driver.
+ * Result recorded by the assigned driver for one invoice of the order.
  */
 interface RecordDeliveryInput extends DeliveryResultSelection {
   readonly invoiceId: number;
@@ -52,13 +68,14 @@ export interface RecordedDelivery {
 }
 
 /**
- * Assigns approved invoices and stores one delivery result per assignment.
+ * Assigns an order to one driver and stores one delivery result per approved invoice.
  */
 @Injectable()
 export class DeliveryService {
   constructor(
     private readonly deliveryRepository: DeliveryRepository,
     private readonly invoiceService: InvoiceService,
+    private readonly orderService: OrderService,
     private readonly driverService: DriverService,
     private readonly productService: ProductService,
     private readonly paymentService: PaymentService,
@@ -67,36 +84,40 @@ export class DeliveryService {
     private readonly transactionRunner: TransactionRunner,
   ) {}
   /**
-   * Assigns one approved invoice to an active driver. The driver cannot reassign it.
+   * Assigns one ready order, or sends an incomplete order out again, to an active driver.
    */
-  async assignInvoice(input: AssignDeliveryInput): Promise<DeliveryAssignmentEntity> {
+  async assignOrder(input: AssignDeliveryInput): Promise<DeliveryAssignmentEntity> {
     const driver = await this.driverService.getDriverById(input.driverId);
     if (driver.status !== AccountStatus.ACTIVE) {
       throw new InvalidStateException({ message: 'The driver account is not active', code: 'DRIVER_INACTIVE' });
     }
-    const invoice = await this.invoiceService.getInvoiceById(input.invoiceId);
-    if (invoice.status === InvoiceStatus.RETURNED_TO_WAREHOUSE) {
-      return this.sendOutAgain(input, invoice);
+    const order = await this.orderService.getOrderById(input.orderId);
+    const invoices = requireInvoices(order.invoices);
+    const status = deriveOrderStatus(invoices.map((invoice) => invoice.status), order.hasAssignment);
+    if (status === OrderStatus.READY) {
+      return this.assignReadyOrder(input);
     }
-    return this.transactionRunner.run(async (context) => {
-      await this.invoiceService.markAssigned(input.invoiceId, context);
-      const assignment = await this.deliveryRepository.createAssignment(input, context);
-      await this.recordStatus(input.assignedByUserId, input.invoiceId, InvoiceStatus.APPROVED, InvoiceStatus.ASSIGNED, context);
-      await this.notifyAssigned(input.invoiceId, input.driverId, assignment.pharmacy?.id, context);
-      return assignment;
-    });
+    if (status === OrderStatus.INCOMPLETE) {
+      return this.reopenIncompleteOrder(input, invoices);
+    }
+    if (status === OrderStatus.ASSIGNED) {
+      throw new ConflictException({ message: 'This order already has a driver', code: 'ORDER_ALREADY_ASSIGNED' });
+    }
+    throw new InvalidStateException({ message: 'A driver can be assigned only after every invoice is approved or rejected, and at least one is approved', code: 'ORDER_NOT_READY' });
   }
   /**
-   * Lists the invoices still waiting for this driver's result.
+   * Lists the approved invoices still waiting for this driver's result.
    */
   async listOpenForDriver(driverId: number): Promise<DeliveryAssignmentEntity[]> {
-    return this.deliveryRepository.listOpenByDriverId(driverId);
+    const assignments = await this.deliveryRepository.listOpenByDriverId(driverId);
+    return assignments.flatMap((assignment) => tasksForStatuses(assignment, OPEN_INVOICE_STATUSES));
   }
   /**
-   * Lists every invoice assigned to one driver, including finished ones.
+   * Lists every non-rejected invoice on orders assigned to one driver.
    */
   async listForDriver(driverId: number): Promise<DeliveryAssignmentEntity[]> {
-    return this.deliveryRepository.listByDriverId(driverId);
+    const assignments = await this.deliveryRepository.listByDriverId(driverId);
+    return assignments.flatMap((assignment) => tasksForStatuses(assignment, COUNTED_INVOICE_STATUSES));
   }
   /**
    * Records one result. A delivered invoice issues its reserved quantity without reducing available stock again.
@@ -105,15 +126,16 @@ export class DeliveryService {
     const resolved = resolveDeliveryResult(input);
     const driver = await this.driverService.getDriverById(input.driverId);
     return this.transactionRunner.run(async (context) => {
-      const assignment = await this.deliveryRepository.findByInvoiceId(input.invoiceId, context);
-      if (!assignment || assignment.driverId !== input.driverId || !assignment.invoice) {
+      const current = await this.invoiceService.getInvoiceInTransaction(input.invoiceId, context);
+      const assignment = await this.deliveryRepository.findByOrderId(current.orderId, context);
+      if (!assignment || assignment.driverId !== input.driverId) {
         throw new ResourceNotFoundException('Delivery assignment', input.invoiceId);
       }
       const latestEvent = await this.deliveryRepository.findLatestEventByInvoiceId(input.invoiceId, context);
-      if (isRepeatedDeliveryResult({ invoiceStatus: assignment.invoice.status, recordedResult: latestEvent?.result ?? null, submittedResult: resolved.result }) && latestEvent) {
-        return { event: latestEvent, invoiceStatus: assignment.invoice.status };
+      if (isRepeatedDeliveryResult({ invoiceStatus: current.status, recordedResult: latestEvent?.result ?? null, submittedResult: resolved.result }) && latestEvent) {
+        return { event: latestEvent, invoiceStatus: current.status };
       }
-      const previousStatus = assignment.invoice.status;
+      const previousStatus = current.status;
       const invoice = await this.invoiceService.markDelivered(input.invoiceId, invoiceStatusFor(resolved.result), context);
       const event = await this.deliveryRepository.appendEvent({
         assignmentId: assignment.id,
@@ -129,6 +151,54 @@ export class DeliveryService {
       return { event, invoiceStatus: invoice.status };
     });
   }
+  private async assignReadyOrder(input: AssignDeliveryInput): Promise<DeliveryAssignmentEntity> {
+    return this.transactionRunner.run(async (context) => {
+      const assignment = await this.deliveryRepository.createAssignment(input, context);
+      const approved = (assignment.invoices ?? []).filter((invoice) => invoice.status === InvoiceStatus.APPROVED);
+      const first = approved[0];
+      if (!first) {
+        throw new InternalException('The ready order has no approved invoice');
+      }
+      for (const invoice of approved) {
+        await this.notifyAssigned(invoice.id, input.driverId, assignment.pharmacy?.id, context);
+      }
+      return assignmentTask(assignment, first);
+    });
+  }
+  private async reopenIncompleteOrder(input: AssignDeliveryInput, invoices: readonly InvoiceEntity[]): Promise<DeliveryAssignmentEntity> {
+    return this.transactionRunner.run(async (context) => {
+      const updated = await this.deliveryRepository.reassign(input, context);
+      if (!updated) {
+        throw new ResourceNotFoundException('Delivery assignment', input.orderId);
+      }
+      for (const invoice of invoices) {
+        await this.reopenInvoice(input, invoice, context);
+      }
+      const assignment = await this.deliveryRepository.findByOrderId(input.orderId, context);
+      if (!assignment) {
+        throw new ResourceNotFoundException('Delivery assignment', input.orderId);
+      }
+      const open = (assignment.invoices ?? []).filter((invoice) => invoice.status === InvoiceStatus.APPROVED);
+      const first = open[0];
+      if (!first) {
+        throw new InternalException('The incomplete order has no invoice to send again');
+      }
+      for (const invoice of open) {
+        await this.notifyAssigned(invoice.id, input.driverId, assignment.pharmacy?.id, context);
+      }
+      return assignmentTask(assignment, first);
+    });
+  }
+  private async reopenInvoice(input: AssignDeliveryInput, invoice: InvoiceEntity, context: TransactionContext): Promise<void> {
+    if (invoice.status !== InvoiceStatus.NOT_DELIVERED && invoice.status !== InvoiceStatus.RETURNED_TO_WAREHOUSE) {
+      return;
+    }
+    const reopened = await this.invoiceService.reopenForDelivery(invoice.id, context);
+    if (invoice.status === InvoiceStatus.RETURNED_TO_WAREHOUSE) {
+      await this.reserveItems(requireItems(reopened), context);
+    }
+    await this.recordStatus(input.assignedByUserId, invoice.id, invoice.status, InvoiceStatus.APPROVED, context);
+  }
   private async issueDeliveredStock(invoice: InvoiceEntity, resolved: ResolvedDeliveryResult, context: TransactionContext): Promise<void> {
     if (resolved.result === DeliveryResult.NOT_DELIVERED) {
       return;
@@ -136,23 +206,6 @@ export class DeliveryService {
     for (const item of requireItems(invoice)) {
       await this.productService.issueRecordedStock({ productId: item.productId, warehouseId: item.primaryWarehouseId, quantity: item.totalQuantity }, context);
     }
-  }
-  private async sendOutAgain(input: AssignDeliveryInput, invoice: InvoiceEntity): Promise<DeliveryAssignmentEntity> {
-    return this.transactionRunner.run(async (context) => {
-      const sent = await this.invoiceService.markOutForDelivery(input.invoiceId, context);
-      await this.reserveItems(requireItems(sent), context);
-      const reassigned = await this.deliveryRepository.reassign(input, context);
-      if (!reassigned) {
-        throw new ResourceNotFoundException('Delivery assignment', input.invoiceId);
-      }
-      await this.recordStatus(input.assignedByUserId, input.invoiceId, invoice.status, InvoiceStatus.OUT_FOR_DELIVERY, context);
-      const assignment = await this.deliveryRepository.findByInvoiceId(input.invoiceId, context);
-      if (!assignment) {
-        throw new ResourceNotFoundException('Delivery assignment', input.invoiceId);
-      }
-      await this.notifyAssigned(input.invoiceId, input.driverId, assignment.pharmacy?.id, context);
-      return assignment;
-    });
   }
   private async reserveItems(items: readonly InvoiceItemEntity[], context: TransactionContext): Promise<void> {
     for (const item of items) {
@@ -215,6 +268,13 @@ function invoiceStatusFor(result: DeliveryResult): InvoiceStatus {
     return InvoiceStatus.DELIVERED_UNPAID;
   }
   return InvoiceStatus.NOT_DELIVERED;
+}
+
+function requireInvoices(invoices: InvoiceEntity[] | undefined): readonly InvoiceEntity[] {
+  if (!invoices) {
+    throw new InternalException('The order invoices were not loaded');
+  }
+  return invoices;
 }
 
 function requireItems(invoice: InvoiceEntity): readonly InvoiceItemEntity[] {

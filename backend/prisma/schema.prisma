@@ -73,15 +73,36 @@ model Pharmacy {
 
 /// One active row per pharmacy is enforced by a partial unique index in the migration.
 model PharmacySession {
-  id         Int       @id @default(autoincrement())
-  pharmacyId Int       @map("pharmacy_id")
-  pharmacy   Pharmacy  @relation(fields: [pharmacyId], references: [id])
-  revokedAt  DateTime? @map("revoked_at")
-  createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime  @updatedAt @map("updated_at")
+  id            Int            @id @default(autoincrement())
+  pharmacyId    Int            @map("pharmacy_id")
+  pharmacy      Pharmacy       @relation(fields: [pharmacyId], references: [id])
+  revokedAt     DateTime?      @map("revoked_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  refreshTokens RefreshToken[]
 
   @@index([pharmacyId])
   @@map("pharmacy_sessions")
+}
+
+/// Opaque mobile refresh token. Only the hash is stored.
+model RefreshToken {
+  id           Int              @id @default(autoincrement())
+  userId       Int              @map("user_id")
+  user         User             @relation(fields: [userId], references: [id])
+  role         AccountRole
+  tokenHash    String           @unique @map("token_hash")
+  sessionId    Int?             @map("session_id")
+  session      PharmacySession? @relation(fields: [sessionId], references: [id])
+  expiresAt    DateTime         @map("expires_at")
+  revokedAt    DateTime?        @map("revoked_at")
+  replacedById Int?             @unique @map("replaced_by_id")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("refresh_tokens")
 }
 
 model Driver {
@@ -112,6 +133,7 @@ model User {
   driver               Driver?              @relation(fields: [driverId], references: [id])
   deliveryAssignments  DeliveryAssignment[]
   auditEntries         AuditEntry[]
+  refreshTokens        RefreshToken[]
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
   deletedAt    DateTime?     @map("deleted_at")
@@ -256,6 +278,7 @@ model Order {
   pharmacyId Int       @map("pharmacy_id")
   pharmacy   Pharmacy  @relation(fields: [pharmacyId], references: [id])
   invoices   Invoice[]
+  assignment DeliveryAssignment?
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
 
@@ -284,7 +307,7 @@ model Invoice {
   rejectionReason    RejectionReason? @relation(fields: [rejectionReasonId], references: [id], onDelete: Restrict)
   customReason       String?              @map("custom_reason") @db.VarChar(500)
   items              InvoiceItem[]
-  assignment         DeliveryAssignment?
+  events             DeliveryEvent[]
   allocations        PaymentAllocation[]
   returnRecord       ReturnRecord?
   createdAt          DateTime         @default(now()) @map("created_at")
@@ -322,8 +345,8 @@ model InvoiceItem {
 
 model DeliveryAssignment {
   id               Int             @id @default(autoincrement())
-  invoiceId        Int             @unique @map("invoice_id")
-  invoice          Invoice         @relation(fields: [invoiceId], references: [id])
+  orderId          Int             @unique @map("order_id")
+  order            Order           @relation(fields: [orderId], references: [id])
   driverId         Int             @map("driver_id")
   driver           Driver          @relation(fields: [driverId], references: [id])
   assignedByUserId Int             @map("assigned_by_user_id")
@@ -342,6 +365,7 @@ model DeliveryEvent {
   assignmentId      Int                @map("assignment_id")
   assignment        DeliveryAssignment @relation(fields: [assignmentId], references: [id])
   invoiceId         Int                @map("invoice_id")
+  invoice           Invoice            @relation(fields: [invoiceId], references: [id])
   driverId          Int                @map("driver_id")
   result            DeliveryResult
   nonDeliveryReason NonDeliveryReason? @map("non_delivery_reason")

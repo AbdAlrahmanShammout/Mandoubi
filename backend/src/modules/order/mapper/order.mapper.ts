@@ -24,6 +24,7 @@ export class OrderMapper {
     });
     order.pharmacy = PharmacyMapper.toEntity(payload.pharmacy);
     order.invoices = payload.invoices.map((invoice) => InvoiceMapper.toEntity(invoice));
+    order.hasAssignment = payload.assignment != null;
     return order;
   }
 }

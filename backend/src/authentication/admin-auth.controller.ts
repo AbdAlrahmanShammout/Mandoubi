@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from '@/authentication/auth.service';
+import { RefreshTokenRequestDto } from '@/authentication/dto/request/refresh-token-request.dto';
 import { SignInRequestDto } from '@/authentication/dto/request/sign-in-request.dto';
 import { SignInResponseDto } from '@/authentication/dto/response/sign-in-response.dto';
 import { LoggedInUser } from '@/common/decorators/requests/logged-in-user.decorator';
@@ -29,15 +30,36 @@ export class AdminAuthController {
     private readonly jwtConfig: JwtConfigService,
   ) {}
   /**
-   * Exchanges the administrator mobile number and password for an access token.
+   * Exchanges the administrator mobile number and password for an access token and a refresh token.
    */
   @Post('sign-in')
   @PublicRoute()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign in as an administrator' })
   async signIn(@Body() body: SignInRequestDto): Promise<SignInResponseDto> {
-    const accessToken = await this.authService.signInAdmin(body);
-    return new SignInResponseDto(accessToken, this.jwtConfig.accessExpiresIn);
+    const tokens = await this.authService.signInAdmin(body);
+    return new SignInResponseDto(tokens.accessToken, this.jwtConfig.accessExpiresIn, tokens.refreshToken);
+  }
+  /**
+   * Rotates an administrator refresh token and returns a new access token.
+   */
+  @Post('refresh')
+  @PublicRoute()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refresh an administrator session' })
+  async refresh(@Body() body: RefreshTokenRequestDto): Promise<SignInResponseDto> {
+    const tokens = await this.authService.refreshAdmin(body.refreshToken);
+    return new SignInResponseDto(tokens.accessToken, this.jwtConfig.accessExpiresIn, tokens.refreshToken);
+  }
+  /**
+   * Revokes the presented administrator refresh token. The call succeeds when the token is already gone.
+   */
+  @Post('sign-out')
+  @PublicRoute()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Sign out this administrator browser' })
+  async signOut(@Body() body: RefreshTokenRequestDto): Promise<void> {
+    await this.authService.signOutAdmin(body.refreshToken);
   }
   /**
    * Returns the administrator named by the access token.

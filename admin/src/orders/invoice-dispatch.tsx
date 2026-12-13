@@ -1,83 +1,26 @@
-import { useState, type FormEvent, type ReactElement } from 'react';
-import { assignDelivery, returnInvoice, searchDrivers } from '@/api/admin-api-client';
+import { useState, type ReactElement } from 'react';
+import { returnInvoice } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
-import type { InvoiceRecord } from '@/api/api-types';
-import { PartyField, toDriverChoice, type PartyChoice } from '@/accounts/party-field';
+import type { InvoiceRecord, OrderStatus } from '@/api/api-types';
 import { useConfirm } from '@/components/confirm-dialog';
 
 interface InvoiceDispatchProps {
   readonly invoice: InvoiceRecord;
+  readonly orderStatus: OrderStatus;
   readonly onChanged: () => void;
 }
 
 /**
- * Assigns an invoice or returns it, using the admin delivery and return controllers.
+ * Returns one invoice to the warehouse. Driver assignment belongs to the order.
  */
-export function InvoiceDispatch({ invoice, onChanged }: InvoiceDispatchProps): ReactElement | null {
-  if (invoice.status === 'APPROVED' || invoice.status === 'RETURNED_TO_WAREHOUSE') {
-    return <AssignForm invoice={invoice} onChanged={onChanged} />;
-  }
+export function InvoiceDispatch({ invoice, orderStatus, onChanged }: InvoiceDispatchProps): ReactElement {
   if (invoice.status === 'NOT_DELIVERED' || invoice.status === 'DELIVERED_UNPAID') {
     return <ReturnAction invoice={invoice} onChanged={onChanged} />;
   }
-  return <p className="invoice-status-note">{idleNote(invoice.status)}</p>;
+  return <p className="invoice-status-note">{idleNote(invoice.status, orderStatus)}</p>;
 }
 
-function AssignForm({ invoice, onChanged }: InvoiceDispatchProps): ReactElement {
-  const confirm = useConfirm();
-  const [driver, setDriver] = useState<PartyChoice | null>(null);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const sendAgain = invoice.status === 'RETURNED_TO_WAREHOUSE';
-  const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
-    if (!driver) {
-      setErrorMessage('ابحث عن السائق بالاسم أو رقم الموبايل، ثم اختره.');
-      return;
-    }
-    setIsSaving(true);
-    setErrorMessage('');
-    try {
-      const accepted = await confirm({
-        title: sendAgain ? 'إرسال الفاتورة للتسليم مرة أخرى؟' : 'إسناد الفاتورة لهذا السائق؟',
-        body: sendAgain ? `ستُحجز الكمية مرة أخرى وتخرج الفاتورة مع ${driver.name}. لا تُنشأ فاتورة جديدة.` : `ستُسند إلى ${driver.name} ولا يمكنه رفض المهمة أو تحويلها.`,
-        confirmLabel: sendAgain ? 'إرسال للتسليم' : 'إسناد',
-      });
-      if (!accepted) {
-        return;
-      }
-      await assignDelivery(invoice.id, driver.id);
-      onChanged();
-    } catch (error) {
-      setErrorMessage(describeAdminError(error));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-  return (
-    <form className="driver-assignment party-assignment" onSubmit={(event) => void submit(event)}>
-      <PartyField
-        kind={`assign-${invoice.id}`}
-        label="السائق"
-        placeholder="الاسم أو رقم الموبايل"
-        selected={driver}
-        onSelect={setDriver}
-        load={loadActiveDrivers}
-      />
-      <button type="submit" className="ds-btn ds-primary" disabled={isSaving}>
-        {sendAgain ? 'إرسال للتسليم' : 'إسناد لسائق'}
-      </button>
-      {errorMessage && <p className="form-error invoice-action-error">{errorMessage}</p>}
-    </form>
-  );
-}
-
-async function loadActiveDrivers(search: string): Promise<readonly PartyChoice[]> {
-  const page = await searchDrivers({ search, status: 'ACTIVE', limit: 8, offset: 0 });
-  return page.items.map((driver) => toDriverChoice(driver));
-}
-
-function ReturnAction({ invoice, onChanged }: InvoiceDispatchProps): ReactElement {
+function ReturnAction({ invoice, onChanged }: Pick<InvoiceDispatchProps, 'invoice' | 'onChanged'>): ReactElement {
   const confirm = useConfirm();
   const [errorMessage, setErrorMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -113,12 +56,21 @@ function ReturnAction({ invoice, onChanged }: InvoiceDispatchProps): ReactElemen
   );
 }
 
-function idleNote(status: InvoiceRecord['status']): string {
+function idleNote(status: InvoiceRecord['status'], orderStatus: OrderStatus): string {
+  if (status === 'APPROVED' && orderStatus === 'READY') {
+    return 'إسناد السائق يتم على الطلب كاملاً، بعد انتهاء مراجعة كل الفواتير.';
+  }
+  if (status === 'APPROVED' && orderStatus === 'ASSIGNED') {
+    return 'الفاتورة عند السائق مع بقية فواتير الطلب الموافق عليها. نتيجة التسليم تُسجَّل من تطبيقه.';
+  }
   if (status === 'ASSIGNED' || status === 'OUT_FOR_DELIVERY') {
     return 'الفاتورة عند السائق. نتيجة التسليم يسجّلها من تطبيقه، لا من هنا.';
   }
   if (status === 'DELIVERED_PAID') {
     return 'سُلّمت الفاتورة وحُصّلت. لا يوجد قرار إداري على هذه الحالة.';
+  }
+  if (status === 'RETURNED_TO_WAREHOUSE') {
+    return 'عادت الفاتورة للمستودع. إعادة إخراجها تتم بإسناد الطلب من أعلى الصفحة.';
   }
   return 'لا يوجد إجراء توزيع لهذه الحالة.';
 }

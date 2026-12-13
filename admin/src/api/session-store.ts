@@ -2,11 +2,13 @@ const SESSION_STORAGE_KEY = 'mandoubi.admin.session';
 
 interface StoredSession {
   readonly accessToken: string;
+  readonly refreshToken?: string;
   readonly expiresAt: number | null;
 }
 
 /**
  * Reads the administrator access token when it has not expired locally.
+ * An expired access token stays stored so the refresh token can renew it.
  */
 export function readAccessToken(): string | null {
   const session = readSession();
@@ -14,19 +16,37 @@ export function readAccessToken(): string | null {
     return null;
   }
   if (session.expiresAt !== null && session.expiresAt <= Date.now()) {
-    clearSession();
     return null;
   }
   return session.accessToken;
 }
 
 /**
- * Stores the bearer token returned by admin sign-in.
+ * Reads the refresh token that can mint the next access token.
  */
-export function saveSession(accessToken: string, expiresIn: string): void {
+export function readRefreshToken(): string | null {
+  const refreshToken = readSession()?.refreshToken;
+  if (!refreshToken) {
+    return null;
+  }
+  return refreshToken;
+}
+
+/**
+ * Whether this browser still has an access token or a refresh token.
+ */
+export function hasSession(): boolean {
+  return readAccessToken() !== null || readRefreshToken() !== null;
+}
+
+/**
+ * Stores the access token and refresh token returned by admin sign-in or refresh.
+ */
+export function saveSession(accessToken: string, refreshToken: string, expiresIn: string): void {
   const lifetime = readLifetimeMs(expiresIn);
   const session: StoredSession = {
     accessToken,
+    refreshToken,
     expiresAt: lifetime === null ? null : Date.now() + lifetime,
   };
   window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
@@ -62,7 +82,9 @@ function isStoredSession(value: unknown): value is StoredSession {
     return false;
   }
   const session = value as StoredSession;
-  return typeof session.accessToken === 'string' && (session.expiresAt === null || typeof session.expiresAt === 'number');
+  const refreshTokenIsValid = session.refreshToken === undefined || typeof session.refreshToken === 'string';
+  const expiresAtIsValid = session.expiresAt === null || typeof session.expiresAt === 'number';
+  return typeof session.accessToken === 'string' && refreshTokenIsValid && expiresAtIsValid;
 }
 
 function readLifetimeMs(expiresIn: string): number | null {

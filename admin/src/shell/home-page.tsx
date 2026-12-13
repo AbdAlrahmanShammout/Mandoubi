@@ -21,12 +21,11 @@ export function HomePage(): ReactElement {
     const emptyPage: PageResult<OrderRecord> = { items: [], total: 0, limit: 1, offset: 0 };
     void Promise.all([
       searchOrders({ status: 'PENDING', limit: 1, offset: 0 }).catch(() => emptyPage),
-      searchOrders({ status: 'PARTIALLY_APPROVED', limit: 1, offset: 0 }).catch(() => emptyPage),
       searchOrders({ limit: 1, offset: 0 }).catch(() => emptyPage),
       countUnreadNotifications().catch(() => ({ count: 0 })),
-    ]).then(([pending, partial, newest, unread]) => {
+    ]).then(([pending, newest, unread]) => {
       setSnapshot({
-        reviewCount: pending.total + partial.total,
+        reviewCount: pending.total,
         unreadCount: unread.count,
         nextOrder: newest.items[0] ?? null,
       });

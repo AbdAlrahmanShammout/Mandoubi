@@ -11,7 +11,7 @@ import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 
 /**
- * Assigns approved invoices to drivers.
+ * Assigns a decided order to one driver.
  */
 @ApiTags('Admin deliveries')
 @ApiBearerAuth()
@@ -21,13 +21,13 @@ import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 export class DeliveryAdminController {
   constructor(private readonly deliveryService: DeliveryService) {}
   /**
-   * Gives one approved invoice to a driver. The driver cannot refuse or reassign it.
+   * Gives one ready or incomplete order to a driver. The driver cannot refuse or reassign it.
    */
   @Post()
-  @ApiOperation({ summary: 'Assign an invoice to a driver' })
+  @ApiOperation({ summary: 'Assign an order to a driver' })
   async assign(@LoggedInUser() currentUser: Principal, @Body() body: AssignDeliveryRequestDto): Promise<DeliveryTaskResponse> {
-    const assignment = await this.deliveryService.assignInvoice({
-      invoiceId: body.invoiceId,
+    const assignment = await this.deliveryService.assignOrder({
+      orderId: body.orderId,
       driverId: body.driverId,
       assignedByUserId: currentUser.id,
     });

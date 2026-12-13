@@ -95,22 +95,22 @@ describe('Delivery assignments', () => {
     await app.close();
   });
   it('assigns an approved invoice and issues reserved stock only when it is delivered', async () => {
-    const firstInvoiceId = await submitAndReadInvoice(4);
+    const first = await submitOrder(4);
     const tooEarly = await request(baseUrl, '/admin/deliveries', {
       method: 'POST',
       token: adminToken,
-      body: { invoiceId: firstInvoiceId, driverId },
+      body: { orderId: first.orderId, driverId },
     });
     expect(tooEarly.status).toBe(400);
-    expect(readString(tooEarly.body, 'code')).toBe('INVOICE_NOT_APPROVED');
-    await approve(firstInvoiceId);
+    expect(readString(tooEarly.body, 'code')).toBe('ORDER_NOT_READY');
+    await approve(first.invoiceId);
     const assigned = await request(baseUrl, '/admin/deliveries', {
       method: 'POST',
       token: adminToken,
-      body: { invoiceId: firstInvoiceId, driverId },
+      body: { orderId: first.orderId, driverId },
     });
     expect(assigned.status).toBe(201);
-    expect(readString(readRecord(assigned.body, 'invoice'), 'status')).toBe('ASSIGNED');
+    expect(readString(readRecord(assigned.body, 'invoice'), 'status')).toBe('APPROVED');
     expect(readString(assigned.body, 'pharmacyName')).toBe(`Delivery Pharmacy ${suffix}`);
     expect(readString(assigned.body, 'pharmacyAddress')).toBe(pharmacyAddress);
     const hidden = await request(baseUrl, '/driver/deliveries', { token: otherDriverToken });
@@ -118,9 +118,9 @@ describe('Delivery assignments', () => {
     expect(readArray(hidden.body)).toEqual([]);
     const tasks = await request(baseUrl, '/driver/deliveries', { token: driverToken });
     expect(readArray(tasks.body)).toHaveLength(1);
-    const refused = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: driverToken, body: { invoiceId: firstInvoiceId, driverId } });
+    const refused = await request(baseUrl, '/admin/deliveries', { method: 'POST', token: driverToken, body: { orderId: first.orderId, driverId } });
     expect(refused.status).toBe(403);
-    const delivered = await request(baseUrl, `/driver/deliveries/${firstInvoiceId}/result`, {
+    const delivered = await request(baseUrl, `/driver/deliveries/${first.invoiceId}/result`, {
       method: 'POST',
       token: driverToken,
       body: { result: 'DELIVERED_PAID', recipientName: 'Lina Hassan', note: 'Paid in cash' },
@@ -128,7 +128,7 @@ describe('Delivery assignments', () => {
     expect(delivered.status).toBe(200);
     expect(readString(delivered.body, 'invoiceStatus')).toBe('DELIVERED_PAID');
     expect(readString(delivered.body, 'recipientName')).toBe('Lina Hassan');
-    const sameResult = await request(baseUrl, `/driver/deliveries/${firstInvoiceId}/result`, {
+    const sameResult = await request(baseUrl, `/driver/deliveries/${first.invoiceId}/result`, {
       method: 'POST',
       token: driverToken,
       body: { result: 'DELIVERED_PAID', recipientName: 'Lina Hassan', note: 'Paid in cash' },
@@ -139,7 +139,7 @@ describe('Delivery assignments', () => {
     const position = await request(baseUrl, `/admin/drivers/${driverId}/settlement`, { token: adminToken });
     expect(readArray(position.body, 'collections')).toHaveLength(1);
     expect(readString(readArray(position.body, 'holdings')[0], 'held')).toBe('60000.00');
-    const repeated = await request(baseUrl, `/driver/deliveries/${firstInvoiceId}/result`, {
+    const repeated = await request(baseUrl, `/driver/deliveries/${first.invoiceId}/result`, {
       method: 'POST',
       token: driverToken,
       body: { result: 'DELIVERED_UNPAID', recipientName: 'Lina Hassan' },
@@ -147,15 +147,15 @@ describe('Delivery assignments', () => {
     expect(repeated.status).toBe(400);
     expect(readString(repeated.body, 'code')).toBe('INVOICE_NOT_ASSIGNED');
     expect(await readStock()).toEqual({ quantity: 6, reservedQuantity: 0, availableQuantity: 6 });
-    const secondInvoiceId = await submitAndReadInvoice(2);
-    await approve(secondInvoiceId);
+    const second = await submitOrder(2);
+    await approve(second.invoiceId);
     const secondAssignment = await request(baseUrl, '/admin/deliveries', {
       method: 'POST',
       token: adminToken,
-      body: { invoiceId: secondInvoiceId, driverId },
+      body: { orderId: second.orderId, driverId },
     });
     expect(secondAssignment.status).toBe(201);
-    const missed = await request(baseUrl, `/driver/deliveries/${secondInvoiceId}/result`, {
+    const missed = await request(baseUrl, `/driver/deliveries/${second.invoiceId}/result`, {
       method: 'POST',
       token: driverToken,
       body: { result: 'NOT_DELIVERED', nonDeliveryReason: 'PHARMACY_CLOSED' },
@@ -169,14 +169,14 @@ describe('Delivery assignments', () => {
   });
 });
 
-async function submitAndReadInvoice(paidQuantity: number): Promise<number> {
+async function submitOrder(paidQuantity: number): Promise<{ readonly orderId: number; readonly invoiceId: number }> {
   const submitted = await request(baseUrl, '/pharmacy/orders', {
     method: 'POST',
     token: pharmacyToken,
     body: { items: [{ productId, paidQuantity }] },
   });
   expect(submitted.status).toBe(201);
-  return readNumber(readArray(submitted.body, 'invoices')[0], 'id');
+  return { orderId: readNumber(submitted.body, 'id'), invoiceId: readNumber(readArray(submitted.body, 'invoices')[0], 'id') };
 }
 
 async function approve(invoiceId: number): Promise<void> {

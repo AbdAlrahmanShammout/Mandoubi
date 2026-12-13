@@ -1,10 +1,10 @@
 import { ResolvedDeliveryResult } from '@/modules/delivery/helpers/resolve-delivery-result.helper';
 
 /**
- * Invoice assigned to one driver by an administrator.
+ * Order assigned to one driver by an administrator.
  */
 export interface CreateDeliveryAssignmentRepoInput {
-  readonly invoiceId: number;
+  readonly orderId: number;
   readonly driverId: number;
   readonly assignedByUserId: number;
 }

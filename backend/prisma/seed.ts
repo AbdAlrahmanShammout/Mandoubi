@@ -373,6 +373,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     lines: [line(input.products.syringes, 'سيرنغ 5 مل', '6281001100012', 2, 0, '8000.00', '10000.00', InvoiceCurrency.SYP, '16000.00', input.homs)],
   });
   await closeDelivery(tx, {
+    orderId: returnedMiss.orderId,
     invoiceId: returnedMiss.invoiceId,
     driverId: input.lina,
     adminId: input.adminId,
@@ -389,6 +390,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     lines: [line(input.products.ibuprofen, 'إيبوبروفين 400 ملغ', '6281001100003', 1, 0, '7000.00', '8500.00', InvoiceCurrency.SYP, '7000.00', input.homs)],
   });
   await closeDelivery(tx, {
+    orderId: returnedUnpaid.orderId,
     invoiceId: returnedUnpaid.invoiceId,
     driverId: input.samer,
     adminId: input.adminId,
@@ -424,6 +426,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     },
   });
   await closeDelivery(tx, {
+    orderId: settled.orderId,
     invoiceId: settled.invoiceId,
     driverId: input.samer,
     adminId: input.adminId,
@@ -446,6 +449,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     occurredAt: daysFromToday(-6),
   });
   await closeDelivery(tx, {
+    orderId: hayatOrder.id,
     invoiceId: paid,
     driverId: input.ahmad,
     adminId: input.adminId,
@@ -458,6 +462,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     line(input.products.paracetamol, 'باراسيتامول 500 ملغ', '6281001100001', 8, 2, '4500.00', '5500.00', InvoiceCurrency.SYP, '36000.00', input.homs, 4, 1),
   ]);
   await closeDelivery(tx, {
+    orderId: hayatOrder.id,
     invoiceId: unpaid,
     driverId: input.samer,
     adminId: input.adminId,
@@ -469,6 +474,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     line(input.products.masks, 'كمامات طبية', '6281001100011', 3, 0, '15000.00', '18000.00', InvoiceCurrency.SYP, '45000.00', input.homs),
   ]);
   await closeDelivery(tx, {
+    orderId: hayatOrder.id,
     invoiceId: missed,
     driverId: input.lina,
     adminId: input.adminId,
@@ -478,14 +484,13 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
     occurredAt: daysFromToday(-5),
   });
   const amalOrder = await tx.order.create({ data: { pharmacyId: input.amal, createdAt: daysFromToday(-2) } });
-  const assigned = await invoice(tx, amalOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.ASSIGNED, [
+  const assignedInvoiceId = await invoice(tx, amalOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.APPROVED, [
     line(input.products.omeprazole, 'أوميبرازول 20 ملغ', '6281001100004', 2, 0, '18000.00', '22000.00', InvoiceCurrency.SYP, '36000.00', input.homs),
   ]);
-  await tx.deliveryAssignment.create({ data: { invoiceId: assigned, driverId: input.ahmad, assignedByUserId: input.adminId, createdAt: daysFromToday(-1) } });
-  const onTheWay = await invoice(tx, amalOrder.id, ProductCategory.FOREIGN_MEDICINE, InvoiceStatus.OUT_FOR_DELIVERY, [
+  await invoice(tx, amalOrder.id, ProductCategory.FOREIGN_MEDICINE, InvoiceStatus.APPROVED, [
     line(input.products.losartan, 'لوسارتان 50 ملغ', '6281001100009', 4, 0, '3.25', '4.50', InvoiceCurrency.USD, '13.00', input.damascus),
   ]);
-  await tx.deliveryAssignment.create({ data: { invoiceId: onTheWay, driverId: input.samer, assignedByUserId: input.adminId, createdAt: daysFromToday(-1) } });
+  await tx.deliveryAssignment.create({ data: { orderId: amalOrder.id, driverId: input.ahmad, assignedByUserId: input.adminId, createdAt: daysFromToday(-1) } });
   const shifaOrder = await tx.order.create({ data: { pharmacyId: input.shifa, createdAt: daysFromToday(-1) } });
   await invoice(tx, shifaOrder.id, ProductCategory.NATIONAL_MEDICINE, InvoiceStatus.APPROVED, [
     line(input.products.amlodipine, 'أملوديبين 5 ملغ', '6281001100005', 3, 0, '9000.00', '11000.00', InvoiceCurrency.SYP, '27000.00', input.homs),
@@ -511,7 +516,7 @@ async function seedOrders(tx: Prisma.TransactionClient, input: SeedContext): Pro
   });
   await tx.auditEntry.createMany({
     data: [
-      { actorUserId: input.adminId, action: AuditAction.INVOICE_STATUS_CHANGED, resourceType: 'invoice', resourceId: String(assigned), detail: { from: 'APPROVED', to: 'ASSIGNED' }, createdAt: daysFromToday(-1) },
+      { actorUserId: input.adminId, action: AuditAction.INVOICE_STATUS_CHANGED, resourceType: 'invoice', resourceId: String(assignedInvoiceId), detail: { from: 'PENDING', to: 'APPROVED' }, createdAt: daysFromToday(-1) },
       { actorUserId: input.adminId, action: AuditAction.STOCK_QUANTITY_CHANGED, resourceType: 'product', resourceId: String(input.products.syringes), detail: { quantity: 12, lowQuantityThreshold: 20 }, createdAt: daysFromToday(-3) },
     ],
   });
@@ -529,10 +534,10 @@ interface OrderSeed {
   readonly lines: LineSeed[];
 }
 
-async function orderWithInvoice(tx: Prisma.TransactionClient, input: OrderSeed): Promise<{ invoiceId: number }> {
+async function orderWithInvoice(tx: Prisma.TransactionClient, input: OrderSeed): Promise<{ orderId: number; invoiceId: number }> {
   const created = await tx.order.create({ data: { pharmacyId: input.pharmacyId, createdAt: input.createdAt } });
   const invoiceId = await invoice(tx, created.id, input.category, input.status, input.lines);
-  return { invoiceId };
+  return { orderId: created.id, invoiceId };
 }
 
 async function invoice(
@@ -556,6 +561,7 @@ async function invoice(
 }
 
 interface CloseDeliveryInput {
+  readonly orderId: number;
   readonly invoiceId: number;
   readonly driverId: number;
   readonly adminId: number;
@@ -568,8 +574,9 @@ interface CloseDeliveryInput {
 }
 
 async function closeDelivery(tx: Prisma.TransactionClient, input: CloseDeliveryInput): Promise<void> {
-  const assignment = await tx.deliveryAssignment.create({
-    data: { invoiceId: input.invoiceId, driverId: input.driverId, assignedByUserId: input.adminId, createdAt: input.occurredAt },
+  const existing = await tx.deliveryAssignment.findUnique({ where: { orderId: input.orderId } });
+  const assignment = existing ?? await tx.deliveryAssignment.create({
+    data: { orderId: input.orderId, driverId: input.driverId, assignedByUserId: input.adminId, createdAt: input.occurredAt },
   });
   await tx.deliveryEvent.create({
     data: {

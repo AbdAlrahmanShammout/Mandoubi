@@ -68,6 +68,12 @@ export function describeAdminError(error: unknown): string {
   if (error.code === 'DRIVER_INACTIVE') {
     return 'حساب السائق متوقف ولا يمكن إسناد فاتورة إليه.';
   }
+  if (error.code === 'ORDER_NOT_READY') {
+    return 'لا يُسنَد سائق قبل أن تُراجَع كل فواتير الطلب، مع موافقة واحدة على الأقل.';
+  }
+  if (error.code === 'ORDER_ALREADY_ASSIGNED') {
+    return 'هذا الطلب عند سائق مسبقاً. يمكن إعادة الإسناد بعد تسجيل نتيجة التوصيل.';
+  }
   if (error.code === 'INVOICE_NOT_APPROVED') {
     return 'لا يمكن إسناد إلا فاتورة موافق عليها أو فاتورة عادت للمستودع.';
   }
