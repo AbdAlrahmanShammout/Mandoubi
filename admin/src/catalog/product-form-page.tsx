@@ -75,6 +75,20 @@ const EMPTY_DRAFT: ProductDraft = {
   imageName: '',
 };
 
+const OFFER_DURATION_YEARS = 3;
+
+/**
+ * Default offer window: now through the same moment three years later.
+ */
+function buildDefaultOfferRange(now: Date): Pick<ProductDraft, 'offerStartsAt' | 'offerEndsAt'> {
+  const endsAt = new Date(now.getTime());
+  endsAt.setFullYear(endsAt.getFullYear() + OFFER_DURATION_YEARS);
+  return {
+    offerStartsAt: toDateTimeLocal(now.toISOString()),
+    offerEndsAt: toDateTimeLocal(endsAt.toISOString()),
+  };
+}
+
 /**
  * Creates or edits a product, including prices, the offer, and warehouse quantities.
  */
@@ -107,6 +121,14 @@ export function ProductFormPage(): ReactElement {
   const sypRequired = current.invoiceCurrency === 'SYP' && !current.calculateSypFromRate;
   const update = (patch: Partial<ProductDraft>): void => {
     setDraft({ ...current, ...patch });
+  };
+  const changeOffer = (offerActive: boolean): void => {
+    const hasRange = current.offerStartsAt !== '' && current.offerEndsAt !== '';
+    if (!offerActive || hasRange) {
+      update({ offerActive });
+      return;
+    }
+    update({ offerActive, ...buildDefaultOfferRange(new Date()) });
   };
   const changeDollar = (patch: Partial<ProductDraft>): void => {
     const next = { ...current, ...patch };
@@ -153,13 +175,13 @@ export function ProductFormPage(): ReactElement {
   };
   if (!isCreate && product.isLoading) {
     return (
-      <CatalogPage crumb="الكتالوج / المنتجات" title="المنتج" description="جارٍ تحميل بيانات المنتج.">
+      <CatalogPage crumb="الكتالوج / المنتجات" title="المنتج" description="جارٍ تحميل بيانات المنتج." actionTo="/products" actionKind="back">
         <div className="ds-empty"><b>جارٍ التحميل</b></div>
       </CatalogPage>
     );
   }
   return (
-    <CatalogPage crumb="الكتالوج / المنتجات" title={isCreate ? 'إضافة منتج' : current.name || 'تعديل المنتج'} description={isCreate ? 'إضافة منتج واحد إلى الكتالوج.' : 'تعديل بيانات المنتج والأسعار والمخزون.'}>
+    <CatalogPage crumb="الكتالوج / المنتجات" title={isCreate ? 'إضافة منتج' : current.name || 'تعديل المنتج'} description={isCreate ? 'إضافة منتج واحد إلى الكتالوج.' : 'تعديل بيانات المنتج والأسعار والمخزون.'} actionTo="/products" actionKind="back">
       <PageBanner message={product.errorMessage || manufacturers.errorMessage || warehouses.errorMessage || errorMessage} onRetry={product.reload} />
       <div className="catalog-form-toolbar">
         <span>{isCreate ? 'الحقول المعلّمة بـ * مطلوبة' : `آخر تعديل: ${product.data ? formatDateTime(product.data.updatedAt) : '—'}`}</span>
@@ -249,7 +271,7 @@ export function ProductFormPage(): ReactElement {
                 <b>تفعيل عرض</b>
                 <small>الوحدات المجانية منفصلة عن الوحدات المدفوعة</small>
               </span>
-              <Toggle on={current.offerActive} label="تفعيل عرض" onChange={(offerActive) => update({ offerActive })} />
+              <Toggle on={current.offerActive} label="تفعيل عرض" onChange={changeOffer} />
             </div>
             <div className={current.offerActive ? 'fields-grid' : 'inactive-offer-fields'}>
               <Field label="وحدات مدفوعة" error={fieldErrors.offerPaidUnits}><input value={current.offerPaidUnits} disabled={!current.offerActive} onChange={(event) => update({ offerPaidUnits: event.target.value })} inputMode="numeric" /></Field>

@@ -42,7 +42,7 @@ export function WarehouseFormPage(): ReactElement {
       .finally(() => setIsSaving(false));
   };
   return (
-    <CatalogPage crumb="الكتالوج / المستودعات" title={isCreate ? 'إضافة مستودع' : currentName || 'المستودع'} description="إنشاء المستودع وتعديل بياناته وعرض منتجاته.">
+    <CatalogPage crumb="الكتالوج / المستودعات" title={isCreate ? 'إضافة مستودع' : currentName || 'المستودع'} description="إنشاء المستودع وتعديل بياناته وعرض منتجاته." actionTo="/warehouses" actionKind="back">
       <PageBanner message={warehouse.errorMessage || products.errorMessage || errorMessage} onRetry={warehouse.reload} />
       <div className="entity-form-layout">
         <form className="catalog-form-section entity-form-card" onSubmit={save}>

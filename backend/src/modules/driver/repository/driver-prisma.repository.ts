@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { PaymentKind, Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
@@ -7,7 +7,10 @@ import { CreateDriverRepoInput, UpdateDriverProfileRepoInput, UpdateDriverStatus
 import { DriverEntity } from '@/modules/driver/entity/driver.entity';
 import { DriverMapper } from '@/modules/driver/mapper/driver.mapper';
 import { buildDriverLedgerWhere } from '@/modules/driver/helpers/driver-ledger-where.helper';
-import { DriverRepository, DriverSearchInput } from '@/modules/driver/repository/driver.repository';
+import { DriverMoneySource } from '@/modules/driver/helpers/build-driver-account-activity.helper';
+import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
+import { formatMoney } from '@/modules/product/helpers/syp-price.helper';
+import { DriverAccountSources, DriverRepository, DriverSearchInput } from '@/modules/driver/repository/driver.repository';
 import { driverDetailsInclude } from '@/modules/driver/types/driver-details.include';
 
 /**
@@ -55,6 +58,23 @@ export class DriverPrismaRepository extends DriverRepository {
       this.prisma.driver.count({ where }),
     ]);
     return { items: results.map((result) => DriverMapper.toEntity(result)), total };
+  }
+  /** Loads trip counts and cash totals for the drivers on the current page. */
+  async listAccountSources(driverIds: readonly number[]): Promise<DriverAccountSources> {
+    if (driverIds.length === 0) {
+      return { trips: [], collected: [], handedOver: [] };
+    }
+    const ids = [...driverIds];
+    const [trips, collected, handedOver] = await Promise.all([
+      this.prisma.deliveryAssignment.groupBy({ by: ['driverId'], where: { driverId: { in: ids } }, _count: { _all: true } }),
+      this.prisma.payment.findMany({ where: { driverId: { in: ids }, kind: PaymentKind.DRIVER_COLLECTION }, select: { driverId: true, currency: true, amount: true } }),
+      this.prisma.driverSettlement.findMany({ where: { driverId: { in: ids } }, select: { driverId: true, currency: true, amount: true } }),
+    ]);
+    return {
+      trips: trips.map((trip) => ({ driverId: trip.driverId, tripCount: trip._count._all })),
+      collected: collected.flatMap(toDriverMoney),
+      handedOver: handedOver.map(toDriverMoneyRequired),
+    };
   }
   /** Updates status on the given transaction and reloads the row with that client. */
   async updateStatus(input: UpdateDriverStatusRepoInput, context?: TransactionContext): Promise<DriverEntity | null> {
@@ -112,6 +132,17 @@ function driverSearchTerms(search: string): Prisma.DriverWhereInput[] {
     terms.push({ id });
   }
   return terms;
+}
+
+function toDriverMoney(payment: { driverId: number | null; currency: string; amount: Prisma.Decimal }): DriverMoneySource[] {
+  if (payment.driverId === null) {
+    return [];
+  }
+  return [{ driverId: payment.driverId, currency: payment.currency as InvoiceCurrency, amount: formatMoney(payment.amount) }];
+}
+
+function toDriverMoneyRequired(row: { driverId: number; currency: string; amount: Prisma.Decimal }): DriverMoneySource {
+  return { driverId: row.driverId, currency: row.currency as InvoiceCurrency, amount: formatMoney(row.amount) };
 }
 
 function readPositiveId(search: string): number | null {

@@ -56,6 +56,8 @@ export function DriverFormPage(): ReactElement {
       crumb={isCreate ? 'السائقون / جديد' : 'السائقون / تعديل'}
       title={isCreate ? 'سائق جديد' : values.name || 'تعديل السائق'}
       description={isCreate ? 'هذا الحساب يصبح فعّالاً مباشرة، ويسجّل الدخول في تطبيق السائق بنفس رقم الموبايل.' : 'تعديل الاسم ورقم الدخول. اترك كلمة المرور فارغة للإبقاء على الحالية.'}
+      actionTo="/drivers"
+      actionKind="back"
     >
       <PageBanner message={loaded.errorMessage || errorMessage} onRetry={loaded.reload} />
       <form className="catalog-form-section" onSubmit={save}>

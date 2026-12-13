@@ -5,11 +5,16 @@ import { describeAdminError } from '@/api/admin-api-error';
 import type { ManufacturerRecord } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
-import { Badge } from '@/components/badge';
 import { SegmentedFilter } from '@/components/segmented-filter';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
+import { StatusMenu } from '@/components/status-menu';
 import { CatalogPage } from '@/shell/catalog-page';
+
+const MANUFACTURER_STATUS_OPTIONS = [
+  { value: 'ACTIVE', label: 'فعّال', tone: 'green' },
+  { value: 'DISABLED', label: 'متوقف', tone: 'neutral' },
+] as const;
 
 /**
  * Manufacturer list searched and paged by the server.
@@ -37,8 +42,7 @@ export function ManufacturerListPage(): ReactElement {
   const manufacturers = data?.items ?? [];
   const total = data?.total ?? 0;
   const hasFilter = search.length > 0 || status !== 'ALL';
-  const changeStatus = (manufacturer: ManufacturerRecord): void => {
-    const nextStatus = manufacturer.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+  const changeStatus = (manufacturer: ManufacturerRecord, nextStatus: ManufacturerRecord['status']): void => {
     const isDisable = nextStatus === 'DISABLED';
     void confirm({
       title: isDisable ? 'تأكيد إيقاف الشركة؟' : 'تأكيد تفعيل الشركة؟',
@@ -91,7 +95,6 @@ export function ManufacturerListPage(): ReactElement {
             <tr>
               <th>اسم الشركة المصنعة</th>
               <th className="cell-center">الحالة</th>
-              <th className="cell-center">إجراء الحالة</th>
               <th className="cell-center" />
             </tr>
           </thead>
@@ -102,12 +105,15 @@ export function ManufacturerListPage(): ReactElement {
                   <b>{manufacturer.name}</b>
                 </td>
                 <td className="cell-center">
-                  <Badge tone={manufacturer.status === 'ACTIVE' ? 'green' : 'neutral'}>{manufacturer.status === 'ACTIVE' ? 'فعّال' : 'متوقف'}</Badge>
-                </td>
-                <td className="cell-center">
-                  <button type="button" className={`status-switch ${manufacturer.status === 'ACTIVE' ? '' : 'enable'}`} onClick={() => changeStatus(manufacturer)}>
-                    {manufacturer.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
-                  </button>
+                  <StatusMenu
+                    value={manufacturer.status}
+                    options={MANUFACTURER_STATUS_OPTIONS}
+                    onSelect={(next) => {
+                      if (next === 'ACTIVE' || next === 'DISABLED') {
+                        changeStatus(manufacturer, next);
+                      }
+                    }}
+                  />
                 </td>
                 <td className="cell-center">
                   <button type="button" className="icon-action" aria-label="فتح الشركة" onClick={() => navigate(`/manufacturers/${manufacturer.id}`)}>

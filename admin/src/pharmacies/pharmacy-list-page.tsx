@@ -5,25 +5,32 @@ import { describeAdminError } from '@/api/admin-api-error';
 import type { PharmacyAccountStatus, PharmacyRecord } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
-import { Badge } from '@/components/badge';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { SegmentedFilter } from '@/components/segmented-filter';
+import { StatusMenu } from '@/components/status-menu';
 import { CatalogPage } from '@/shell/catalog-page';
 
-const STATUS_LABEL: Record<PharmacyAccountStatus, string> = {
-  ACTIVE: 'فعّال',
-  DISABLED: 'متوقف',
-  PENDING: 'بانتظار الموافقة',
-  REJECTED: 'مرفوض',
-};
+const ACCESS_OPTIONS = [
+  { value: 'ACTIVE', label: 'فعّال', tone: 'green' },
+  { value: 'DISABLED', label: 'متوقف', tone: 'neutral' },
+] as const;
 
-const STATUS_TONE: Record<PharmacyAccountStatus, string> = {
-  ACTIVE: 'green',
-  DISABLED: 'neutral',
-  PENDING: 'amber',
-  REJECTED: 'red',
-};
+const PENDING_OPTIONS = [
+  { value: 'PENDING', label: 'بانتظار الموافقة', tone: 'amber' },
+  { value: 'ACTIVE', label: 'فعّال', tone: 'green' },
+  { value: 'REJECTED', label: 'مرفوض', tone: 'red' },
+] as const;
+
+function pharmacyStatusOptions(status: PharmacyAccountStatus): readonly { readonly value: string; readonly label: string; readonly tone: string }[] {
+  if (status === 'PENDING') {
+    return PENDING_OPTIONS;
+  }
+  if (status === 'ACTIVE' || status === 'DISABLED') {
+    return ACCESS_OPTIONS;
+  }
+  return [{ value: 'REJECTED', label: 'مرفوض', tone: 'red' }];
+}
 
 /**
  * Every pharmacy account, with approval for applications that are still pending.
@@ -89,8 +96,7 @@ export function PharmacyListPage(): ReactElement {
       setActionError(describeAdminError(error));
     }
   };
-  const changeAccess = (pharmacy: PharmacyRecord): void => {
-    const nextStatus = pharmacy.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+  const changeAccess = (pharmacy: PharmacyRecord, nextStatus: 'ACTIVE' | 'DISABLED'): void => {
     const isDisable = nextStatus === 'DISABLED';
     void confirm({
       title: isDisable ? 'إيقاف الصيدلية؟' : 'تفعيل الصيدلية؟',
@@ -109,6 +115,24 @@ export function PharmacyListPage(): ReactElement {
         setActionError(describeAdminError(error));
       }
     });
+  };
+  const chooseStatus = (pharmacy: PharmacyRecord, next: string): void => {
+    if (next === pharmacy.status) {
+      return;
+    }
+    if (pharmacy.status === 'PENDING' && next === 'ACTIVE') {
+      approve(pharmacy);
+      return;
+    }
+    if (pharmacy.status === 'PENDING' && next === 'REJECTED') {
+      setRejecting(pharmacy);
+      setReason('');
+      setActionError('');
+      return;
+    }
+    if (next === 'ACTIVE' || next === 'DISABLED') {
+      changeAccess(pharmacy, next);
+    }
   };
   return (
     <CatalogPage crumb="الصيدليات" title="الصيدليات" description="الحسابات التي أنشأتها الإدارة فعّالة مباشرة. طلبات التطبيق تبقى بانتظار الموافقة. يمكن تعديل بيانات أي حساب." actionLabel="صيدلية جديدة" actionTo="/pharmacies/new">
@@ -160,22 +184,11 @@ export function PharmacyListPage(): ReactElement {
                 <td>{pharmacy.address}</td>
                 <td dir="ltr">{pharmacy.mobileNumber}</td>
                 <td className="cell-center">
-                  <Badge tone={STATUS_TONE[pharmacy.status]}>{STATUS_LABEL[pharmacy.status]}</Badge>
+                  <StatusMenu value={pharmacy.status} options={pharmacyStatusOptions(pharmacy.status)} onSelect={(next) => chooseStatus(pharmacy, next)} />
                   {pharmacy.status === 'REJECTED' && pharmacy.rejectionReason && <small>{pharmacy.rejectionReason}</small>}
                 </td>
                 <td className="cell-center pharmacy-actions">
                   <Link className="status-switch enable" to={`/pharmacies/${pharmacy.id}`}>تعديل</Link>
-                  {pharmacy.status === 'PENDING' && (
-                    <>
-                      <button type="button" className="status-switch enable" onClick={() => approve(pharmacy)}>موافقة</button>
-                      <button type="button" className="status-switch" onClick={() => { setRejecting(pharmacy); setReason(''); setActionError(''); }}>رفض</button>
-                    </>
-                  )}
-                  {(pharmacy.status === 'ACTIVE' || pharmacy.status === 'DISABLED') && (
-                    <button type="button" className={`status-switch ${pharmacy.status === 'ACTIVE' ? '' : 'enable'}`} onClick={() => changeAccess(pharmacy)}>
-                      {pharmacy.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
-                    </button>
-                  )}
                 </td>
               </tr>
             ))}

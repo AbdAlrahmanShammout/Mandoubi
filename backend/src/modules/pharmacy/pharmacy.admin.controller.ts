@@ -41,7 +41,8 @@ export class PharmacyAdminController {
   @ApiOperation({ summary: 'Search pharmacy accounts' })
   async search(@Query() query: ListPharmaciesQueryDto): Promise<PageResponse<PharmacyResponse>> {
     const page = await this.pharmacyService.searchPharmacies(query);
-    return new PageResponse(page.items.map((pharmacy) => new PharmacyResponse(pharmacy)), page.total, page.limit, page.offset);
+    const activity = query.activity === true ? await this.pharmacyService.summarizeAccounts(page.items.map((pharmacy) => pharmacy.id)) : null;
+    return new PageResponse(page.items.map((pharmacy) => new PharmacyResponse(pharmacy, activity?.get(pharmacy.id))), page.total, page.limit, page.offset);
   }
   /**
    * Reads one pharmacy profile.

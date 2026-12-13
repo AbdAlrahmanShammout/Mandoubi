@@ -41,6 +41,13 @@ export type DriverLedgerFilter = 'HOLDS' | 'WITHOUT_TRIPS';
 
 export interface DriverListQuery extends NamedListQuery {
   readonly ledger?: DriverLedgerFilter;
+  readonly activity?: boolean;
+}
+
+export interface DriverAccountActivity {
+  readonly tripCount: number;
+  readonly handedOver: readonly AccountMoneyTotal[];
+  readonly held: readonly AccountMoneyTotal[];
 }
 
 export interface OrderListQuery {
@@ -276,8 +283,26 @@ export interface PharmacyListQuery {
   readonly search?: string;
   readonly status?: PharmacyAccountStatus;
   readonly ledger?: PharmacyLedgerFilter;
+  readonly activity?: boolean;
   readonly limit: number;
   readonly offset: number;
+}
+
+export interface AccountMoneyTotal {
+  readonly currency: InvoiceCurrency;
+  readonly amount: string;
+}
+
+export interface PharmacyOrderStatusCount {
+  readonly status: OrderStatus;
+  readonly count: number;
+}
+
+export interface PharmacyAccountActivity {
+  readonly orderCount: number;
+  readonly ordersByStatus: readonly PharmacyOrderStatusCount[];
+  readonly drawn: readonly AccountMoneyTotal[];
+  readonly outstanding: readonly AccountMoneyTotal[];
 }
 
 export interface PharmacyRecord {
@@ -293,6 +318,7 @@ export interface PharmacyRecord {
   readonly address: string;
   readonly rejectionReason: string | null;
   readonly status: PharmacyAccountStatus;
+  readonly account?: PharmacyAccountActivity;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -352,6 +378,7 @@ export interface DriverRecord {
   readonly name: string;
   readonly mobileNumber: string;
   readonly status: 'ACTIVE' | 'DISABLED';
+  readonly account?: DriverAccountActivity;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

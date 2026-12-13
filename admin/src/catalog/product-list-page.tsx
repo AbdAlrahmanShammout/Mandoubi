@@ -1,6 +1,6 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { searchProducts } from '@/api/admin-api-client';
+import { searchProducts, updateProduct } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductAvailability, ProductCategory, ProductRecord, ProductStatus } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
@@ -8,22 +8,36 @@ import { ProductImage } from '@/catalog/product-image';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { CategoryLabel } from '@/components/category-label';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { SegmentedFilter } from '@/components/segmented-filter';
+import { StatusMenu } from '@/components/status-menu';
 import { formatGroupedDecimal } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
+
+const PRODUCT_STATUS_OPTIONS = [
+  { value: 'ACTIVE', label: 'فعّال', tone: 'green' },
+  { value: 'DISABLED', label: 'متوقف', tone: 'neutral' },
+] as const;
+
+const PRODUCT_AVAILABILITY_OPTIONS = [
+  { value: 'AVAILABLE', label: 'متوفر', tone: 'green' },
+  { value: 'UNAVAILABLE', label: 'غير متوفر', tone: 'red' },
+] as const;
 
 /**
  * Product list searched and paged by the server.
  */
 export function ProductListPage(): ReactElement {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('ALL');
   const [availability, setAvailability] = useState('ALL');
   const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [actionError, setActionError] = useState('');
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * pageSize;
   const { data, errorMessage, isLoading, reload } = useLoad(
@@ -41,9 +55,49 @@ export function ProductListPage(): ReactElement {
   const products = data?.items ?? [];
   const total = data?.total ?? 0;
   const hasFilter = search.length > 0 || category !== 'ALL' || availability !== 'ALL' || status !== 'ALL';
+  const changeStatus = (product: ProductRecord, nextStatus: ProductStatus): void => {
+    const isDisable = nextStatus === 'DISABLED';
+    void confirm({
+      title: isDisable ? 'إيقاف المنتج؟' : 'تفعيل المنتج؟',
+      body: isDisable ? 'لن يعود متاحاً للطلب.' : 'سيعود قابلاً للطلب إذا كان متوفراً.',
+      confirmLabel: isDisable ? 'إيقاف' : 'تفعيل',
+      danger: isDisable,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await updateProduct(product.id, { status: nextStatus });
+        setActionError('');
+        reload();
+      } catch (error) {
+        setActionError(describeAdminError(error));
+      }
+    });
+  };
+  const changeAvailability = (product: ProductRecord, nextAvailability: ProductAvailability): void => {
+    const isUnavailable = nextAvailability === 'UNAVAILABLE';
+    void confirm({
+      title: isUnavailable ? 'تعليم المنتج غير متوفر؟' : 'تعليم المنتج متوفراً؟',
+      body: isUnavailable ? 'لن تستطيع الصيدليات طلبه حالياً.' : 'سيعود قابلاً للطلب إذا كان فعّالاً.',
+      confirmLabel: isUnavailable ? 'غير متوفر' : 'متوفر',
+      danger: isUnavailable,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await updateProduct(product.id, { availability: nextAvailability });
+        setActionError('');
+        reload();
+      } catch (error) {
+        setActionError(describeAdminError(error));
+      }
+    });
+  };
   return (
     <CatalogPage crumb="الكتالوج / المنتجات" title="المنتجات" description="إدارة المنتجات والأسعار والمخزون في المستودعات." actionLabel="إضافة منتج" actionTo="/products/new">
-      <PageBanner message={errorMessage} onRetry={reload} />
+      <PageBanner message={errorMessage || actionError} onRetry={reload} />
       <div className="catalog-tools">
         <ServerSearch
           label="بحث المنتجات"
@@ -82,7 +136,13 @@ export function ProductListPage(): ReactElement {
           </thead>
           <tbody>
             {products.map((product) => (
-              <ProductRow key={product.id} product={product} onOpen={() => navigate(`/products/${product.id}`)} />
+              <ProductRow
+                key={product.id}
+                product={product}
+                onOpen={() => navigate(`/products/${product.id}`)}
+                onStatus={(next) => changeStatus(product, next)}
+                onAvailability={(next) => changeAvailability(product, next)}
+              />
             ))}
           </tbody>
         </table>
@@ -115,7 +175,12 @@ export function ProductListPage(): ReactElement {
   );
 }
 
-function ProductRow({ product, onOpen }: { readonly product: ProductRecord; readonly onOpen: () => void }): ReactElement {
+function ProductRow({ product, onOpen, onStatus, onAvailability }: {
+  readonly product: ProductRecord;
+  readonly onOpen: () => void;
+  readonly onStatus: (status: ProductStatus) => void;
+  readonly onAvailability: (availability: ProductAvailability) => void;
+}): ReactElement {
   const primary = product.stocks.find((stock) => stock.isPrimary);
   return (
     <tr>
@@ -134,10 +199,26 @@ function ProductRow({ product, onOpen }: { readonly product: ProductRecord; read
         <CategoryLabel kind={product.category as ProductCategory} compact />
       </td>
       <td className="cell-center">
-        <Badge tone={product.availability === 'AVAILABLE' ? 'green' : 'red'}>{availabilityLabel(product.availability)}</Badge>
+        <StatusMenu
+          value={product.availability}
+          options={PRODUCT_AVAILABILITY_OPTIONS}
+          onSelect={(next) => {
+            if (next === 'AVAILABLE' || next === 'UNAVAILABLE') {
+              onAvailability(next);
+            }
+          }}
+        />
       </td>
       <td className="cell-center">
-        <Badge tone={product.status === 'ACTIVE' ? 'green' : 'neutral'}>{statusLabel(product.status)}</Badge>
+        <StatusMenu
+          value={product.status}
+          options={PRODUCT_STATUS_OPTIONS}
+          onSelect={(next) => {
+            if (next === 'ACTIVE' || next === 'DISABLED') {
+              onStatus(next);
+            }
+          }}
+        />
       </td>
       <td className="cell-center">
         <b>{product.invoiceCurrency === 'SYP' ? 'ل.س' : 'USD'}</b>
@@ -154,12 +235,4 @@ function ProductRow({ product, onOpen }: { readonly product: ProductRecord; read
       </td>
     </tr>
   );
-}
-
-function availabilityLabel(availability: ProductAvailability): string {
-  return availability === 'AVAILABLE' ? 'متوفر' : 'غير متوفر';
-}
-
-function statusLabel(status: ProductStatus): string {
-  return status === 'ACTIVE' ? 'فعّال' : 'متوقف';
 }

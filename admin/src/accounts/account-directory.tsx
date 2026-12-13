@@ -1,16 +1,38 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { describeAdminError } from '@/api/admin-api-error';
-import type { PartyChoice } from '@/accounts/party-field';
+import type { PharmacyAccountStatus } from '@/api/api-types';
 import { ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
+import { Icon } from '@/components/icon';
 import { SegmentedFilter } from '@/components/segmented-filter';
 
 const DIRECTORY_PAGE_SIZE = 8;
 
+interface AccountFigureLine {
+  readonly label: string;
+  readonly text: string;
+}
+
+interface AccountBreakdown {
+  readonly label: string;
+  readonly count: number;
+}
+
+export interface AccountRow {
+  readonly id: number;
+  readonly name: string;
+  readonly mobileNumber: string;
+  readonly detail: string;
+  readonly status: PharmacyAccountStatus;
+  readonly countLabel: string;
+  readonly breakdown: readonly AccountBreakdown[];
+  readonly lines: readonly AccountFigureLine[];
+}
+
 interface AccountPage {
-  readonly items: readonly PartyChoice[];
+  readonly items: readonly AccountRow[];
   readonly total: number;
 }
 
@@ -84,13 +106,22 @@ export function AccountDirectory({ kind, title, hint, placeholder, emptyLabel, f
           <Link key={party.id} to={to(party.id)} className="account-result">
             <span>
               <b>{party.name}</b>
-              <small>
-                {party.mobileNumber}
-                {party.detail.length > 0 ? ` · ${party.detail}` : ''}
+              <small className="account-meta">
+                {party.detail.length > 0 && (
+                  <span className="account-address">
+                    <Icon name="pin" size={13} />
+                    <span>{party.detail}</span>
+                  </span>
+                )}
+                <span className="account-phone">
+                  <Icon name="phone" size={13} />
+                  <bdi>{party.mobileNumber}</bdi>
+                </span>
               </small>
             </span>
             <Badge tone={party.status === 'ACTIVE' ? 'green' : 'red'}>{party.status === 'ACTIVE' ? 'فعّال' : 'متوقف'}</Badge>
             <em>{actionLabel}</em>
+            <AccountFigures countLabel={party.countLabel} breakdown={party.breakdown} lines={party.lines} />
           </Link>
         ))}
         {isLoading && parties.length === 0 && <p className="invoice-status-note">جارٍ البحث</p>}
@@ -98,6 +129,32 @@ export function AccountDirectory({ kind, title, hint, placeholder, emptyLabel, f
       </div>
       <DirectoryPager page={page} total={total} onPageChange={setPage} />
     </section>
+  );
+}
+
+function AccountFigures({ countLabel, breakdown, lines }: { readonly countLabel: string; readonly breakdown: readonly AccountBreakdown[]; readonly lines: readonly AccountFigureLine[] }): ReactElement {
+  return (
+    <span className="account-figures">
+      <span className="account-figure account-count">
+        <Icon name="box" size={14} />
+        {countLabel}
+        {breakdown.length > 0 && (
+          <span className="account-count-tip">
+            {breakdown.map((row) => (
+              <span key={row.label}>
+                {row.label} <b>{row.count}</b>
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+      {lines.map((line) => (
+        <span key={line.label} className="account-figure">
+          <Icon name="card" size={14} />
+          {line.label}: {line.text}
+        </span>
+      ))}
+    </span>
   );
 }
 

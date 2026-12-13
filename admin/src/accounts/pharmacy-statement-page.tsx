@@ -34,13 +34,13 @@ export function PharmacyStatementPage(): ReactElement {
   const { data, errorMessage, isLoading, reload } = useLoad(isValid ? `statement-${pharmacyId}` : 'statement-invalid', () => (isValid ? getPharmacyStatement(pharmacyId) : Promise.reject(new Error('invalid'))), (error) => (isValid ? describeAdminError(error) : ''));
   if (!isValid) {
     return (
-      <CatalogPage crumb="الحسابات" title="صيدلية غير صالحة" description="رقم الصيدلية غير مقبول." actionLabel="الحسابات" actionTo="/accounts">
+      <CatalogPage crumb="الحسابات" title="صيدلية غير صالحة" description="رقم الصيدلية غير مقبول." actionTo="/accounts" actionKind="back">
         <PageBanner message="رقم الصيدلية غير صالح." />
       </CatalogPage>
     );
   }
   return (
-    <CatalogPage crumb={`الحسابات / صيدلية ${pharmacyId}`} title={data?.pharmacyName ?? `صيدلية #${pharmacyId}`} description="المبالغ تبقى بعملة الفاتورة. تاريخ الاستحقاق هو وقت التسليم." actionLabel="الحسابات" actionTo="/accounts">
+    <CatalogPage crumb={`الحسابات / صيدلية ${pharmacyId}`} title={data?.pharmacyName ?? `صيدلية #${pharmacyId}`} description="المبالغ تبقى بعملة الفاتورة. تاريخ الاستحقاق هو وقت التسليم." actionTo="/accounts" actionKind="back">
       <PageBanner message={errorMessage} onRetry={reload} />
       {isLoading && !data && (
         <div className="ds-empty">

@@ -38,7 +38,8 @@ export class DriverAdminController {
   @ApiOperation({ summary: 'Search driver accounts' })
   async search(@Query() query: ListDriversQueryDto): Promise<PageResponse<DriverResponse>> {
     const page = await this.driverService.searchDrivers(query);
-    return new PageResponse(page.items.map((driver) => new DriverResponse(driver)), page.total, page.limit, page.offset);
+    const activity = query.activity === true ? await this.driverService.summarizeAccounts(page.items.map((driver) => driver.id)) : null;
+    return new PageResponse(page.items.map((driver) => new DriverResponse(driver, activity?.get(driver.id))), page.total, page.limit, page.offset);
   }
   /**
    * Reads one driver profile.

@@ -61,7 +61,7 @@ export function ManufacturerFormPage(): ReactElement {
     });
   };
   return (
-    <CatalogPage crumb="الكتالوج / الشركات المصنعة" title={isCreate ? 'إضافة شركة' : currentName || 'الشركة المصنعة'} description="إنشاء الشركة أو تعديل اسمها وحالتها.">
+    <CatalogPage crumb="الكتالوج / الشركات المصنعة" title={isCreate ? 'إضافة شركة' : currentName || 'الشركة المصنعة'} description="إنشاء الشركة أو تعديل اسمها وحالتها." actionTo="/manufacturers" actionKind="back">
       <PageBanner message={loaded.errorMessage || errorMessage} onRetry={loaded.reload} />
       <form className="compact-entity-form" onSubmit={save}>
         <SectionTitle index="01" title="بيانات الشركة المصنعة" note="الاسم مطلوب ويجب أن يكون فريداً" />

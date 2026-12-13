@@ -38,7 +38,7 @@ export function SalesReportPage(): ReactElement {
     setFilters({ ...period, pharmacyId: pharmacy?.id, ...(category ? { category: category as ProductCategory } : {}) });
   };
   return (
-    <CatalogPage crumb="التقارير / المبيعات" title="المبيعات" description="مجاميع الفواتير المسلّمة في الفترة. كل عملة تبقى كما خُزّنت على الفاتورة." actionLabel="كل التقارير" actionTo="/reports">
+    <CatalogPage crumb="التقارير / المبيعات" title="المبيعات" description="مجاميع الفواتير المسلّمة في الفترة. كل عملة تبقى كما خُزّنت على الفاتورة." actionTo="/reports" actionKind="back">
       <ReportPeriodForm
         from={from}
         to={to}

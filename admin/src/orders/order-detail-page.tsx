@@ -8,7 +8,7 @@ import { Badge } from '@/components/badge';
 import { DetailParts } from '@/components/detail-parts';
 import { CategoryLabel } from '@/components/category-label';
 import { Icon } from '@/components/icon';
-import { formatDateTime, formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
+import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { InvoiceReview } from '@/orders/invoice-review';
 import { OrderDispatch } from '@/orders/order-dispatch';
 import { formatMoney, invoiceStatusLabel, orderStatusLabel, rejectionSummary } from '@/orders/order-labels';
@@ -35,13 +35,13 @@ export function OrderDetailPage(): ReactElement {
   const selected = useMemo(() => selectInvoice(data?.order ?? null, invoiceId), [data, invoiceId]);
   if (!isValidOrder) {
     return (
-      <CatalogPage crumb="الطلبات" title="طلب غير صالح" description="رقم الطلب غير مقبول." actionLabel="كل الطلبات" actionTo="/orders">
+      <CatalogPage crumb="الطلبات" title="طلب غير صالح" description="رقم الطلب غير مقبول." actionTo="/orders" actionKind="back">
         <PageBanner message="رقم الطلب غير صالح." />
       </CatalogPage>
     );
   }
   return (
-    <CatalogPage crumb={`الطلبات / #${orderId}`} title={data ? data.order.pharmacyName : `طلب #${orderId}`} description="راجع كل فاتورة على حدة. موافقة فاتورة لا توافق الفواتير الأخرى." actionLabel="كل الطلبات" actionTo="/orders">
+    <CatalogPage crumb={`الطلبات / #${orderId}`} title={data ? data.order.pharmacyName : `طلب #${orderId}`} description="راجع كل فاتورة على حدة. موافقة فاتورة لا توافق الفواتير الأخرى." actionTo="/orders" actionKind="back">
       <PageBanner message={errorMessage} onRetry={reload} />
       {isLoading && !data && (
         <div className="ds-empty">
@@ -105,56 +105,75 @@ function OrderSummary({ order }: { readonly order: OrderRecord }): ReactElement 
   const initial = order.pharmacyName.trim().slice(0, 1) || 'ص';
   return (
     <section className="order-summary phase-order-summary">
-      <div>
-        <div className="order-title">
-          <span className="pharmacy-icon">{initial}</span>
-          <div>
-            <small>طلب #{order.id}</small>
-            <h5>{order.pharmacyName}</h5>
-            <p>
-              <DetailParts>
-                <span className="detail-part">
-                  <Icon name="user" size={14} />
-                  معرّف الصيدلية {order.pharmacyId}
-                </span>
-                <span>{formatDateTime(order.createdAt)}</span>
-                <Link to={`/accounts/pharmacies/${order.pharmacyId}`}>كشف الحساب</Link>
-              </DetailParts>
-            </p>
-            <button type="button" className="ds-btn ds-secondary print-button" onClick={() => printOrderDocument({ order })}>
-              <Icon name="printer" size={15} /> طباعة الطلب
-            </button>
-          </div>
+      <header className="order-identity">
+        <span className="pharmacy-icon">{initial}</span>
+        <div>
+          <h5>{order.pharmacyName}</h5>
+          <p>
+            <DetailParts>
+              <span className="detail-part">
+                <Icon name="user" size={14} />
+                معرّف الصيدلية: #{order.pharmacyId}
+              </span>
+              <span className="detail-part">
+                <Icon name="clock" size={14} />
+                {formatOrderStamp(order.createdAt)}
+              </span>
+              <Link className="order-account-link" to={`/accounts/pharmacies/${order.pharmacyId}`}>
+                <Icon name="eye" size={15} />
+                كشف الحساب
+              </Link>
+            </DetailParts>
+          </p>
         </div>
-      </div>
-      <div className="summary-stat">
-        <small>الحالة المحسوبة</small>
-        <Badge tone={tone}>{label}</Badge>
-        <em>لا تُعدَّل يدوياً</em>
-      </div>
-      <div className="summary-stat">
-        <small>عدد الفواتير</small>
-        <strong>{order.invoiceCount}</strong>
-      </div>
-      <div className="money-pair">
-        {order.totals.length === 0 && (
-          <span>
-            <small>الإجمالي</small>
-            <b>—</b>
-          </span>
-        )}
-        {order.totals.map((total, index) => (
-          <Fragment key={total.currency}>
-            {index > 0 && <i />}
+        <b className="order-number-pill">طلب #{order.id}</b>
+      </header>
+      <div className="order-stats">
+        <div className="summary-stat">
+          <small>الحالة المحسوبة</small>
+          <Badge tone={tone}>{label}</Badge>
+          <em>لا تُعدَّل يدوياً</em>
+        </div>
+        <div className="summary-stat">
+          <small>عدد الفواتير</small>
+          <strong>{order.invoiceCount}</strong>
+        </div>
+        <div className="money-pair">
+          {order.totals.length === 0 && (
             <span>
-              <small>{total.currency === 'USD' ? 'USD' : 'ل.س'}</small>
-              <b>{total.currency === 'SYP' ? formatSypAmount(total.amount) : formatGroupedDecimal(total.amount)}</b>
+              <small>الإجمالي</small>
+              <b>—</b>
             </span>
-          </Fragment>
-        ))}
+          )}
+          {order.totals.map((total, index) => (
+            <Fragment key={total.currency}>
+              {index > 0 && <i />}
+              <span>
+                <small>{total.currency === 'USD' ? 'USD' : 'ل.س'}</small>
+                <b>{total.currency === 'SYP' ? formatSypAmount(total.amount) : formatGroupedDecimal(total.amount)}</b>
+              </span>
+            </Fragment>
+          ))}
+        </div>
+        <div className="order-print">
+          <button type="button" className="ds-btn ds-secondary print-button" onClick={() => printOrderDocument({ order })}>
+            <Icon name="printer" size={15} /> طباعة الطلب
+          </button>
+        </div>
       </div>
     </section>
   );
+}
+
+function formatOrderStamp(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  const time = new Intl.DateTimeFormat('ar-SY', { hour: '2-digit', minute: '2-digit', hour12: true, numberingSystem: 'latn' }).format(date);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${time} ${day}/${month}/${date.getFullYear()}`;
 }
 
 function selectInvoice(order: OrderRecord | null, invoiceId: number | null): OrderRecord['invoices'][number] | null {

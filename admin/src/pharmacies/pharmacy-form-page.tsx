@@ -76,6 +76,8 @@ export function PharmacyFormPage(): ReactElement {
       crumb={isCreate ? 'الصيدليات / جديد' : 'الصيدليات / تعديل'}
       title={isCreate ? 'صيدلية جديدة' : values.name || 'تعديل الصيدلية'}
       description={isCreate ? 'هذا الحساب يصبح فعّالاً مباشرة لأن المسؤول هو من ينشئه.' : 'تعديل بيانات الصيدلية ورقم الدخول. اترك كلمة المرور فارغة للإبقاء على الحالية.'}
+      actionTo="/pharmacies"
+      actionKind="back"
     >
       <PageBanner message={governorates.errorMessage || areas.errorMessage || loaded.errorMessage || errorMessage} onRetry={governorates.reload} />
       <form className="catalog-form-section" onSubmit={save}>

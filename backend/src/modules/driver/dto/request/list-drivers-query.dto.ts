@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsOptional } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
 import { PageQueryDto } from '@/common/paging/page-query.dto';
 import { DriverLedgerFilter } from '@/modules/driver/enum/driver-ledger-filter.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
@@ -16,4 +17,9 @@ export class ListDriversQueryDto extends PageQueryDto {
   @IsOptional()
   @IsEnum(DriverLedgerFilter)
   ledger?: DriverLedgerFilter;
+  @ApiPropertyOptional({ description: 'Include trip counts and both-currency cash totals for each row.' })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => value === true || value === 'true')
+  @IsBoolean()
+  activity?: boolean;
 }

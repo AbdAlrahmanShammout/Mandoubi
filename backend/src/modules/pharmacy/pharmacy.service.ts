@@ -8,6 +8,7 @@ import { Page, normalizePage } from '@/common/paging/page';
 import { AreaService } from '@/modules/location/area.service';
 import { CreatePharmacyAccountServiceInput, ReviewPharmacyAccountServiceInput, UpdatePharmacyProfileServiceInput, UpdatePharmacyStatusServiceInput } from '@/modules/pharmacy/defs/pharmacy-service.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
+import { buildPharmacyAccountActivity, PharmacyAccountActivity } from '@/modules/pharmacy/helpers/build-pharmacy-account-activity.helper';
 import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
 import { PharmacySessionRepository } from '@/modules/pharmacy/repository/pharmacy-session.repository';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
@@ -72,6 +73,13 @@ export class PharmacyService {
     const page = normalizePage(input.limit, input.offset);
     const result = await this.pharmacyRepository.search({ ...input, ...page });
     return { ...result, ...page };
+  }
+  /**
+   * Order counts and both-currency balances for the pharmacies on one page.
+   */
+  async summarizeAccounts(pharmacyIds: readonly number[]): Promise<ReadonlyMap<number, PharmacyAccountActivity>> {
+    const sources = await this.pharmacyRepository.listAccountSources(pharmacyIds);
+    return buildPharmacyAccountActivity({ pharmacyIds, ...sources });
   }
   /**
    * Enables or disables a pharmacy that has already been approved.

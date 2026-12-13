@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { InvoiceStatus as StoredInvoiceStatus, Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
@@ -7,7 +7,11 @@ import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyProfile
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyMapper } from '@/modules/pharmacy/mapper/pharmacy.mapper';
 import { buildPharmacyLedgerWhere } from '@/modules/pharmacy/helpers/pharmacy-ledger-where.helper';
-import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
+import { PharmacyMoneySource, PharmacyOrderSource } from '@/modules/pharmacy/helpers/build-pharmacy-account-activity.helper';
+import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
+import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
+import { formatMoney } from '@/modules/product/helpers/syp-price.helper';
+import { PharmacyAccountSources, PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
 import { pharmacyDetailsInclude } from '@/modules/pharmacy/types/pharmacy-details.include';
 
 /**
@@ -55,6 +59,25 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
       this.prisma.pharmacy.count({ where }),
     ]);
     return { items: results.map((result) => PharmacyMapper.toEntity(result)), total };
+  }
+  /** Loads orders and delivered totals for the pharmacies on the current page. */
+  async listAccountSources(pharmacyIds: readonly number[]): Promise<PharmacyAccountSources> {
+    if (pharmacyIds.length === 0) {
+      return { orders: [], charges: [], payments: [] };
+    }
+    const ids = [...pharmacyIds];
+    const [orders, items, payments] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { pharmacyId: { in: ids } },
+        select: { pharmacyId: true, assignment: { select: { id: true } }, invoices: { select: { status: true } } },
+      }),
+      this.prisma.invoiceItem.findMany({
+        where: { invoice: { status: { in: [...DELIVERED_INVOICE_STATUSES] }, order: { pharmacyId: { in: ids } } } },
+        select: { currency: true, lineAmount: true, invoice: { select: { order: { select: { pharmacyId: true } } } } },
+      }),
+      this.prisma.payment.findMany({ where: { pharmacyId: { in: ids } }, select: { pharmacyId: true, currency: true, amount: true } }),
+    ]);
+    return { orders: orders.map(toOrderSource), charges: items.map(toChargeSource), payments: payments.map(toPaymentSource) };
   }
   /** Updates status on the given transaction and reloads the row with that client. */
   async updateStatus(input: UpdatePharmacyStatusRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null> {
@@ -119,6 +142,24 @@ function pharmacySearchTerms(search: string): Prisma.PharmacyWhereInput[] {
     terms.push({ id });
   }
   return terms;
+}
+
+const DELIVERED_INVOICE_STATUSES = [StoredInvoiceStatus.DELIVERED_PAID, StoredInvoiceStatus.DELIVERED_UNPAID] as const;
+
+function toOrderSource(order: { pharmacyId: number; assignment: { id: number } | null; invoices: readonly { status: StoredInvoiceStatus }[] }): PharmacyOrderSource {
+  return {
+    pharmacyId: order.pharmacyId,
+    hasAssignment: order.assignment !== null,
+    invoiceStatuses: order.invoices.map((invoice) => invoice.status as InvoiceStatus),
+  };
+}
+
+function toChargeSource(item: { currency: string; lineAmount: Prisma.Decimal; invoice: { order: { pharmacyId: number } } }): PharmacyMoneySource {
+  return { pharmacyId: item.invoice.order.pharmacyId, currency: item.currency as InvoiceCurrency, amount: formatMoney(item.lineAmount) };
+}
+
+function toPaymentSource(payment: { pharmacyId: number; currency: string; amount: Prisma.Decimal }): PharmacyMoneySource {
+  return { pharmacyId: payment.pharmacyId, currency: payment.currency as InvoiceCurrency, amount: formatMoney(payment.amount) };
 }
 
 function readPositiveId(search: string): number | null {

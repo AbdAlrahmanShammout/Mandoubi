@@ -167,7 +167,7 @@ a.ds-btn {
 }
 
 .page-banner {
-  margin: 16px 22px 0;
+  margin: 20px 28px 0;
 }
 
 .shell-welcome .next-task a {
@@ -275,17 +275,49 @@ a.icon-action {
   padding: 16px 32px;
 }
 
+.admin-app .catalog-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-app .catalog-trail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .admin-app .catalog-header small {
+  display: block;
   font-size: 13px;
 }
 
 .admin-app .catalog-header h4 {
   font-size: 26px;
-  margin: 4px 0;
+  margin: 2px 0;
 }
 
 .admin-app .catalog-header p {
   font-size: 14px;
+}
+
+.admin-app .catalog-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding-inline-end: 10px;
+  border-inline-end: 1px solid #d5ded9;
+  color: #3d4a46;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-app .catalog-back svg {
+  color: #5e6b67;
 }
 
 .admin-app .catalog-tools {
@@ -500,9 +532,50 @@ a.icon-action {
   font-size: 13px;
 }
 
-.admin-app .badge {
-  padding: 5px 10px;
+.admin-app td.cell-center > .status-menu {
+  margin-inline: auto;
+}
+
+.admin-app .status-menu {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.admin-app .status-menu-trigger {
+  cursor: pointer;
+  gap: 4px;
+}
+
+.admin-app .status-menu-list {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: max-content;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 18px #17231f18;
+}
+
+.admin-app .status-menu-list .badge {
+  justify-content: center;
+  cursor: pointer;
+  font: inherit;
   font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-app .status-menu-list .badge.is-current {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 .admin-app :is(td, span, h5, div):has(> .category-label) {
@@ -856,8 +929,47 @@ a.icon-action {
   grid-column: 1 / -1;
 }
 
+.admin-app .catalog-page > .catalog-form-section,
+.admin-app .settings-layout > .catalog-form-section,
+.admin-app .catalog-page > .ds-empty {
+  margin: 20px 28px;
+}
+
+.admin-app .catalog-product-form {
+  margin: 20px 28px 28px;
+  gap: 20px;
+}
+
+.admin-app .catalog-form-toolbar {
+  margin: 20px 28px 0;
+}
+
+.admin-app .exchange-layout,
+.admin-app .entity-form-layout {
+  margin: 20px 28px;
+  gap: 16px;
+}
+
+.admin-app .compact-entity-form {
+  width: min(560px, calc(100% - 56px));
+  margin: 20px 28px;
+}
+
+.admin-app .order-summary {
+  margin: 20px 28px 16px;
+}
+
+.admin-app .phase-order-summary {
+  margin: 20px 28px 0;
+}
+
+.admin-app .phase-invoice-layout {
+  margin: 16px 28px 0;
+  gap: 16px;
+}
+
 .admin-app .accounts-entry {
-  margin: 20px 22px;
+  margin: 20px 28px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
@@ -903,7 +1015,7 @@ a.icon-action {
 .admin-app .account-result {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 10px;
+  gap: 8px 10px;
   align-items: center;
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
@@ -936,6 +1048,114 @@ a.icon-action {
   margin-top: 2px;
   color: var(--muted);
   font-size: 12px;
+}
+
+.admin-app .account-result .account-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-app .account-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-app .account-address {
+  min-width: 0;
+  color: var(--muted);
+}
+
+.admin-app .account-address > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-app .account-meta > span + span::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  margin-inline: 8px;
+  border-radius: 50%;
+  background: #b7c0bc;
+  flex: 0 0 auto;
+}
+
+.admin-app .account-meta svg {
+  flex: 0 0 auto;
+  color: #8b9692;
+}
+
+.admin-app .account-phone {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.admin-app .account-figures {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.admin-app .account-figure {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: #f3f5f7;
+  color: #5e6b67;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.admin-app .account-figure svg {
+  flex: 0 0 auto;
+  color: #8b9692;
+}
+
+.admin-app .account-count {
+  position: relative;
+}
+
+.admin-app .account-count-tip {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  min-width: 132px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 18px #17231f18;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.admin-app .account-count:hover .account-count-tip,
+.admin-app .account-count:focus-within .account-count-tip {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-app .account-count-tip b {
+  display: inline;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .admin-app .account-result em {
@@ -1511,6 +1731,16 @@ a.icon-action {
   display: block;
   margin-top: 6px;
   color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-app :is(.ds-uploader, .image-upload, .ds-file-row, .current-product-image) :is(b, button, .ds-btn) {
+  font-size: 14px;
+}
+
+.admin-app :is(.ds-uploader, .image-upload, .ds-file-row, .current-product-image) :is(small, p),
+.admin-app :is(.product-image-preview, .product-image-large) small {
+  font-size: 13px;
 }
 
 .settings-inline-form {
@@ -1531,12 +1761,90 @@ a.icon-action {
 }
 
 .admin-app .order-dispatch {
-  margin: 16px 22px 22px;
+  margin: 16px 28px 22px;
   row-gap: 48px;
 }
 
 .admin-app .order-summary .print-button {
   margin-top: 16px;
+}
+
+.admin-app .phase-order-summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-app .order-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+}
+
+.admin-app .order-identity .pharmacy-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  font-size: 18px;
+}
+
+.admin-app .order-identity h5 {
+  margin: 0;
+  color: var(--ink);
+  font: 700 18px 'Noto Kufi Arabic';
+}
+
+.admin-app .order-identity p {
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-app .order-account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-app .order-number-pill {
+  margin-inline-start: auto;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-app .phase-order-summary > .order-stats {
+  display: grid;
+  grid-template-columns: 0.9fr 0.55fr 1.25fr auto;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  border-left: 0;
+}
+
+.admin-app .order-stats > div {
+  padding: 16px;
+  border-left: 1px solid var(--line);
+}
+
+.admin-app .order-stats > div:last-child {
+  display: flex;
+  align-items: center;
+  border-left: 0;
+}
+
+.admin-app .order-stats .print-button {
+  margin-top: 0;
 }
 
 .admin-app .signin-form > .primary {
@@ -1547,11 +1855,30 @@ a.icon-action {
   flex: 1;
 }
 
-.pharmacy-actions {
-  display: flex;
-  gap: 8px;
+.admin-app .simple-list-card .orders-table td {
+  height: auto;
+}
+
+.admin-app .orders-table td.pharmacy-actions {
+  display: table-cell;
+  height: auto;
+  vertical-align: middle;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.admin-app .orders-table td.pharmacy-actions > :is(a, button).status-switch {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
+  vertical-align: middle;
+  margin-inline: 4px;
+}
+
+.admin-app .ds-pagination > span,
+.admin-app .ds-pagination > label {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 a.status-switch {
@@ -1637,8 +1964,10 @@ a.status-switch {
 .admin-app .badge {
   border: 0;
   border-radius: 999px;
+  padding: 5px 10px;
   background: #f2f5f3;
   color: #66746f;
+  font-size: 12px;
 }
 
 .admin-app .badge-amber {
@@ -1684,10 +2013,14 @@ a.status-switch {
   border-color: color-mix(in srgb, #d97926 16%, white);
 }
 
+.admin-app .settings-layout {
+  padding-top: 28px;
+}
+
 .admin-app .settings-tabs {
   gap: 4px;
   width: fit-content;
-  margin-bottom: 18px;
+  margin: 0 32px 20px;
   padding: 6px;
   background: #e9eeeb;
   border-radius: 14px;

@@ -5,11 +5,16 @@ import { describeAdminError } from '@/api/admin-api-error';
 import type { DriverRecord } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
-import { Badge } from '@/components/badge';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { SegmentedFilter } from '@/components/segmented-filter';
+import { StatusMenu } from '@/components/status-menu';
 import { CatalogPage } from '@/shell/catalog-page';
+
+const DRIVER_STATUS_OPTIONS = [
+  { value: 'ACTIVE', label: 'فعّال', tone: 'green' },
+  { value: 'DISABLED', label: 'متوقف', tone: 'neutral' },
+] as const;
 
 /**
  * Every driver account, with a switch between active and disabled sign-in.
@@ -36,8 +41,7 @@ export function DriverListPage(): ReactElement {
   const drivers = loaded.data?.items ?? [];
   const total = loaded.data?.total ?? 0;
   const hasFilter = search.length > 0 || status !== 'ALL';
-  const changeAccess = (driver: DriverRecord): void => {
-    const nextStatus = driver.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+  const changeAccess = (driver: DriverRecord, nextStatus: DriverRecord['status']): void => {
     const isDisable = nextStatus === 'DISABLED';
     void confirm({
       title: isDisable ? 'إيقاف السائق؟' : 'تفعيل السائق؟',
@@ -103,13 +107,18 @@ export function DriverListPage(): ReactElement {
                 </td>
                 <td dir="ltr">{driver.mobileNumber}</td>
                 <td className="cell-center">
-                  <Badge tone={driver.status === 'ACTIVE' ? 'green' : 'neutral'}>{driver.status === 'ACTIVE' ? 'فعّال' : 'متوقف'}</Badge>
+                  <StatusMenu
+                    value={driver.status}
+                    options={DRIVER_STATUS_OPTIONS}
+                    onSelect={(next) => {
+                      if (next === 'ACTIVE' || next === 'DISABLED') {
+                        changeAccess(driver, next);
+                      }
+                    }}
+                  />
                 </td>
                 <td className="cell-center pharmacy-actions">
                   <Link className="status-switch enable" to={`/drivers/${driver.id}`}>تعديل</Link>
-                  <button type="button" className={`status-switch ${driver.status === 'ACTIVE' ? '' : 'enable'}`} onClick={() => changeAccess(driver)}>
-                    {driver.status === 'ACTIVE' ? 'إيقاف' : 'تفعيل'}
-                  </button>
                 </td>
               </tr>
             ))}

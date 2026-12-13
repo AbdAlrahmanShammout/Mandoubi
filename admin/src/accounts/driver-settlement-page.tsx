@@ -36,13 +36,13 @@ export function DriverSettlementPage(): ReactElement {
   const { data, errorMessage, isLoading, reload } = useLoad(isValid ? `driver-${driverId}` : 'driver-invalid', () => (isValid ? loadDriverAccount(driverId) : Promise.reject(new Error('invalid'))), (error) => (isValid ? describeAdminError(error) : ''));
   if (!isValid) {
     return (
-      <CatalogPage crumb="الحسابات" title="سائق غير صالح" description="رقم السائق غير مقبول." actionLabel="الحسابات" actionTo="/accounts">
+      <CatalogPage crumb="الحسابات" title="سائق غير صالح" description="رقم السائق غير مقبول." actionTo="/accounts" actionKind="back">
         <PageBanner message="رقم السائق غير صالح." />
       </CatalogPage>
     );
   }
   return (
-    <CatalogPage crumb={`الحسابات / سائق ${driverId}`} title={data?.position.driverName ?? `سائق #${driverId}`} description="مبلغ التسليم يساوي التحصيلات المختارة. الخادم يسجّل وقت التسليم." actionLabel="الحسابات" actionTo="/accounts">
+    <CatalogPage crumb={`الحسابات / سائق ${driverId}`} title={data?.position.driverName ?? `سائق #${driverId}`} description="مبلغ التسليم يساوي التحصيلات المختارة. الخادم يسجّل وقت التسليم." actionTo="/accounts" actionKind="back">
       <PageBanner message={errorMessage} onRetry={reload} />
       {isLoading && !data && (
         <div className="ds-empty">

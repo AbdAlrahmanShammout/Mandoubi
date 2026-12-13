@@ -31,7 +31,7 @@ export function DebtReportPage(): ReactElement {
     setPeriod(next);
   };
   return (
-    <CatalogPage crumb="التقارير / الديون" title="الديون" description="الأرصدة والفواتير غير المحصّلة هي الوضع الحالي. الدفعات هي ما سُجّل داخل الفترة. تاريخ الاستحقاق هو وقت التسليم." actionLabel="كل التقارير" actionTo="/reports">
+    <CatalogPage crumb="التقارير / الديون" title="الديون" description="الأرصدة والفواتير غير المحصّلة هي الوضع الحالي. الدفعات هي ما سُجّل داخل الفترة. تاريخ الاستحقاق هو وقت التسليم." actionTo="/reports" actionKind="back">
       <ReportPeriodForm from={from} to={to} errorMessage={formError} onFromChange={setFrom} onToChange={setTo} onSubmit={apply} />
       <PageBanner message={period ? errorMessage : ''} onRetry={reload} />
       {isLoading && !data && (

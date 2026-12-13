@@ -167,7 +167,7 @@ export function createProduct(input: ProductWriteInput): Promise<ProductRecord> 
   return request<ProductRecord>('/admin/products', { method: 'POST', body: input });
 }
 
-export function updateProduct(id: number, input: ProductWriteInput): Promise<ProductRecord> {
+export function updateProduct(id: number, input: Partial<ProductWriteInput>): Promise<ProductRecord> {
   return request<ProductRecord>(`/admin/products/${id}`, { method: 'PATCH', body: input });
 }
 
@@ -603,6 +603,9 @@ function toQuery(params: object): string {
     }
     if (typeof value === 'number') {
       search.set(key, String(value));
+    }
+    if (value === true) {
+      search.set(key, 'true');
     }
   });
   const query = search.toString();

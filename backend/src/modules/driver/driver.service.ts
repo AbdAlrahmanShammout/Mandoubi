@@ -6,6 +6,7 @@ import { ResourceNotFoundException } from '@/common/exceptions/resource-not-foun
 import { Page, normalizePage } from '@/common/paging/page';
 import { CreateDriverAccountServiceInput, UpdateDriverProfileServiceInput, UpdateDriverStatusServiceInput } from '@/modules/driver/defs/driver-service.defs';
 import { DriverEntity } from '@/modules/driver/entity/driver.entity';
+import { buildDriverAccountActivity, DriverAccountActivity } from '@/modules/driver/helpers/build-driver-account-activity.helper';
 import { DriverRepository, DriverSearchInput } from '@/modules/driver/repository/driver.repository';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
@@ -59,6 +60,13 @@ export class DriverService {
     const page = normalizePage(input.limit, input.offset);
     const result = await this.driverRepository.search({ ...input, ...page });
     return { ...result, ...page };
+  }
+  /**
+   * Trip counts and both-currency cash totals for the drivers on one page.
+   */
+  async summarizeAccounts(driverIds: readonly number[]): Promise<ReadonlyMap<number, DriverAccountActivity>> {
+    const sources = await this.driverRepository.listAccountSources(driverIds);
+    return buildDriverAccountActivity({ driverIds, ...sources });
   }
   /**
    * Changes the driver profile status and the linked credential together.

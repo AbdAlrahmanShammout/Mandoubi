@@ -114,12 +114,37 @@ export function Icon({ name, size = 18 }: IconProps): ReactElement {
         <path d="M11 18h2" />
       </>
     ),
+    pin: (
+      <>
+        <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" />
+        <circle cx="12" cy="10" r="2.4" />
+      </>
+    ),
     check: <path d="m5 12 4 4L19 6" />,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     user: (
       <>
         <circle cx="12" cy="8" r="4" />
         <path d="M5 21c.5-4.3 3-6.5 7-6.5s6.5 2.2 7 6.5" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    box: (
+      <>
+        <path d="M3 8 12 3l9 5-9 5z" />
+        <path d="M3 8v8l9 5 9-5V8" />
+        <path d="M12 13v8" />
+      </>
+    ),
+    card: (
+      <>
+        <rect x="2.5" y="5" width="19" height="14" rx="2" />
+        <path d="M2.5 10h19" />
       </>
     ),
     filter: <path d="M3 5h18l-7 8v6l-4 2v-8z" />,

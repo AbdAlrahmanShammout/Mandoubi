@@ -2,11 +2,18 @@ import { TransactionContext } from '@/common/base/transaction-context';
 import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyProfileRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyLedgerFilter } from '@/modules/pharmacy/enum/pharmacy-ledger-filter.enum';
+import { PharmacyMoneySource, PharmacyOrderSource } from '@/modules/pharmacy/helpers/build-pharmacy-account-activity.helper';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
 /**
- * Pharmacy search applied before the page is cut.
+ * Orders and money rows for one page of pharmacy account cards.
  */
+export interface PharmacyAccountSources {
+  readonly orders: readonly PharmacyOrderSource[];
+  readonly charges: readonly PharmacyMoneySource[];
+  readonly payments: readonly PharmacyMoneySource[];
+}
+
 export interface PharmacySearchInput {
   readonly search?: string;
   readonly status?: AccountStatus;
@@ -27,6 +34,8 @@ export abstract class PharmacyRepository {
   abstract findByMobileNumber(mobileNumber: string): Promise<PharmacyEntity | null>;
   /** Returns one page of pharmacies matching name, mobile, address, or id, plus the full match count. */
   abstract search(input: PharmacySearchInput): Promise<{ readonly items: readonly PharmacyEntity[]; readonly total: number }>;
+  /** Loads the orders and money used to summarise the given pharmacy accounts. */
+  abstract listAccountSources(pharmacyIds: readonly number[]): Promise<PharmacyAccountSources>;
   /** Updates status and returns the pharmacy, or null when it is missing. */
   abstract updateStatus(input: UpdatePharmacyStatusRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null>;
   /** Stores an approval or rejection and returns the pharmacy, or null when it is missing. */

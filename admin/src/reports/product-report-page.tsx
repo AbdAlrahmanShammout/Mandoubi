@@ -30,7 +30,7 @@ export function ProductReportPage(): ReactElement {
     setPeriod(next);
   };
   return (
-    <CatalogPage crumb="التقارير / المنتجات" title="المنتجات والمخزون" description="ترتيب البيع من الفترة. الكميات هي المتاح الآن في كل مستودع." actionLabel="كل التقارير" actionTo="/reports">
+    <CatalogPage crumb="التقارير / المنتجات" title="المنتجات والمخزون" description="ترتيب البيع من الفترة. الكميات هي المتاح الآن في كل مستودع." actionTo="/reports" actionKind="back">
       <ReportPeriodForm from={from} to={to} errorMessage={formError} onFromChange={setFrom} onToChange={setTo} onSubmit={apply} />
       <PageBanner message={period ? errorMessage : ''} onRetry={reload} />
       {isLoading && !data && (

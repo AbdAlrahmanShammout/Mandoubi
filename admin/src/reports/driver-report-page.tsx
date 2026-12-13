@@ -17,7 +17,7 @@ import { CatalogPage } from '@/shell/catalog-page';
 export function DriverReportPage(): ReactElement {
   const { data, errorMessage, isLoading, reload } = useLoad('driver-report', getDriverReport, describeAdminError);
   return (
-    <CatalogPage crumb="التقارير / السائقون" title="السائقون" description="نفس أعداد التسليم والمبالغ المحفوظة في تسوية السائق، لكل سائق يعيده التقرير." actionLabel="كل التقارير" actionTo="/reports">
+    <CatalogPage crumb="التقارير / السائقون" title="السائقون" description="نفس أعداد التسليم والمبالغ المحفوظة في تسوية السائق، لكل سائق يعيده التقرير." actionTo="/reports" actionKind="back">
       <PageBanner message={errorMessage} onRetry={reload} />
       {isLoading && !data && (
         <div className="ds-empty">
