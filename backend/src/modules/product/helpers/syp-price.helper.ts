@@ -18,6 +18,16 @@ export function formatMoney(value: Prisma.Decimal): string {
 }
 
 /**
+ * Renders a stored money value, or null when that currency was not entered.
+ */
+export function formatOptionalMoney(value: Prisma.Decimal | null): string | null {
+  if (value === null) {
+    return null;
+  }
+  return formatMoney(value);
+}
+
+/**
  * Multiplies a unit price by a quantity and rounds to cents.
  */
 export function multiplyMoney(unitPrice: string, quantity: number): string {

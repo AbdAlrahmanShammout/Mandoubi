@@ -34,10 +34,10 @@ export class ProductPrismaRepository extends ProductRepository {
           minimumOrderQuantity: input.minimumOrderQuantity,
           maximumOrderQuantity: input.maximumOrderQuantity,
           lowQuantityThreshold: input.lowQuantityThreshold,
-          pharmacyPriceUsd: new Prisma.Decimal(input.pharmacyPriceUsd),
-          pharmacyPriceSyp: new Prisma.Decimal(input.pharmacyPriceSyp),
-          consumerPriceUsd: new Prisma.Decimal(input.consumerPriceUsd),
-          consumerPriceSyp: new Prisma.Decimal(input.consumerPriceSyp),
+          pharmacyPriceUsd: toMoneyColumn(input.pharmacyPriceUsd),
+          pharmacyPriceSyp: toMoneyColumn(input.pharmacyPriceSyp),
+          consumerPriceUsd: toMoneyColumn(input.consumerPriceUsd),
+          consumerPriceSyp: toMoneyColumn(input.consumerPriceSyp),
           calculateSypFromRate: input.calculateSypFromRate,
           invoiceCurrency: input.invoiceCurrency,
           category: input.category,
@@ -152,6 +152,9 @@ export class ProductPrismaRepository extends ProductRepository {
       select: { id: true, pharmacyPriceUsd: true, consumerPriceUsd: true },
     });
     for (const product of products) {
+      if (product.pharmacyPriceUsd === null || product.consumerPriceUsd === null) {
+        continue;
+      }
       await client.product.update({
         where: { id: product.id },
         data: {
@@ -163,12 +166,16 @@ export class ProductPrismaRepository extends ProductRepository {
   }
 }
 
+function toMoneyColumn(value: string | null): Prisma.Decimal | null {
+  return value === null ? null : new Prisma.Decimal(value);
+}
+
 function priceColumns(input: UpdateProductRepoInput): Prisma.ProductUpdateManyMutationInput {
   return {
-    ...(input.pharmacyPriceUsd !== undefined ? { pharmacyPriceUsd: new Prisma.Decimal(input.pharmacyPriceUsd) } : {}),
-    ...(input.pharmacyPriceSyp !== undefined ? { pharmacyPriceSyp: new Prisma.Decimal(input.pharmacyPriceSyp) } : {}),
-    ...(input.consumerPriceUsd !== undefined ? { consumerPriceUsd: new Prisma.Decimal(input.consumerPriceUsd) } : {}),
-    ...(input.consumerPriceSyp !== undefined ? { consumerPriceSyp: new Prisma.Decimal(input.consumerPriceSyp) } : {}),
+    ...(input.pharmacyPriceUsd !== undefined ? { pharmacyPriceUsd: toMoneyColumn(input.pharmacyPriceUsd) } : {}),
+    ...(input.pharmacyPriceSyp !== undefined ? { pharmacyPriceSyp: toMoneyColumn(input.pharmacyPriceSyp) } : {}),
+    ...(input.consumerPriceUsd !== undefined ? { consumerPriceUsd: toMoneyColumn(input.consumerPriceUsd) } : {}),
+    ...(input.consumerPriceSyp !== undefined ? { consumerPriceSyp: toMoneyColumn(input.consumerPriceSyp) } : {}),
     ...(input.calculateSypFromRate !== undefined ? { calculateSypFromRate: input.calculateSypFromRate } : {}),
     ...(input.invoiceCurrency !== undefined ? { invoiceCurrency: input.invoiceCurrency } : {}),
     ...(input.category !== undefined ? { category: input.category } : {}),

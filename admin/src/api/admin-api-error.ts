@@ -56,8 +56,14 @@ export function describeAdminError(error: unknown): string {
   if (error.code === 'OFFER_INVALID') {
     return 'العرض الفعّال يحتاج وحدات مدفوعة ومجانية وتاريخ نهاية بعد البداية.';
   }
-  if (error.code === 'SYP_PRICE_REQUIRED' || error.code === 'USD_PRICE_REQUIRED') {
-    return 'أسعار الدولار والليرة مطلوبة عندما يكون حساب سعر الصرف متوقفاً.';
+  if (error.code === 'USD_PRICE_REQUIRED') {
+    return 'أسعار الدولار مطلوبة لعملة الفاتورة أو لحساب الليرة.';
+  }
+  if (error.code === 'SYP_PRICE_REQUIRED') {
+    return 'أسعار الليرة مطلوبة لعملة الفاتورة.';
+  }
+  if (error.code === 'PRICE_INVALID') {
+    return 'أدخل سعراً أكبر من صفر.';
   }
   if (error.code === 'INSUFFICIENT_STOCK') {
     return 'الكمية المتاحة في المستودع المسجّل على الفاتورة لا تكفي للموافقة.';

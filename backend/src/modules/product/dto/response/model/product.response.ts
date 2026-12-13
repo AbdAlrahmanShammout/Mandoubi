@@ -30,14 +30,14 @@ export class ProductResponse extends BaseModelResponse {
   readonly maximumOrderQuantity: number;
   @ApiProperty({ example: 5 })
   readonly lowQuantityThreshold: number;
-  @ApiProperty({ example: '2.50' })
-  readonly pharmacyPriceUsd: string;
-  @ApiProperty({ example: '40000.00' })
-  readonly pharmacyPriceSyp: string;
-  @ApiProperty({ example: '3.00' })
-  readonly consumerPriceUsd: string;
-  @ApiProperty({ example: '50000.00' })
-  readonly consumerPriceSyp: string;
+  @ApiProperty({ example: '2.50', nullable: true })
+  readonly pharmacyPriceUsd: string | null;
+  @ApiProperty({ example: '40000.00', nullable: true })
+  readonly pharmacyPriceSyp: string | null;
+  @ApiProperty({ example: '3.00', nullable: true })
+  readonly consumerPriceUsd: string | null;
+  @ApiProperty({ example: '50000.00', nullable: true })
+  readonly consumerPriceSyp: string | null;
   @ApiProperty({ example: false })
   readonly calculateSypFromRate: boolean;
   @ApiProperty({ enum: InvoiceCurrency, example: InvoiceCurrency.SYP })

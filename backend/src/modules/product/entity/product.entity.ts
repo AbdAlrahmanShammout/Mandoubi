@@ -19,10 +19,10 @@ export class ProductEntity extends BaseEntity {
   minimumOrderQuantity!: number;
   maximumOrderQuantity!: number;
   lowQuantityThreshold!: number;
-  pharmacyPriceUsd!: string;
-  pharmacyPriceSyp!: string;
-  consumerPriceUsd!: string;
-  consumerPriceSyp!: string;
+  pharmacyPriceUsd!: string | null;
+  pharmacyPriceSyp!: string | null;
+  consumerPriceUsd!: string | null;
+  consumerPriceSyp!: string | null;
   calculateSypFromRate!: boolean;
   invoiceCurrency!: InvoiceCurrency;
   category!: ProductCategory;

@@ -96,14 +96,32 @@ export function ProductFormPage(): ReactElement {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
+  const [rateNotice, setRateNotice] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const current = draft ?? toDraft(product.data);
   const activeManufacturers = (manufacturers.data ?? []).filter((manufacturer) => manufacturer.status === 'ACTIVE' || manufacturer.id === product.data?.manufacturerId);
   const warehouseOptions = warehouses.data ?? [];
   const pharmacySyp = current.calculateSypFromRate ? previewSypPrice(current.pharmacyPriceUsd, rate.data?.usdToSyp ?? '') : current.pharmacyPriceSyp;
   const consumerSyp = current.calculateSypFromRate ? previewSypPrice(current.consumerPriceUsd, rate.data?.usdToSyp ?? '') : current.consumerPriceSyp;
+  const usdRequired = current.invoiceCurrency === 'USD' || current.calculateSypFromRate;
+  const sypRequired = current.invoiceCurrency === 'SYP' && !current.calculateSypFromRate;
   const update = (patch: Partial<ProductDraft>): void => {
     setDraft({ ...current, ...patch });
+  };
+  const changeDollar = (patch: Partial<ProductDraft>): void => {
+    const next = { ...current, ...patch };
+    if (normalizeMoney(next.pharmacyPriceUsd) && normalizeMoney(next.consumerPriceUsd)) {
+      setRateNotice('');
+    }
+    update(patch);
+  };
+  const requestRateCalculation = (on: boolean): void => {
+    if (on && (!normalizeMoney(current.pharmacyPriceUsd) || !normalizeMoney(current.consumerPriceUsd))) {
+      setRateNotice('الرجاء عبّي سعر الدولار أولاً');
+      return;
+    }
+    setRateNotice('');
+    update({ calculateSypFromRate: on });
   };
   const chooseImage = (event: ChangeEvent<HTMLInputElement>): void => {
     const file = event.target.files?.[0];
@@ -195,17 +213,18 @@ export function ProductFormPage(): ReactElement {
           </div>
         </section>
         <section className="catalog-form-section">
-          <SectionTitle index="03" title="الأسعار وعملة الفاتورة" note="مبالغ مستقلة لكل عملة" />
+          <SectionTitle index="03" title="الأسعار وعملة الفاتورة" note="المطلوب هو سعر عملة الفاتورة فقط" />
           <div className="switch-row">
             <span>
               <b>حساب الليرة من سعر الصرف</b>
-              <small>{current.calculateSypFromRate ? `مفعّل — ${rate.data ? `${formatGroupedDecimal(rate.data.usdToSyp)} ل.س لكل دولار` : 'لم يُحدَّد سعر صرف بعد'}` : 'متوقف — أسعار الليرة قابلة للتعديل'}</small>
+              <small>{current.calculateSypFromRate ? `مفعّل — ${rate.data ? `${formatGroupedDecimal(rate.data.usdToSyp)} ل.س لكل دولار` : 'لم يُحدَّد سعر صرف بعد'}` : 'متوقف — يحتاج سعر دولار قبل التفعيل'}</small>
             </span>
-            <Toggle on={current.calculateSypFromRate} label="حساب الليرة من سعر الصرف" onChange={(on) => update({ calculateSypFromRate: on })} />
+            <Toggle on={current.calculateSypFromRate} label="حساب الليرة من سعر الصرف" onChange={requestRateCalculation} />
           </div>
+          {rateNotice ? <p className="form-error">{rateNotice}</p> : null}
           <div className="price-grid">
-            <PricePair title="سعر الصيدلية" usd={current.pharmacyPriceUsd} syp={pharmacySyp} locked={current.calculateSypFromRate} usdError={fieldErrors.pharmacyPriceUsd} sypError={fieldErrors.pharmacyPriceSyp} onUsd={(value) => update({ pharmacyPriceUsd: value })} onSyp={(value) => update({ pharmacyPriceSyp: value })} />
-            <PricePair title="سعر المستهلك" usd={current.consumerPriceUsd} syp={consumerSyp} locked={current.calculateSypFromRate} usdError={fieldErrors.consumerPriceUsd} sypError={fieldErrors.consumerPriceSyp} onUsd={(value) => update({ consumerPriceUsd: value })} onSyp={(value) => update({ consumerPriceSyp: value })} />
+            <PricePair title="سعر الصيدلية" usd={current.pharmacyPriceUsd} syp={pharmacySyp} locked={current.calculateSypFromRate} usdRequired={usdRequired} sypRequired={sypRequired} usdError={fieldErrors.pharmacyPriceUsd} sypError={fieldErrors.pharmacyPriceSyp} onUsd={(value) => changeDollar({ pharmacyPriceUsd: value })} onSyp={(value) => update({ pharmacyPriceSyp: value })} />
+            <PricePair title="سعر المستهلك" usd={current.consumerPriceUsd} syp={consumerSyp} locked={current.calculateSypFromRate} usdRequired={usdRequired} sypRequired={sypRequired} usdError={fieldErrors.consumerPriceUsd} sypError={fieldErrors.consumerPriceSyp} onUsd={(value) => changeDollar({ consumerPriceUsd: value })} onSyp={(value) => update({ consumerPriceSyp: value })} />
             <div className="invoice-currency">
               <h6>عملة الفاتورة <b>*</b></h6>
               <p>تُحفظ مع الفاتورة عند الطلب.</p>
@@ -283,14 +302,14 @@ function ImageSection({ isCreate, currentImage, imageName, onChoose }: { readonl
   );
 }
 
-function PricePair({ title, usd, syp, locked, usdError, sypError, onUsd, onSyp }: { readonly title: string; readonly usd: string; readonly syp: string; readonly locked: boolean; readonly usdError?: string; readonly sypError?: string; readonly onUsd: (value: string) => void; readonly onSyp: (value: string) => void }): ReactElement {
+function PricePair({ title, usd, syp, locked, usdRequired, sypRequired, usdError, sypError, onUsd, onSyp }: { readonly title: string; readonly usd: string; readonly syp: string; readonly locked: boolean; readonly usdRequired: boolean; readonly sypRequired: boolean; readonly usdError?: string; readonly sypError?: string; readonly onUsd: (value: string) => void; readonly onSyp: (value: string) => void }): ReactElement {
   return (
     <div>
-      <h6>{title} <b>*</b></h6>
-      <Field label="دولار أمريكي" error={usdError}>
+      <h6>{title}</h6>
+      <Field label="دولار أمريكي" required={usdRequired} error={usdError}>
         <span className="currency-input"><i>USD</i><input value={usd} onChange={(event) => onUsd(event.target.value)} inputMode="decimal" /></span>
       </Field>
-      <Field label="ليرة سورية" error={sypError}>
+      <Field label="ليرة سورية" required={sypRequired} error={sypError}>
         <span className="currency-input"><i>ل.س</i><input value={syp} readOnly={locked} onChange={(event) => onSyp(formatSypInput(event.target.value))} inputMode="numeric" /></span>
       </Field>
     </div>
@@ -379,10 +398,10 @@ function toDraft(product: ProductRecord | null): ProductDraft {
     availability: product.availability,
     status: product.status,
     calculateSypFromRate: product.calculateSypFromRate,
-    pharmacyPriceUsd: product.pharmacyPriceUsd,
-    pharmacyPriceSyp: formatSypAmount(product.pharmacyPriceSyp),
-    consumerPriceUsd: product.consumerPriceUsd,
-    consumerPriceSyp: formatSypAmount(product.consumerPriceSyp),
+    pharmacyPriceUsd: product.pharmacyPriceUsd ?? '',
+    pharmacyPriceSyp: product.pharmacyPriceSyp === null ? '' : formatSypAmount(product.pharmacyPriceSyp),
+    consumerPriceUsd: product.consumerPriceUsd ?? '',
+    consumerPriceSyp: product.consumerPriceSyp === null ? '' : formatSypAmount(product.consumerPriceSyp),
     invoiceCurrency: product.invoiceCurrency,
     minimumOrderQuantity: String(product.minimumOrderQuantity),
     maximumOrderQuantity: String(product.maximumOrderQuantity),
@@ -409,14 +428,16 @@ function buildProduct(draft: ProductDraft, isCreate: boolean): { readonly input:
   if (draft.barcode.trim().length < 4) errors.barcode = 'الباركود مطلوب.';
   if (!draft.manufacturerId) errors.manufacturerId = 'اختر شركة مصنّعة.';
   if (draft.activeIngredient.trim().length < 2) errors.activeIngredient = 'المادة الفعالة مطلوبة.';
-  const pharmacyUsd = normalizeMoney(draft.pharmacyPriceUsd);
-  const consumerUsd = normalizeMoney(draft.consumerPriceUsd);
-  const pharmacySyp = normalizeMoney(draft.pharmacyPriceSyp);
-  const consumerSyp = normalizeMoney(draft.consumerPriceSyp);
-  if (!pharmacyUsd) errors.pharmacyPriceUsd = 'أدخل سعراً أكبر من صفر.';
-  if (!consumerUsd) errors.consumerPriceUsd = 'أدخل سعراً أكبر من صفر.';
-  if (!draft.calculateSypFromRate && !pharmacySyp) errors.pharmacyPriceSyp = 'سعر الليرة مطلوب.';
-  if (!draft.calculateSypFromRate && !consumerSyp) errors.consumerPriceSyp = 'سعر الليرة مطلوب.';
+  const usdRequired = draft.invoiceCurrency === 'USD' || draft.calculateSypFromRate;
+  const sypRequired = draft.invoiceCurrency === 'SYP' && !draft.calculateSypFromRate;
+  const pharmacyUsd = readTypedMoney(draft.pharmacyPriceUsd, usdRequired, 'سعر الدولار مطلوب.');
+  const consumerUsd = readTypedMoney(draft.consumerPriceUsd, usdRequired, 'سعر الدولار مطلوب.');
+  const pharmacySyp = readTypedMoney(draft.pharmacyPriceSyp, sypRequired, 'سعر الليرة مطلوب.');
+  const consumerSyp = readTypedMoney(draft.consumerPriceSyp, sypRequired, 'سعر الليرة مطلوب.');
+  if (pharmacyUsd.error) errors.pharmacyPriceUsd = pharmacyUsd.error;
+  if (consumerUsd.error) errors.consumerPriceUsd = consumerUsd.error;
+  if (pharmacySyp.error) errors.pharmacyPriceSyp = pharmacySyp.error;
+  if (consumerSyp.error) errors.consumerPriceSyp = consumerSyp.error;
   const minimum = readInteger(draft.minimumOrderQuantity, 1);
   const maximum = readInteger(draft.maximumOrderQuantity, 1);
   const threshold = readInteger(draft.lowQuantityThreshold, 0);
@@ -432,7 +453,7 @@ function buildProduct(draft: ProductDraft, isCreate: boolean): { readonly input:
     if (!starts) errors.offerStartsAt = 'تاريخ البداية مطلوب.';
     if (!ends || (starts && new Date(ends) <= new Date(starts))) errors.offerEndsAt = 'تاريخ النهاية يجب أن يكون بعد البداية.';
   }
-  if (Object.keys(errors).length > 0 || !pharmacyUsd || !consumerUsd || minimum === null || maximum === null || threshold === null) {
+  if (Object.keys(errors).length > 0 || minimum === null || maximum === null || threshold === null) {
     return { errors };
   }
   const input: ProductWriteInput = {
@@ -443,14 +464,15 @@ function buildProduct(draft: ProductDraft, isCreate: boolean): { readonly input:
     minimumOrderQuantity: minimum,
     maximumOrderQuantity: maximum,
     lowQuantityThreshold: threshold,
-    pharmacyPriceUsd: pharmacyUsd,
-    consumerPriceUsd: consumerUsd,
+    pharmacyPriceUsd: pharmacyUsd.amount,
+    consumerPriceUsd: consumerUsd.amount,
+    pharmacyPriceSyp: draft.calculateSypFromRate ? null : pharmacySyp.amount,
+    consumerPriceSyp: draft.calculateSypFromRate ? null : consumerSyp.amount,
     calculateSypFromRate: draft.calculateSypFromRate,
     invoiceCurrency: draft.invoiceCurrency,
     category: draft.category,
     offerActive: draft.offerActive,
     ...(isCreate ? {} : { availability: draft.availability, status: draft.status }),
-    ...(draft.calculateSypFromRate ? {} : { pharmacyPriceSyp: pharmacySyp ?? undefined, consumerPriceSyp: consumerSyp ?? undefined }),
     ...(draft.offerActive ? {
       offerPaidUnits: readInteger(draft.offerPaidUnits, 1) ?? undefined,
       offerFreeUnits: readInteger(draft.offerFreeUnits, 1) ?? undefined,
@@ -462,6 +484,17 @@ function buildProduct(draft: ProductDraft, isCreate: boolean): { readonly input:
     return { input: { ...input, stocks }, stocks };
   }
   return { input, stocks };
+}
+
+function readTypedMoney(value: string, required: boolean, requiredMessage: string): { readonly amount: string | null; readonly error: string | null } {
+  if (value.trim().length === 0) {
+    return { amount: null, error: required ? requiredMessage : null };
+  }
+  const amount = normalizeMoney(value);
+  if (!amount) {
+    return { amount: null, error: 'أدخل سعراً أكبر من صفر.' };
+  }
+  return { amount, error: null };
 }
 
 function readStocks(stocks: readonly StockDraft[], errors: Record<string, string>): ProductStockInput[] {

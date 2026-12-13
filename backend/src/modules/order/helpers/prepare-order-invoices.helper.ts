@@ -20,10 +20,10 @@ export interface OrderableProduct {
   readonly minimumOrderQuantity: number;
   readonly maximumOrderQuantity: number;
   readonly invoiceCurrency: InvoiceCurrency;
-  readonly pharmacyPriceUsd: string;
-  readonly pharmacyPriceSyp: string;
-  readonly consumerPriceUsd: string;
-  readonly consumerPriceSyp: string;
+  readonly pharmacyPriceUsd: string | null;
+  readonly pharmacyPriceSyp: string | null;
+  readonly consumerPriceUsd: string | null;
+  readonly consumerPriceSyp: string | null;
   readonly offerActive: boolean;
   readonly offerPaidUnits: number | null;
   readonly offerFreeUnits: number | null;
@@ -138,8 +138,11 @@ function isOfferInForce(product: OrderableProduct, now: Date): boolean {
 }
 
 function snapshotPrice(product: OrderableProduct): { currency: InvoiceCurrency; unitPrice: string; consumerUnitPrice: string } {
-  if (product.invoiceCurrency === InvoiceCurrency.USD) {
-    return { currency: InvoiceCurrency.USD, unitPrice: product.pharmacyPriceUsd, consumerUnitPrice: product.consumerPriceUsd };
+  const usesUsd = product.invoiceCurrency === InvoiceCurrency.USD;
+  const unitPrice = usesUsd ? product.pharmacyPriceUsd : product.pharmacyPriceSyp;
+  const consumerUnitPrice = usesUsd ? product.consumerPriceUsd : product.consumerPriceSyp;
+  if (unitPrice === null || consumerUnitPrice === null) {
+    throw new InvalidStateException({ message: 'The invoice currency price is missing', code: 'INVOICE_PRICE_MISSING' });
   }
-  return { currency: InvoiceCurrency.SYP, unitPrice: product.pharmacyPriceSyp, consumerUnitPrice: product.consumerPriceSyp };
+  return { currency: product.invoiceCurrency, unitPrice, consumerUnitPrice };
 }

@@ -20,7 +20,7 @@ import { ProductStatus } from '@/modules/product/enum/product-status.enum';
 import { ProductStockSelection, assertOrderLimits, normalizeProductStocks } from '@/modules/product/helpers/normalize-product-stocks.helper';
 import { preserveReservedStock } from '@/modules/product/helpers/preserve-reserved-stock.helper';
 import { OfferSelection, resolveProductOffer } from '@/modules/product/helpers/product-offer.helper';
-import { calculateSypPrice } from '@/modules/product/helpers/syp-price.helper';
+import { selectProductPrices } from '@/modules/product/helpers/select-product-prices.helper';
 import { ProductStockRepository } from '@/modules/product/repository/product-stock.repository';
 import { ProductRepository } from '@/modules/product/repository/product.repository';
 import { WarehouseService } from '@/modules/warehouse/warehouse.service';
@@ -29,10 +29,10 @@ import { WarehouseService } from '@/modules/warehouse/warehouse.service';
  * Input for a new product. The primary warehouse is chosen from the stock lines.
  */
 interface PriceSelection {
-  readonly pharmacyPriceUsd?: string;
-  readonly pharmacyPriceSyp?: string;
-  readonly consumerPriceUsd?: string;
-  readonly consumerPriceSyp?: string;
+  readonly pharmacyPriceUsd?: string | null;
+  readonly pharmacyPriceSyp?: string | null;
+  readonly consumerPriceUsd?: string | null;
+  readonly consumerPriceSyp?: string | null;
   readonly calculateSypFromRate?: boolean;
   readonly invoiceCurrency?: InvoiceCurrency;
 }
@@ -269,28 +269,21 @@ export class ProductService {
   }
   private async resolvePrices(input: PriceSelection, current?: ProductEntity): Promise<ResolvedProductPrices> {
     const calculateSypFromRate = input.calculateSypFromRate ?? current?.calculateSypFromRate ?? false;
-    const pharmacyPriceUsd = this.readAmount(input.pharmacyPriceUsd ?? current?.pharmacyPriceUsd, 'USD_PRICE_REQUIRED');
-    const consumerPriceUsd = this.readAmount(input.consumerPriceUsd ?? current?.consumerPriceUsd, 'USD_PRICE_REQUIRED');
     const invoiceCurrency = input.invoiceCurrency ?? current?.invoiceCurrency ?? InvoiceCurrency.SYP;
-    if (calculateSypFromRate) {
-      const usdToSyp = await this.exchangeRateService.requireUsdToSyp();
-      return {
-        pharmacyPriceUsd,
-        consumerPriceUsd,
-        pharmacyPriceSyp: calculateSypPrice(pharmacyPriceUsd, usdToSyp),
-        consumerPriceSyp: calculateSypPrice(consumerPriceUsd, usdToSyp),
-        calculateSypFromRate: true,
-        invoiceCurrency,
-      };
-    }
-    return {
+    const pharmacyPriceUsd = this.readOptionalAmount(input.pharmacyPriceUsd, current?.pharmacyPriceUsd);
+    const consumerPriceUsd = this.readOptionalAmount(input.consumerPriceUsd, current?.consumerPriceUsd);
+    const pharmacyPriceSyp = this.readOptionalAmount(input.pharmacyPriceSyp, current?.pharmacyPriceSyp);
+    const consumerPriceSyp = this.readOptionalAmount(input.consumerPriceSyp, current?.consumerPriceSyp);
+    const usdToSyp = calculateSypFromRate ? await this.exchangeRateService.requireUsdToSyp() : null;
+    return selectProductPrices({
       pharmacyPriceUsd,
       consumerPriceUsd,
-      pharmacyPriceSyp: this.readAmount(input.pharmacyPriceSyp ?? current?.pharmacyPriceSyp, 'SYP_PRICE_REQUIRED'),
-      consumerPriceSyp: this.readAmount(input.consumerPriceSyp ?? current?.consumerPriceSyp, 'SYP_PRICE_REQUIRED'),
-      calculateSypFromRate: false,
+      pharmacyPriceSyp,
+      consumerPriceSyp,
+      calculateSypFromRate,
       invoiceCurrency,
-    };
+      usdToSyp,
+    });
   }
   private readOffer(input: OfferRequest): OfferSelection {
     return {
@@ -308,11 +301,15 @@ export class ProductService {
     }
     return date;
   }
-  private readAmount(value: string | undefined, code: string): string {
-    if (!value || !MONEY_PATTERN.test(value) || Number(value) <= 0) {
-      throw new InvalidStateException({ message: 'The price must be greater than zero', code });
+  private readOptionalAmount(value: string | null | undefined, current: string | null | undefined): string | null {
+    const selected = value === undefined ? current ?? null : value;
+    if (selected === null || selected.trim() === '') {
+      return null;
     }
-    return value;
+    if (!MONEY_PATTERN.test(selected) || Number(selected) <= 0) {
+      throw new InvalidStateException({ message: 'The price must be greater than zero', code: 'PRICE_INVALID' });
+    }
+    return selected;
   }
   private async assertManufacturerActive(manufacturerId: number): Promise<void> {
     const manufacturer = await this.manufacturerService.getManufacturerById(manufacturerId);

@@ -62,26 +62,30 @@ export class UpdateProductRequestDto {
   @IsOptional()
   @IsEnum(ProductStatus)
   status?: ProductStatus;
-  @ApiPropertyOptional({ description: 'Pharmacy selling price in US dollars', example: '2.50' })
+  @ApiPropertyOptional({ description: 'Pharmacy selling price in US dollars. Null clears it.', example: '2.50', nullable: true })
   @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  pharmacyPriceUsd?: string;
-  @ApiPropertyOptional({ description: 'Pharmacy selling price in Syrian pounds', example: '40000' })
+  pharmacyPriceUsd?: string | null;
+  @ApiPropertyOptional({ description: 'Pharmacy selling price in Syrian pounds. Null clears it.', example: '40000', nullable: true })
   @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  pharmacyPriceSyp?: string;
-  @ApiPropertyOptional({ description: 'Suggested consumer price in US dollars', example: '3.00' })
+  pharmacyPriceSyp?: string | null;
+  @ApiPropertyOptional({ description: 'Suggested consumer price in US dollars. Null clears it.', example: '3.00', nullable: true })
   @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  consumerPriceUsd?: string;
-  @ApiPropertyOptional({ description: 'Suggested consumer price in Syrian pounds', example: '50000' })
+  consumerPriceUsd?: string | null;
+  @ApiPropertyOptional({ description: 'Suggested consumer price in Syrian pounds. Null clears it.', example: '50000', nullable: true })
   @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  consumerPriceSyp?: string;
+  consumerPriceSyp?: string | null;
   @ApiPropertyOptional({ description: 'Calculate Syrian-pound prices from the exchange rate', example: true })
   @IsOptional()
   @IsBoolean()

@@ -40,6 +40,11 @@ export function toPharmacyProductView(product: ProductEntity): PharmacyProductVi
   }
   const availableQuantity = readAvailableQuantity(product);
   const usesUsd = product.invoiceCurrency === InvoiceCurrency.USD;
+  const pharmacyUnitPrice = usesUsd ? product.pharmacyPriceUsd : product.pharmacyPriceSyp;
+  const consumerUnitPrice = usesUsd ? product.consumerPriceUsd : product.consumerPriceSyp;
+  if (pharmacyUnitPrice === null || consumerUnitPrice === null) {
+    throw new InternalException('The invoice currency price is missing');
+  }
   return {
     name: product.name,
     barcode: product.barcode,
@@ -50,8 +55,8 @@ export function toPharmacyProductView(product: ProductEntity): PharmacyProductVi
     availability: product.availability,
     status: product.status,
     invoiceCurrency: product.invoiceCurrency,
-    pharmacyUnitPrice: usesUsd ? product.pharmacyPriceUsd : product.pharmacyPriceSyp,
-    consumerUnitPrice: usesUsd ? product.consumerPriceUsd : product.consumerPriceSyp,
+    pharmacyUnitPrice,
+    consumerUnitPrice,
     minimumOrderQuantity: product.minimumOrderQuantity,
     maximumOrderQuantity: product.maximumOrderQuantity,
     availableQuantity,

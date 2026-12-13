@@ -46,24 +46,30 @@ export class CreateProductRequestDto {
   @IsInt()
   @Min(0)
   lowQuantityThreshold!: number;
-  @ApiProperty({ description: 'Pharmacy selling price in US dollars', example: '2.50' })
+  @ApiPropertyOptional({ description: 'Pharmacy selling price in US dollars. Required when the invoice currency is USD, or when Syrian-pound prices are calculated from the rate.', example: '2.50', nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  pharmacyPriceUsd!: string;
-  @ApiPropertyOptional({ description: 'Pharmacy selling price in Syrian pounds. Required when calculation is off.', example: '40000' })
-  @ValidateIf((dto: CreateProductRequestDto) => dto.calculateSypFromRate !== true)
+  pharmacyPriceUsd?: string | null;
+  @ApiPropertyOptional({ description: 'Pharmacy selling price in Syrian pounds. Required when the invoice currency is SYP and calculation is off.', example: '40000', nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  pharmacyPriceSyp?: string;
-  @ApiProperty({ description: 'Suggested consumer price in US dollars', example: '3.00' })
+  pharmacyPriceSyp?: string | null;
+  @ApiPropertyOptional({ description: 'Suggested consumer price in US dollars. Required when the invoice currency is USD, or when Syrian-pound prices are calculated from the rate.', example: '3.00', nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  consumerPriceUsd!: string;
-  @ApiPropertyOptional({ description: 'Suggested consumer price in Syrian pounds. Required when calculation is off.', example: '50000' })
-  @ValidateIf((dto: CreateProductRequestDto) => dto.calculateSypFromRate !== true)
+  consumerPriceUsd?: string | null;
+  @ApiPropertyOptional({ description: 'Suggested consumer price in Syrian pounds. Required when the invoice currency is SYP and calculation is off.', example: '50000', nullable: true })
+  @IsOptional()
+  @ValidateIf((_, value: unknown) => value !== null)
   @IsString()
   @Matches(MONEY_PATTERN)
-  consumerPriceSyp?: string;
+  consumerPriceSyp?: string | null;
   @ApiPropertyOptional({ description: 'Calculate Syrian-pound prices from the exchange rate', example: false })
   @IsOptional()
   @IsBoolean()

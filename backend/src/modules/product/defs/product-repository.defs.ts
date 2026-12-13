@@ -6,13 +6,13 @@ import { ProductStatus } from '@/modules/product/enum/product-status.enum';
 import { NormalizedProductStock } from '@/modules/product/helpers/normalize-product-stocks.helper';
 
 /**
- * Prices stored on a product after the Syrian-pound switch is applied.
+ * Prices stored on a product. The invoice currency is always priced; the other currency may be empty.
  */
 export interface ResolvedProductPrices {
-  readonly pharmacyPriceUsd: string;
-  readonly pharmacyPriceSyp: string;
-  readonly consumerPriceUsd: string;
-  readonly consumerPriceSyp: string;
+  readonly pharmacyPriceUsd: string | null;
+  readonly pharmacyPriceSyp: string | null;
+  readonly consumerPriceUsd: string | null;
+  readonly consumerPriceSyp: string | null;
   readonly calculateSypFromRate: boolean;
   readonly invoiceCurrency: InvoiceCurrency;
 }
@@ -50,10 +50,10 @@ export interface UpdateProductRepoInput {
   readonly lowQuantityThreshold?: number;
   readonly availability?: ProductAvailability;
   readonly status?: ProductStatus;
-  readonly pharmacyPriceUsd?: string;
-  readonly pharmacyPriceSyp?: string;
-  readonly consumerPriceUsd?: string;
-  readonly consumerPriceSyp?: string;
+  readonly pharmacyPriceUsd?: string | null;
+  readonly pharmacyPriceSyp?: string | null;
+  readonly consumerPriceUsd?: string | null;
+  readonly consumerPriceSyp?: string | null;
   readonly calculateSypFromRate?: boolean;
   readonly invoiceCurrency?: InvoiceCurrency;
   readonly category?: ProductCategory;
