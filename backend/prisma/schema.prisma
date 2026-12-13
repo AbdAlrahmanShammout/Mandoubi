@@ -172,6 +172,17 @@ model ExchangeRate {
   @@map("exchange_rates")
 }
 
+/// The single minimum order value. The row id is fixed at 1.
+model OrderMinimum {
+  id          Int      @id
+  minimumSyp  Decimal  @map("minimum_syp") @db.Decimal(18, 2)
+  minimumUsd  Decimal  @map("minimum_usd") @db.Decimal(18, 2)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("order_minimums")
+}
+
 model Manufacturer {
   id        Int          @id @default(autoincrement())
   name      String       @unique

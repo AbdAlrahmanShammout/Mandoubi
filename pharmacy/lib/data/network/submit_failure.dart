@@ -8,6 +8,7 @@ const Set<String> _fixedEnglishMessages = {
   'The primary warehouse does not have enough available quantity',
   'This product cannot be ordered',
   'The paid quantity is outside the order limits',
+  'The order total is below the minimum',
 };
 
 /// Keeps the pharmacy-api submit code, in Arabic, unless the message names more.
@@ -48,6 +49,8 @@ String? _arabicFor(String? code) {
     'PRIMARY_WAREHOUSE_MISSING' => 'لا يوجد مستودع أساسي لهذا المنتج',
     'RESOURCE_NOT_FOUND' => 'أحد المنتجات لم يعد موجوداً',
     'BAD_USER_INPUT' => 'تحقق من بنود الفاتورة',
+    'ORDER_BELOW_MINIMUM' =>
+      'لا يمكن إرسال الطلب قبل أن تتجاوز قيمته الحد بالليرة أو الحد بالدولار',
     _ => null,
   };
 }

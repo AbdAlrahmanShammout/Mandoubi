@@ -1,5 +1,5 @@
 import { TransactionContext } from '@/common/base/transaction-context';
-import { CreateDriverRepoInput, UpdateDriverStatusRepoInput } from '@/modules/driver/defs/driver-repository.defs';
+import { CreateDriverRepoInput, UpdateDriverProfileRepoInput, UpdateDriverStatusRepoInput } from '@/modules/driver/defs/driver-repository.defs';
 import { DriverEntity } from '@/modules/driver/entity/driver.entity';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
@@ -27,4 +27,6 @@ export abstract class DriverRepository {
   abstract search(input: DriverSearchInput): Promise<{ readonly items: readonly DriverEntity[]; readonly total: number }>;
   /** Updates status and returns the driver, or null when it is missing. */
   abstract updateStatus(input: UpdateDriverStatusRepoInput, context?: TransactionContext): Promise<DriverEntity | null>;
+  /** Replaces the profile and returns the driver, or null when it is missing. */
+  abstract updateProfile(input: UpdateDriverProfileRepoInput, context?: TransactionContext): Promise<DriverEntity | null>;
 }

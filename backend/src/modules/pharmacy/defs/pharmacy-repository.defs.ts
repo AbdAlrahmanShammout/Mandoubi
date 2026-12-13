@@ -22,6 +22,19 @@ export interface UpdatePharmacyStatusRepoInput {
 }
 
 /**
+ * Profile fields an administrator can replace.
+ */
+export interface UpdatePharmacyProfileRepoInput {
+  readonly id: number;
+  readonly name: string;
+  readonly licenseHolderName: string;
+  readonly mobileNumber: string;
+  readonly governorateId: number;
+  readonly areaId: number;
+  readonly addressDetail: string;
+}
+
+/**
  * Approval or rejection stored with the profile.
  */
 export interface ReviewPharmacyRepoInput {

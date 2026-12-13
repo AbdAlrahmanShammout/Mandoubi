@@ -10,6 +10,11 @@ abstract final class MoneyAmount {
     return _fromCents(cents);
   }
 
+  /// True when the left amount is strictly greater than the right.
+  static bool isGreaterThan(String left, String right) {
+    return _toCents(left) > _toCents(right);
+  }
+
   /// Adds amounts that already use the same currency.
   static String sum(Iterable<String> amounts) {
     final BigInt cents = amounts.fold(

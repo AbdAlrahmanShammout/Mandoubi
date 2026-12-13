@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
+import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
 import 'package:pharmacy/domain/usecase/invoice/add_invoice_line_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/change_paid_quantity_use_case.dart';
+import 'package:pharmacy/domain/usecase/invoice/load_order_minimum_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/load_working_invoice_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/remove_invoice_line_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/submit_invoice_use_case.dart';
@@ -18,6 +20,7 @@ class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
     this._changeQuantity,
     this._removeLine,
     this._submitInvoice,
+    this._loadMinimum,
   ) : super(const InvoiceState()) {
     on<InvoiceStarted>(_onStarted);
     on<InvoiceLineAdded>(_onAdded);
@@ -36,6 +39,7 @@ class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
   final ChangePaidQuantityUseCase _changeQuantity;
   final RemoveInvoiceLineUseCase _removeLine;
   final SubmitInvoiceUseCase _submitInvoice;
+  final LoadOrderMinimumUseCase _loadMinimum;
 
   Future<void> _onStarted(
     InvoiceStarted event,
@@ -51,9 +55,20 @@ class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
       ),
     );
     final result = await _loadInvoice(event.pharmacyId);
+    final minimumResult = await _loadMinimum();
+    OrderMinimum? minimum;
+    minimumResult.fold((_) {}, (OrderMinimum loaded) => minimum = loaded);
     result.fold(
-      (failure) => emit(state.copyWith(error: failure.message)),
-      (invoice) => emit(state.copyWith(invoice: invoice, clearError: true)),
+      (failure) => emit(
+        state.copyWith(error: failure.message, orderMinimum: minimum),
+      ),
+      (invoice) => emit(
+        state.copyWith(
+          invoice: invoice,
+          clearError: true,
+          orderMinimum: minimum,
+        ),
+      ),
     );
   }
 
@@ -186,6 +201,10 @@ class InvoiceBloc extends Bloc<InvoiceEvent, InvoiceState> {
   ) async {
     final int? pharmacyId = state.pharmacyId;
     if (pharmacyId == null || state.isSubmitting || state.invoice.isEmpty) {
+      return;
+    }
+    final OrderMinimum? minimum = state.orderMinimum;
+    if (minimum != null && !state.invoice.clearsMinimum(minimum)) {
       return;
     }
     final WorkingInvoice invoice = state.invoice;

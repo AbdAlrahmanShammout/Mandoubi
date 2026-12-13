@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 
 const SETTINGS_TABS = [
   { to: '/settings/exchange-rate', label: 'سعر الصرف' },
+  { to: '/settings/order-minimum', label: 'حد الطلب' },
   { to: '/settings/governorates', label: 'المحافظات' },
   { to: '/settings/areas', label: 'المناطق' },
 ] as const;

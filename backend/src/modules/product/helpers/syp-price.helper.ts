@@ -55,3 +55,10 @@ export function subtractMoney(left: string, right: string): string {
 export function moneyEquals(left: string, right: string): boolean {
   return new Prisma.Decimal(left).equals(new Prisma.Decimal(right));
 }
+
+/**
+ * True when the left money amount is strictly greater than the right.
+ */
+export function moneyGreaterThan(left: string, right: string): boolean {
+  return new Prisma.Decimal(left).greaterThan(new Prisma.Decimal(right));
+}

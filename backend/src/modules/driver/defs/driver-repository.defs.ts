@@ -16,3 +16,12 @@ export interface UpdateDriverStatusRepoInput {
   readonly id: number;
   readonly status: AccountStatus;
 }
+
+/**
+ * Profile fields an administrator can replace.
+ */
+export interface UpdateDriverProfileRepoInput {
+  readonly id: number;
+  readonly name: string;
+  readonly mobileNumber: string;
+}

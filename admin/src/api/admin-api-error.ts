@@ -32,6 +32,12 @@ export function describeAdminError(error: unknown): string {
   if (error.statusCode === 404) {
     return 'السجل غير موجود.';
   }
+  if (error.code === 'MOBILE_NUMBER_IN_USE') {
+    return 'رقم الموبايل مستخدم لحساب آخر.';
+  }
+  if (error.code === 'AREA_GOVERNORATE_MISMATCH') {
+    return 'المنطقة لا تتبع المحافظة المختارة.';
+  }
   if (error.statusCode === 409) {
     return 'هذه القيمة مستخدمة مسبقاً.';
   }
@@ -64,6 +70,9 @@ export function describeAdminError(error: unknown): string {
   }
   if (error.code === 'PRICE_INVALID') {
     return 'أدخل سعراً أكبر من صفر.';
+  }
+  if (error.code === 'ORDER_MINIMUM_INVALID') {
+    return 'حد الطلب يجب أن يكون صفراً أو أكبر، وبحد أقصى خانتين عشريتين.';
   }
   if (error.code === 'INSUFFICIENT_STOCK') {
     return 'الكمية المتاحة في المستودع المسجّل على الفاتورة لا تكفي للموافقة.';

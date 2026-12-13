@@ -62,6 +62,8 @@ import 'package:pharmacy/domain/usecase/invoice/add_invoice_line_use_case.dart'
     as _i514;
 import 'package:pharmacy/domain/usecase/invoice/change_paid_quantity_use_case.dart'
     as _i544;
+import 'package:pharmacy/domain/usecase/invoice/load_order_minimum_use_case.dart'
+    as _i991;
 import 'package:pharmacy/domain/usecase/invoice/load_working_invoice_use_case.dart'
     as _i874;
 import 'package:pharmacy/domain/usecase/invoice/remove_invoice_line_use_case.dart'
@@ -178,6 +180,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i544.ChangePaidQuantityUseCase>(
       () => _i544.ChangePaidQuantityUseCase(gh<_i2.InvoiceRepository>()),
     );
+    gh.lazySingleton<_i991.LoadOrderMinimumUseCase>(
+      () => _i991.LoadOrderMinimumUseCase(gh<_i2.InvoiceRepository>()),
+    );
     gh.lazySingleton<_i874.LoadWorkingInvoiceUseCase>(
       () => _i874.LoadWorkingInvoiceUseCase(gh<_i2.InvoiceRepository>()),
     );
@@ -194,6 +199,7 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i544.ChangePaidQuantityUseCase>(),
         gh<_i812.RemoveInvoiceLineUseCase>(),
         gh<_i990.SubmitInvoiceUseCase>(),
+        gh<_i991.LoadOrderMinimumUseCase>(),
       ),
     );
     gh.lazySingleton<_i958.CatalogRemoteDataSource>(

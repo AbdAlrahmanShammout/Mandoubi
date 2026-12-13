@@ -153,6 +153,12 @@ export interface ExchangeRateRecord {
   readonly updatedAt: string;
 }
 
+export interface OrderMinimumRecord {
+  readonly minimumSyp: string;
+  readonly minimumUsd: string;
+  readonly updatedAt: string | null;
+}
+
 export interface NotificationRecord {
   readonly id: number;
   readonly kind: NotificationKind;
@@ -292,6 +298,16 @@ export interface CreatePharmacyInput {
   readonly password: string;
 }
 
+export interface UpdatePharmacyInput {
+  readonly name: string;
+  readonly licenseHolderName: string;
+  readonly mobileNumber: string;
+  readonly governorateId: number;
+  readonly areaId: number;
+  readonly addressDetail: string;
+  readonly password?: string;
+}
+
 export interface GovernorateRecord {
   readonly id: number;
   readonly name: string;
@@ -308,6 +324,18 @@ export interface AreaRecord {
   readonly pharmacyCount: number;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+export interface CreateDriverInput {
+  readonly name: string;
+  readonly mobileNumber: string;
+  readonly password: string;
+}
+
+export interface UpdateDriverInput {
+  readonly name: string;
+  readonly mobileNumber: string;
+  readonly password?: string;
 }
 
 export interface DriverRecord {

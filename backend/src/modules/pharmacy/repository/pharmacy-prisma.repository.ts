@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
-import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
+import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyProfileRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyMapper } from '@/modules/pharmacy/mapper/pharmacy.mapper';
 import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
@@ -63,9 +63,24 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
   async applyReview(input: ReviewPharmacyRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null> {
     return this.writeAndReload(input.id, { status: input.status, rejectionReason: input.rejectionReason }, context);
   }
+  /** Replaces the profile and reloads the row. A duplicate mobile number becomes a conflict. */
+  async updateProfile(input: UpdatePharmacyProfileRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null> {
+    try {
+      return await this.writeAndReload(input.id, {
+        name: input.name,
+        licenseHolderName: input.licenseHolderName,
+        mobileNumber: input.mobileNumber,
+        governorateId: input.governorateId,
+        areaId: input.areaId,
+        addressDetail: input.addressDetail,
+      }, context);
+    } catch (error) {
+      rethrowUniqueViolation(error);
+    }
+  }
   private async writeAndReload(
     id: number,
-    data: Prisma.PharmacyUpdateManyMutationInput,
+    data: Prisma.PharmacyUncheckedUpdateManyInput,
     context?: TransactionContext,
   ): Promise<PharmacyEntity | null> {
     const client = resolvePrismaClient(this.prisma, context);

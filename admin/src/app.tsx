@@ -9,10 +9,13 @@ import { ProductFormPage } from '@/catalog/product-form-page';
 import { ProductListPage } from '@/catalog/product-list-page';
 import { WarehouseFormPage } from '@/catalog/warehouse-form-page';
 import { WarehouseListPage } from '@/catalog/warehouse-list-page';
+import { DriverFormPage } from '@/drivers/driver-form-page';
+import { DriverListPage } from '@/drivers/driver-list-page';
 import { PharmacyFormPage } from '@/pharmacies/pharmacy-form-page';
 import { PharmacyListPage } from '@/pharmacies/pharmacy-list-page';
 import { AreasPage } from '@/settings/areas-page';
 import { GovernoratesPage } from '@/settings/governorates-page';
+import { OrderMinimumPage } from '@/settings/order-minimum-page';
 import { AppShell } from '@/shell/app-shell';
 import { HomePage } from '@/shell/home-page';
 import { SettingsLayout } from '@/shell/settings-layout';
@@ -48,9 +51,14 @@ export function AppRoutes(): ReactElement {
         <Route path="manufacturers/:manufacturerId" element={<ManufacturerFormPage />} />
         <Route path="pharmacies" element={<PharmacyListPage />} />
         <Route path="pharmacies/new" element={<PharmacyFormPage />} />
+        <Route path="pharmacies/:pharmacyId" element={<PharmacyFormPage />} />
+        <Route path="drivers" element={<DriverListPage />} />
+        <Route path="drivers/new" element={<DriverFormPage />} />
+        <Route path="drivers/:driverId" element={<DriverFormPage />} />
         <Route path="settings" element={<SettingsLayout />}>
           <Route index element={<Navigate to="exchange-rate" replace />} />
           <Route path="exchange-rate" element={<ExchangeRatePage />} />
+          <Route path="order-minimum" element={<OrderMinimumPage />} />
           <Route path="governorates" element={<GovernoratesPage />} />
           <Route path="areas" element={<AreasPage />} />
         </Route>

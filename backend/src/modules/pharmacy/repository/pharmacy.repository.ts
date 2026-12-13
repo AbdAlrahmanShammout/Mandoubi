@@ -1,5 +1,5 @@
 import { TransactionContext } from '@/common/base/transaction-context';
-import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
+import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyProfileRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
@@ -29,4 +29,6 @@ export abstract class PharmacyRepository {
   abstract updateStatus(input: UpdatePharmacyStatusRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null>;
   /** Stores an approval or rejection and returns the pharmacy, or null when it is missing. */
   abstract applyReview(input: ReviewPharmacyRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null>;
+  /** Replaces the profile and returns the pharmacy, or null when it is missing. */
+  abstract updateProfile(input: UpdatePharmacyProfileRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null>;
 }

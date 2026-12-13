@@ -1,86 +1,95 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { createPharmacy, listAreas, listGovernorates } from '@/api/admin-api-client';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { createPharmacy, getPharmacy, listAreas, listGovernorates, updatePharmacy } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
+import type { PharmacyRecord } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Field } from '@/components/field';
 import { MobileNumberField } from '@/components/mobile-number-field';
-import { isCompleteLocalMobile, toSyrianMobile } from '@/components/syrian-mobile';
+import { fromSyrianMobile, isCompleteLocalMobile, toSyrianMobile } from '@/components/syrian-mobile';
 import { SectionTitle } from '@/components/section-title';
 import { CatalogPage } from '@/shell/catalog-page';
 
 const ADDRESS_HINT = 'مثال: بناء الشام، طابق ٢، جانب صيدلية النور، شارع بغداد';
 
+interface PharmacyDraft {
+  readonly name: string;
+  readonly licenseHolderName: string;
+  readonly governorateId: string;
+  readonly areaId: string;
+  readonly addressDetail: string;
+  readonly localMobile: string;
+  readonly password: string;
+}
+
+const EMPTY_DRAFT: PharmacyDraft = {
+  name: '',
+  licenseHolderName: '',
+  governorateId: '',
+  areaId: '',
+  addressDetail: '',
+  localMobile: '',
+  password: '',
+};
+
 /**
- * Opens an active pharmacy. Applications from the app stay pending instead.
+ * Opens an active pharmacy, or replaces the profile and password of an existing one.
  */
 export function PharmacyFormPage(): ReactElement {
+  const params = useParams();
   const navigate = useNavigate();
+  const isCreate = params.pharmacyId === undefined;
+  const pharmacyId = Number(params.pharmacyId);
   const governorates = useLoad('governorates', listGovernorates, describeAdminError);
-  const [name, setName] = useState('');
-  const [licenseHolderName, setLicenseHolderName] = useState('');
-  const [governorateId, setGovernorateId] = useState('');
-  const [areaId, setAreaId] = useState('');
-  const [addressDetail, setAddressDetail] = useState('');
-  const [localMobile, setLocalMobile] = useState('');
-  const [password, setPassword] = useState('');
+  const loaded = useLoad(
+    isCreate ? 'new-pharmacy' : `pharmacy-${pharmacyId}`,
+    () => (isCreate ? Promise.resolve(null) : getPharmacy(pharmacyId)),
+    describeAdminError,
+  );
+  const [draft, setDraft] = useState<PharmacyDraft | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const values = draft ?? draftFromPharmacy(loaded.data);
   const areas = useLoad(
-    governorateId ? `pharmacy-areas-${governorateId}` : 'pharmacy-areas-none',
-    () => (governorateId ? listAreas(Number(governorateId)) : Promise.resolve([])),
+    values.governorateId ? `pharmacy-areas-${values.governorateId}` : 'pharmacy-areas-none',
+    () => (values.governorateId ? listAreas(Number(values.governorateId)) : Promise.resolve([])),
     describeAdminError,
   );
   const save = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const trimmedName = name.trim();
-    const trimmedHolder = licenseHolderName.trim();
-    const trimmedAddress = addressDetail.trim();
-    if (trimmedName.length < 2 || trimmedHolder.length < 2 || trimmedAddress.length < 2) {
-      setErrorMessage('أكمل الاسم وصاحب الترخيص والعنوان بالتفصيل.');
-      return;
-    }
-    if (!governorateId || !areaId) {
-      setErrorMessage('اختر المحافظة والمنطقة.');
-      return;
-    }
-    if (!isCompleteLocalMobile(localMobile) || password.length < 8 || password.length > 128) {
-      setErrorMessage('رقم الموبايل ثماني خانات بعد 09، وكلمة المرور من 8 إلى 128 حرفاً.');
+    const failure = validatePharmacyDraft(values, isCreate);
+    if (failure) {
+      setErrorMessage(failure);
       return;
     }
     setIsSaving(true);
     setErrorMessage('');
-    void createPharmacy({
-      name: trimmedName,
-      licenseHolderName: trimmedHolder,
-      mobileNumber: toSyrianMobile(localMobile),
-      governorateId: Number(governorateId),
-      areaId: Number(areaId),
-      addressDetail: trimmedAddress,
-      password,
-    })
+    const body = pharmacyBody(values);
+    const request = isCreate ? createPharmacy({ ...body, password: values.password }) : updatePharmacy(pharmacyId, body);
+    void request
       .then(() => navigate('/pharmacies'))
       .catch((error: unknown) => setErrorMessage(describeAdminError(error)))
       .finally(() => setIsSaving(false));
   };
   return (
-    <CatalogPage crumb="الصيدليات / جديد" title="صيدلية جديدة" description="هذا الحساب يصبح فعّالاً مباشرة لأن المسؤول هو من ينشئه.">
-      <PageBanner message={governorates.errorMessage || areas.errorMessage || errorMessage} onRetry={governorates.reload} />
+    <CatalogPage
+      crumb={isCreate ? 'الصيدليات / جديد' : 'الصيدليات / تعديل'}
+      title={isCreate ? 'صيدلية جديدة' : values.name || 'تعديل الصيدلية'}
+      description={isCreate ? 'هذا الحساب يصبح فعّالاً مباشرة لأن المسؤول هو من ينشئه.' : 'تعديل بيانات الصيدلية ورقم الدخول. اترك كلمة المرور فارغة للإبقاء على الحالية.'}
+    >
+      <PageBanner message={governorates.errorMessage || areas.errorMessage || loaded.errorMessage || errorMessage} onRetry={governorates.reload} />
       <form className="catalog-form-section" onSubmit={save}>
         <SectionTitle index="01" title="بيانات الصيدلية" note="العنوان ثلاثة أقسام: محافظة، منطقة، ثم التفصيل" />
         <Field label="اسم الصيدلية" required>
-          <input value={name} onChange={(event) => setName(event.target.value)} />
+          <input value={values.name} onChange={(event) => setDraft({ ...values, name: event.target.value })} />
         </Field>
         <Field label="اسم صاحب الترخيص" required>
-          <input value={licenseHolderName} onChange={(event) => setLicenseHolderName(event.target.value)} />
+          <input value={values.licenseHolderName} onChange={(event) => setDraft({ ...values, licenseHolderName: event.target.value })} />
         </Field>
         <Field label="المحافظة" required>
           <select
-            value={governorateId}
-            onChange={(event) => {
-              setGovernorateId(event.target.value);
-              setAreaId('');
-            }}
+            value={values.governorateId}
+            onChange={(event) => setDraft({ ...values, governorateId: event.target.value, areaId: '' })}
           >
             <option value="">اختر المحافظة</option>
             {(governorates.data ?? []).map((governorate) => (
@@ -89,25 +98,83 @@ export function PharmacyFormPage(): ReactElement {
           </select>
         </Field>
         <Field label="المنطقة" required>
-          <select value={areaId} onChange={(event) => setAreaId(event.target.value)} disabled={!governorateId}>
-            <option value="">{governorateId ? 'اختر المنطقة' : 'اختر المحافظة أولاً'}</option>
+          <select value={values.areaId} onChange={(event) => setDraft({ ...values, areaId: event.target.value })} disabled={!values.governorateId}>
+            <option value="">{values.governorateId ? 'اختر المنطقة' : 'اختر المحافظة أولاً'}</option>
             {(areas.data ?? []).map((area) => (
               <option key={area.id} value={area.id}>{area.name}</option>
             ))}
           </select>
         </Field>
         <Field label="العنوان بالتفصيل" required>
-          <input value={addressDetail} onChange={(event) => setAddressDetail(event.target.value)} placeholder={ADDRESS_HINT} />
+          <input value={values.addressDetail} onChange={(event) => setDraft({ ...values, addressDetail: event.target.value })} placeholder={ADDRESS_HINT} />
           <small className="field-hint">{ADDRESS_HINT}</small>
         </Field>
         <Field label="رقم الموبايل" required>
-          <MobileNumberField value={localMobile} onChange={setLocalMobile} autoComplete="off" />
+          <MobileNumberField value={values.localMobile} onChange={(localMobile) => setDraft({ ...values, localMobile })} autoComplete="off" />
         </Field>
-        <Field label="كلمة المرور" required>
-          <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
+        <Field label="كلمة المرور" required={isCreate}>
+          <input type="password" value={values.password} onChange={(event) => setDraft({ ...values, password: event.target.value })} autoComplete="new-password" placeholder={isCreate ? undefined : 'اتركها فارغة للإبقاء على الحالية'} />
         </Field>
-        <button type="submit" className="ds-btn ds-primary" disabled={isSaving}>حفظ الحساب</button>
+        <div className="entity-form-actions">
+          <Link className="ds-btn ds-secondary" to="/pharmacies">إلغاء</Link>
+          <button type="submit" className="ds-btn ds-primary" disabled={isSaving || (!isCreate && !loaded.data)}>حفظ الحساب</button>
+        </div>
       </form>
     </CatalogPage>
   );
+}
+
+function draftFromPharmacy(pharmacy: PharmacyRecord | null): PharmacyDraft {
+  if (!pharmacy) {
+    return EMPTY_DRAFT;
+  }
+  return {
+    name: pharmacy.name,
+    licenseHolderName: pharmacy.licenseHolderName,
+    governorateId: String(pharmacy.governorateId),
+    areaId: String(pharmacy.areaId),
+    addressDetail: pharmacy.addressDetail,
+    localMobile: fromSyrianMobile(pharmacy.mobileNumber),
+    password: '',
+  };
+}
+
+function validatePharmacyDraft(values: PharmacyDraft, isCreate: boolean): string {
+  if (values.name.trim().length < 2 || values.licenseHolderName.trim().length < 2 || values.addressDetail.trim().length < 2) {
+    return 'أكمل الاسم وصاحب الترخيص والعنوان بالتفصيل.';
+  }
+  if (!values.governorateId || !values.areaId) {
+    return 'اختر المحافظة والمنطقة.';
+  }
+  if (!isCompleteLocalMobile(values.localMobile)) {
+    return 'رقم الموبايل ثماني خانات بعد 09.';
+  }
+  if (isCreate && (values.password.length < 8 || values.password.length > 128)) {
+    return 'كلمة المرور من 8 إلى 128 حرفاً.';
+  }
+  if (!isCreate && values.password.length > 0 && (values.password.length < 8 || values.password.length > 128)) {
+    return 'كلمة المرور الجديدة من 8 إلى 128 حرفاً، أو اتركها فارغة.';
+  }
+  return '';
+}
+
+function pharmacyBody(values: PharmacyDraft): {
+  readonly name: string;
+  readonly licenseHolderName: string;
+  readonly mobileNumber: string;
+  readonly governorateId: number;
+  readonly areaId: number;
+  readonly addressDetail: string;
+  readonly password?: string;
+} {
+  const password = values.password.length > 0 ? values.password : undefined;
+  return {
+    name: values.name.trim(),
+    licenseHolderName: values.licenseHolderName.trim(),
+    mobileNumber: toSyrianMobile(values.localMobile),
+    governorateId: Number(values.governorateId),
+    areaId: Number(values.areaId),
+    addressDetail: values.addressDetail.trim(),
+    ...(password === undefined ? {} : { password }),
+  };
 }

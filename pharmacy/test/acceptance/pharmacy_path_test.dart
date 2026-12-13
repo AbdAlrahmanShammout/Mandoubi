@@ -29,6 +29,8 @@ import 'package:pharmacy/domain/usecase/catalog/read_catalog_product_use_case.da
 import 'package:pharmacy/domain/usecase/catalog/search_catalog_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/add_invoice_line_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/change_paid_quantity_use_case.dart';
+import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
+import 'package:pharmacy/domain/usecase/invoice/load_order_minimum_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/load_working_invoice_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/remove_invoice_line_use_case.dart';
 import 'package:pharmacy/domain/usecase/invoice/submit_invoice_use_case.dart';
@@ -341,6 +343,7 @@ InvoiceBloc _invoiceBloc(_MemoryInvoice invoices) {
     ChangePaidQuantityUseCase(invoices),
     RemoveInvoiceLineUseCase(invoices),
     SubmitInvoiceUseCase(invoices),
+    LoadOrderMinimumUseCase(invoices),
   );
 }
 
@@ -513,6 +516,13 @@ class _MemoryInvoice implements InvoiceRepository {
     final DateTime now = DateTime.now();
     _orders.published = _order(invoice, now, reviewed: true);
     return Right(_created(invoice, now));
+  }
+
+  @override
+  Future<Either<Failure, OrderMinimum>> readMinimum() async {
+    return const Right(
+      OrderMinimum(minimumSyp: '0.00', minimumUsd: '0.00'),
+    );
   }
 }
 

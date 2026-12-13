@@ -60,6 +60,14 @@ export function Icon({ name, size = 18 }: IconProps): ReactElement {
         <path d="M12 12v6M9 15h6" />
       </>
     ),
+    drivers: (
+      <>
+        <path d="M3 16V8h10v8" />
+        <path d="M13 11h4.5L21 14.5V16h-8" />
+        <circle cx="7" cy="17.5" r="1.8" />
+        <circle cx="17" cy="17.5" r="1.8" />
+      </>
+    ),
     accounts: (
       <>
         <circle cx="12" cy="8" r="4" />

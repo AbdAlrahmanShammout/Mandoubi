@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
-import { CreateUserRepoInput, UpdateUserStatusByDriverRepoInput, UpdateUserStatusByPharmacyRepoInput } from '@/modules/user/defs/user-repository.defs';
+import { CreateUserRepoInput, UpdateUserSignInByDriverRepoInput, UpdateUserSignInByPharmacyRepoInput, UpdateUserStatusByDriverRepoInput, UpdateUserStatusByPharmacyRepoInput } from '@/modules/user/defs/user-repository.defs';
 import { UserEntity } from '@/modules/user/entity/user.entity';
 import { UserMapper } from '@/modules/user/mapper/user.mapper';
 import { UserRepository } from '@/modules/user/repository/user.repository';
@@ -76,5 +76,46 @@ export class UserPrismaRepository extends UserRepository {
       data: { status: input.status },
     });
     return result.count > 0;
+  }
+  /**
+   * Replaces the driver mobile number and, when given, the password hash.
+   */
+  async updateSignInByDriverId(input: UpdateUserSignInByDriverRepoInput, context?: TransactionContext): Promise<boolean> {
+    return this.replaceSignIn({ driverId: input.driverId, deletedAt: null }, input.mobileNumber, input.passwordHash, input.endSessions, context);
+  }
+  /**
+   * Replaces the pharmacy mobile number and, when given, the password hash.
+   */
+  async updateSignInByPharmacyId(input: UpdateUserSignInByPharmacyRepoInput, context?: TransactionContext): Promise<boolean> {
+    return this.replaceSignIn({ pharmacyId: input.pharmacyId, deletedAt: null }, input.mobileNumber, input.passwordHash, input.endSessions, context);
+  }
+  private async replaceSignIn(
+    where: { readonly driverId?: number; readonly pharmacyId?: number; readonly deletedAt: null },
+    mobileNumber: string,
+    passwordHash: string | undefined,
+    endSessions: boolean,
+    context?: TransactionContext,
+  ): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const current = await client.user.findFirst({ where, select: { id: true } });
+    if (!current) {
+      return false;
+    }
+    try {
+      await client.user.update({
+        where: { id: current.id },
+        data: { mobileNumber, ...(passwordHash ? { passwordHash } : {}) },
+      });
+    } catch (error) {
+      rethrowUniqueViolation(error);
+    }
+    if (!endSessions) {
+      return true;
+    }
+    await client.refreshToken.updateMany({
+      where: { userId: current.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return true;
   }
 }

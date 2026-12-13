@@ -8,8 +8,10 @@ import { NotificationAudience } from '@/modules/notification/enum/notification-a
 import { NotificationKind } from '@/modules/notification/enum/notification-kind.enum';
 import { orderSubmittedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
+import { OrderMinimumService } from '@/modules/order-minimum/order-minimum.service';
 import { OrderEntity } from '@/modules/order/entity/order.entity';
-import { OrderLineInput, OrderableProduct, prepareOrderInvoices } from '@/modules/order/helpers/prepare-order-invoices.helper';
+import { orderMeetsMinimum, sumPreparedTotals } from '@/modules/order/helpers/order-meets-minimum.helper';
+import { OrderLineInput, OrderableProduct, PreparedInvoice, prepareOrderInvoices } from '@/modules/order/helpers/prepare-order-invoices.helper';
 import { OrderRepository, OrderSearchInput } from '@/modules/order/repository/order.repository';
 import { ProductEntity } from '@/modules/product/entity/product.entity';
 import { ProductService } from '@/modules/product/product.service';
@@ -32,6 +34,7 @@ export class OrderService {
     private readonly invoiceService: InvoiceService,
     private readonly productService: ProductService,
     private readonly notificationService: NotificationService,
+    private readonly orderMinimumService: OrderMinimumService,
     private readonly transactionRunner: TransactionRunner,
   ) {}
   /**
@@ -40,6 +43,7 @@ export class OrderService {
   async submitOrder(input: SubmitOrderInput): Promise<OrderEntity> {
     const products = await this.loadProducts(input.items);
     const prepared = prepareOrderInvoices({ lines: input.items, products, now: new Date() });
+    await this.assertMinimum(prepared);
     const orderId = await this.transactionRunner.run(async (context) => {
       const order = await this.orderRepository.create({ pharmacyId: input.pharmacyId }, context);
       for (const invoice of prepared) {
@@ -56,6 +60,17 @@ export class OrderService {
       return order.id;
     });
     return this.getOrderById(orderId);
+  }
+  /**
+   * Rejects a submission that does not exceed the Syrian-pound floor or the dollar floor.
+   */
+  private async assertMinimum(prepared: readonly PreparedInvoice[]): Promise<void> {
+    const totals = sumPreparedTotals(prepared);
+    const minimum = await this.orderMinimumService.getOrderMinimum();
+    const meets = orderMeetsMinimum({ sypTotal: totals.sypTotal, usdTotal: totals.usdTotal, minimumSyp: minimum.minimumSyp, minimumUsd: minimum.minimumUsd });
+    if (!meets) {
+      throw new InvalidStateException({ message: 'The order total is below the minimum', code: 'ORDER_BELOW_MINIMUM' });
+    }
   }
   /**
    * Lists every submitted order for review.

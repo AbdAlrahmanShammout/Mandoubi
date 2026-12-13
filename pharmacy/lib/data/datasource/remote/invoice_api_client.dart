@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:pharmacy/data/dto/invoice/order_minimum_dto.dart';
 import 'package:pharmacy/data/dto/invoice/submit_order_request_dto.dart';
 import 'package:pharmacy/data/dto/invoice/submitted_order_dto.dart';
 import 'package:retrofit/retrofit.dart';
@@ -12,4 +13,7 @@ abstract class InvoiceApiClient {
 
   @POST('/pharmacy/orders')
   Future<SubmittedOrderDto> submit(@Body() SubmitOrderRequestDto request);
+
+  @GET('/pharmacy/order-minimum')
+  Future<OrderMinimumDto> readMinimum();
 }

@@ -5,7 +5,7 @@ import { InvalidStateException } from '@/common/exceptions/invalid-state.excepti
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { AdminConfigService } from '@/config/admin/admin-config.service';
-import { CreateUserCredentialServiceInput, UpdateUserStatusByDriverServiceInput, UpdateUserStatusByPharmacyServiceInput } from '@/modules/user/defs/user-service.defs';
+import { CreateUserCredentialServiceInput, UpdateDriverSignInServiceInput, UpdatePharmacySignInServiceInput, UpdateUserStatusByDriverServiceInput, UpdateUserStatusByPharmacyServiceInput } from '@/modules/user/defs/user-service.defs';
 import { UserEntity } from '@/modules/user/entity/user.entity';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
@@ -119,6 +119,32 @@ export class UserService implements OnModuleInit {
       throw new InvalidStateException({
         message: 'The driver account has no credential',
         code: 'DRIVER_CREDENTIAL_MISSING',
+        userFriendly: false,
+      });
+    }
+  }
+  /**
+   * Keeps the driver credential aligned with a profile edit.
+   */
+  async updateDriverSignIn(input: UpdateDriverSignInServiceInput, context?: TransactionContext): Promise<void> {
+    const updated = await this.userRepository.updateSignInByDriverId(input, context);
+    if (!updated) {
+      throw new InvalidStateException({
+        message: 'The driver account has no credential',
+        code: 'DRIVER_CREDENTIAL_MISSING',
+        userFriendly: false,
+      });
+    }
+  }
+  /**
+   * Keeps the pharmacy credential aligned with a profile edit.
+   */
+  async updatePharmacySignIn(input: UpdatePharmacySignInServiceInput, context?: TransactionContext): Promise<void> {
+    const updated = await this.userRepository.updateSignInByPharmacyId(input, context);
+    if (!updated) {
+      throw new InvalidStateException({
+        message: 'The pharmacy account has no credential',
+        code: 'PHARMACY_CREDENTIAL_MISSING',
         userFriendly: false,
       });
     }

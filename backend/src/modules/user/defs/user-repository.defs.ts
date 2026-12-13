@@ -28,3 +28,23 @@ export interface UpdateUserStatusByDriverRepoInput {
   readonly driverId: number;
   readonly status: AccountStatus;
 }
+
+/**
+ * Sign-in fields written onto the credential linked to a driver.
+ */
+export interface UpdateUserSignInByDriverRepoInput {
+  readonly driverId: number;
+  readonly mobileNumber: string;
+  readonly passwordHash?: string;
+  readonly endSessions: boolean;
+}
+
+/**
+ * Sign-in fields written onto the credential linked to a pharmacy.
+ */
+export interface UpdateUserSignInByPharmacyRepoInput {
+  readonly pharmacyId: number;
+  readonly mobileNumber: string;
+  readonly passwordHash?: string;
+  readonly endSessions: boolean;
+}

@@ -16,3 +16,13 @@ export interface UpdateDriverStatusServiceInput {
   readonly driverId: number;
   readonly status: AccountStatus;
 }
+
+/**
+ * Profile fields an administrator can replace. Password is omitted to keep the current one.
+ */
+export interface UpdateDriverProfileServiceInput {
+  readonly driverId: number;
+  readonly name: string;
+  readonly mobileNumber: string;
+  readonly password?: string;
+}

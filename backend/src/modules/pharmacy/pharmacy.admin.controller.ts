@@ -6,6 +6,7 @@ import { PageResponse } from '@/common/paging/page.response';
 import { CreatePharmacyAccountRequestDto } from '@/modules/pharmacy/dto/request/create-pharmacy-account-request.dto';
 import { ListPharmaciesQueryDto } from '@/modules/pharmacy/dto/request/list-pharmacies-query.dto';
 import { ReviewPharmacyAccountRequestDto } from '@/modules/pharmacy/dto/request/review-pharmacy-account-request.dto';
+import { UpdatePharmacyProfileRequestDto } from '@/modules/pharmacy/dto/request/update-pharmacy-profile-request.dto';
 import { UpdatePharmacyStatusRequestDto } from '@/modules/pharmacy/dto/request/update-pharmacy-status-request.dto';
 import { PharmacyResponse } from '@/modules/pharmacy/dto/response/model/pharmacy.response';
 import { PharmacyReviewDecision } from '@/modules/pharmacy/enum/pharmacy-review-decision.enum';
@@ -62,6 +63,18 @@ export class PharmacyAdminController {
       decision: body.decision === PharmacyReviewDecision.APPROVE ? 'APPROVE' : 'REJECT',
       reason: body.reason,
     });
+    return new PharmacyResponse(pharmacy);
+  }
+  /**
+   * Replaces the pharmacy profile and optionally the password.
+   */
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update a pharmacy profile' })
+  async updateProfile(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: UpdatePharmacyProfileRequestDto,
+  ): Promise<PharmacyResponse> {
+    const pharmacy = await this.pharmacyService.updateProfile({ pharmacyId: id, ...body });
     return new PharmacyResponse(pharmacy);
   }
   /**

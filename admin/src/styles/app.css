@@ -222,6 +222,32 @@ a.icon-action {
   padding: 28px 16px 20px;
 }
 
+.admin-app .side-nav nav {
+  gap: 16px;
+  margin-top: 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff24 transparent;
+}
+
+.admin-app .nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-app .side-nav nav .nav-group-label {
+  height: auto;
+  display: block;
+  margin: 0;
+  padding: 0 12px 8px;
+  color: #82d5ae;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
 .admin-app .brand strong {
   font-size: 20px;
 }
@@ -1268,9 +1294,31 @@ a.icon-action {
 
 .settings-inline-form {
   display: flex;
-  gap: 12px;
+  gap: 20px;
   align-items: end;
   margin-bottom: 16px;
+}
+
+.admin-app :is(.catalog-form-section, .compact-entity-form):not(.settings-inline-form) > :is(button.ds-btn, a.ds-btn),
+.admin-app .entity-form-actions,
+.admin-app .reason-form > div:nth-last-of-type(1) {
+  margin-top: 48px;
+}
+
+.admin-app .entity-form-card > div:nth-last-child(2) {
+  margin-top: 36px;
+}
+
+.admin-app .order-dispatch {
+  row-gap: 48px;
+}
+
+.admin-app .order-summary .print-button {
+  margin-top: 16px;
+}
+
+.admin-app .signin-form > .primary {
+  margin-top: 32px;
 }
 
 .settings-inline-form .field {
@@ -1282,6 +1330,11 @@ a.icon-action {
   gap: 8px;
   justify-content: center;
   flex-wrap: wrap;
+}
+
+a.status-switch {
+  display: inline-block;
+  text-decoration: none;
 }
 
 .stack-cell small,

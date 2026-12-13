@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
-import { CreateDriverRepoInput, UpdateDriverStatusRepoInput } from '@/modules/driver/defs/driver-repository.defs';
+import { CreateDriverRepoInput, UpdateDriverProfileRepoInput, UpdateDriverStatusRepoInput } from '@/modules/driver/defs/driver-repository.defs';
 import { DriverEntity } from '@/modules/driver/entity/driver.entity';
 import { DriverMapper } from '@/modules/driver/mapper/driver.mapper';
 import { DriverRepository, DriverSearchInput } from '@/modules/driver/repository/driver.repository';
@@ -70,6 +70,23 @@ export class DriverPrismaRepository extends DriverRepository {
       include: driverDetailsInclude,
     });
     return result ? DriverMapper.toEntity(result) : null;
+  }
+  /** Replaces the profile on the given transaction and reloads the row. */
+  async updateProfile(input: UpdateDriverProfileRepoInput, context?: TransactionContext): Promise<DriverEntity | null> {
+    const client = resolvePrismaClient(this.prisma, context);
+    try {
+      const updated = await client.driver.updateMany({
+        where: { id: input.id, deletedAt: null },
+        data: { name: input.name, mobileNumber: input.mobileNumber },
+      });
+      if (updated.count === 0) {
+        return null;
+      }
+      const result = await client.driver.findFirst({ where: { id: input.id, deletedAt: null }, include: driverDetailsInclude });
+      return result ? DriverMapper.toEntity(result) : null;
+    } catch (error) {
+      rethrowUniqueViolation(error);
+    }
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_enums.dart';
 import 'package:pharmacy/domain/entities/invoice/invoice_money_total.dart';
+import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice_line.dart';
 import 'package:pharmacy/presentation/core/widgets/pharmacy_surfaces.dart';
@@ -73,6 +74,7 @@ class _InvoiceEditor extends StatelessWidget {
     final DateTime clock = now;
     final bool reviewing = state.surface == InvoiceSurface.review;
     final bool blocked = state.invoice.hasStockWarningAt(clock);
+    final String? minimumMessage = _minimumMessage(state);
     return DefaultTabController(
       length: WorkingInvoice.groupOrder.length,
       child: Column(
@@ -144,12 +146,21 @@ class _InvoiceEditor extends StatelessWidget {
             _InvoiceActions(
               reviewing: reviewing,
               blocked: blocked,
+              minimumMessage: minimumMessage,
               isSubmitting: state.isSubmitting,
               error: state.error,
             ),
         ],
       ),
     );
+  }
+
+  String? _minimumMessage(InvoiceState state) {
+    final OrderMinimum? minimum = state.orderMinimum;
+    if (minimum == null || state.invoice.clearsMinimum(minimum)) {
+      return null;
+    }
+    return InvoiceLabels.belowMinimum(minimum.minimumSyp, minimum.minimumUsd);
   }
 
   void _change(
@@ -351,12 +362,14 @@ class _InvoiceActions extends StatelessWidget {
   const _InvoiceActions({
     required this.reviewing,
     required this.blocked,
+    required this.minimumMessage,
     required this.isSubmitting,
     required this.error,
   });
 
   final bool reviewing;
   final bool blocked;
+  final String? minimumMessage;
   final bool isSubmitting;
   final String? error;
 
@@ -380,6 +393,16 @@ class _InvoiceActions extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
+          if (minimumMessage != null) ...[
+            Text(
+              minimumMessage!,
+              key: const Key('invoice-minimum'),
+              style: AppTypeScale.captionStyle.copyWith(
+                color: AppColors.danger,
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (error != null) ...[
             Text(
               error!,
@@ -393,7 +416,7 @@ class _InvoiceActions extends StatelessWidget {
           if (reviewing)
             FilledButton.icon(
               key: const Key('invoice-submit'),
-              onPressed: isSubmitting || blocked
+              onPressed: isSubmitting || blocked || minimumMessage != null
                   ? null
                   : () => context.read<InvoiceBloc>().add(
                       const InvoiceSubmitRequested(),

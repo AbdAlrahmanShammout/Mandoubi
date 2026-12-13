@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import { TransactionContext } from '@/common/base/transaction-context';
 import { TransactionRunner } from '@/common/base/transaction-runner';
 import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { InvalidStateException } from '@/common/exceptions/invalid-state.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { Page, normalizePage } from '@/common/paging/page';
 import { AreaService } from '@/modules/location/area.service';
-import { CreatePharmacyAccountServiceInput, ReviewPharmacyAccountServiceInput, UpdatePharmacyStatusServiceInput } from '@/modules/pharmacy/defs/pharmacy-service.defs';
+import { CreatePharmacyAccountServiceInput, ReviewPharmacyAccountServiceInput, UpdatePharmacyProfileServiceInput, UpdatePharmacyStatusServiceInput } from '@/modules/pharmacy/defs/pharmacy-service.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
+import { PharmacySessionRepository } from '@/modules/pharmacy/repository/pharmacy-session.repository';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 import { UserService } from '@/modules/user/user.service';
@@ -21,6 +23,7 @@ const OPERATIONAL_STATUSES = [AccountStatus.ACTIVE, AccountStatus.DISABLED] as c
 export class PharmacyService {
   constructor(
     private readonly pharmacyRepository: PharmacyRepository,
+    private readonly pharmacySessionRepository: PharmacySessionRepository,
     private readonly areaService: AreaService,
     private readonly userService: UserService,
     private readonly transactionRunner: TransactionRunner,
@@ -86,6 +89,20 @@ export class PharmacyService {
     });
   }
   /**
+   * Replaces the pharmacy profile and the sign-in that belongs to it.
+   */
+  async updateProfile(input: UpdatePharmacyProfileServiceInput): Promise<PharmacyEntity> {
+    const current = await this.getPharmacyById(input.pharmacyId);
+    await this.assertAreaBelongsToGovernorate(input.areaId, input.governorateId);
+    const mobileChanged = current.mobileNumber !== input.mobileNumber;
+    if (mobileChanged) {
+      await this.assertMobileAvailable(input.mobileNumber);
+    }
+    const passwordHash = input.password === undefined ? undefined : await this.userService.createPasswordHash(input.password);
+    const endSessions = mobileChanged || input.password !== undefined;
+    return this.transactionRunner.run(async (context) => this.saveProfile(input, passwordHash, endSessions, context));
+  }
+  /**
    * Approves or rejects a pending pharmacy application.
    */
   async reviewAccount(input: ReviewPharmacyAccountServiceInput): Promise<PharmacyEntity> {
@@ -117,6 +134,35 @@ export class PharmacyService {
       await this.userService.updateStatusByPharmacyId({ pharmacyId: input.pharmacyId, status }, context);
       return pharmacy;
     });
+  }
+  private async saveProfile(
+    input: UpdatePharmacyProfileServiceInput,
+    passwordHash: string | undefined,
+    endSessions: boolean,
+    context: TransactionContext,
+  ): Promise<PharmacyEntity> {
+    const pharmacy = await this.pharmacyRepository.updateProfile({
+      id: input.pharmacyId,
+      name: input.name,
+      licenseHolderName: input.licenseHolderName,
+      mobileNumber: input.mobileNumber,
+      governorateId: input.governorateId,
+      areaId: input.areaId,
+      addressDetail: input.addressDetail,
+    }, context);
+    if (!pharmacy) {
+      throw new ResourceNotFoundException('Pharmacy', input.pharmacyId);
+    }
+    await this.userService.updatePharmacySignIn({
+      pharmacyId: input.pharmacyId,
+      mobileNumber: input.mobileNumber,
+      passwordHash,
+      endSessions,
+    }, context);
+    if (endSessions) {
+      await this.pharmacySessionRepository.revokeActiveByPharmacyId(input.pharmacyId, context);
+    }
+    return pharmacy;
   }
   private async assertMobileAvailable(mobileNumber: string): Promise<void> {
     const pharmacy = await this.pharmacyRepository.findByMobileNumber(mobileNumber);

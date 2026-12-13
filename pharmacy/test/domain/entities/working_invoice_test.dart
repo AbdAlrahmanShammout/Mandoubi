@@ -3,12 +3,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_enums.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
 import 'package:pharmacy/domain/entities/invoice/money_amount.dart';
+import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice_line.dart';
 import 'package:pharmacy/domain/failure/failure.dart';
 
 void main() {
   final DateTime now = DateTime.utc(2026, 11, 13);
+
+  test('an order clears when either currency total is above its floor', () {
+    final WorkingInvoice syp = _right(
+      const WorkingInvoice.empty().addProduct(
+        _product(pharmacyUnitPrice: '150000.00'),
+      ),
+    );
+    const OrderMinimum floors = OrderMinimum(
+      minimumSyp: '100000.00',
+      minimumUsd: '10.00',
+    );
+    expect(syp.clearsMinimum(floors), isTrue);
+    final WorkingInvoice exact = _right(
+      const WorkingInvoice.empty().addProduct(
+        _product(pharmacyUnitPrice: '100000.00'),
+      ),
+    );
+    expect(exact.clearsMinimum(floors), isFalse);
+    final WorkingInvoice dollars = _right(
+      const WorkingInvoice.empty().addProduct(
+        _product(
+          currency: InvoiceCurrency.usd,
+          pharmacyUnitPrice: '15.00',
+        ),
+      ),
+    );
+    expect(dollars.clearsMinimum(floors), isTrue);
+  });
 
   test('money rounds half up and keeps two fraction digits', () {
     expect(MoneyAmount.multiply('1.005', 1), '1.01');

@@ -12,17 +12,46 @@ interface NavItem {
   readonly to: string;
 }
 
-const NAV_ITEMS: readonly NavItem[] = [
-  { icon: 'home', label: 'الرئيسية', to: '/' },
-  { icon: 'orders', label: 'الطلبات', to: '/orders' },
-  { icon: 'products', label: 'المنتجات', to: '/products' },
-  { icon: 'warehouse', label: 'المستودعات', to: '/warehouses' },
-  { icon: 'factory', label: 'الشركات المصنعة', to: '/manufacturers' },
-  { icon: 'pharmacy', label: 'الصيدليات', to: '/pharmacies' },
-  { icon: 'accounts', label: 'الحسابات', to: '/accounts' },
-  { icon: 'reports', label: 'التقارير', to: '/reports' },
-  { icon: 'bell', label: 'الإشعارات', to: '/notifications' },
-  { icon: 'settings', label: 'الإعدادات', to: '/settings/exchange-rate' },
+interface NavGroup {
+  readonly label: string;
+  readonly items: readonly NavItem[];
+}
+
+const NAV_GROUPS: readonly NavGroup[] = [
+  {
+    label: 'التشغيل',
+    items: [
+      { icon: 'home', label: 'الرئيسية', to: '/' },
+      { icon: 'orders', label: 'الطلبات', to: '/orders' },
+      { icon: 'bell', label: 'الإشعارات', to: '/notifications' },
+    ],
+  },
+  {
+    label: 'الكتالوج',
+    items: [
+      { icon: 'products', label: 'المنتجات', to: '/products' },
+      { icon: 'warehouse', label: 'المستودعات', to: '/warehouses' },
+      { icon: 'factory', label: 'الشركات المصنعة', to: '/manufacturers' },
+    ],
+  },
+  {
+    label: 'التوزيع',
+    items: [
+      { icon: 'pharmacy', label: 'الصيدليات', to: '/pharmacies' },
+      { icon: 'drivers', label: 'السائقون', to: '/drivers' },
+    ],
+  },
+  {
+    label: 'المالية',
+    items: [
+      { icon: 'accounts', label: 'الحسابات', to: '/accounts' },
+      { icon: 'reports', label: 'التقارير', to: '/reports' },
+    ],
+  },
+  {
+    label: 'النظام',
+    items: [{ icon: 'settings', label: 'الإعدادات', to: '/settings/exchange-rate' }],
+  },
 ];
 
 /**
@@ -64,13 +93,18 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactE
       <div className="shell shell-ops">
         <aside className="side-nav side-ops">
           <Brand />
-          <nav>
-            {NAV_ITEMS.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => (isActive || isNavActive(item.to, location.pathname) ? 'active' : '')}>
-                <Icon name={item.icon} />
-                <em>{item.label}</em>
-                {item.to === '/notifications' && unreadCount > 0 && <b>{unreadCount}</b>}
-              </NavLink>
+          <nav aria-label="أقسام لوحة الإدارة">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.label} className="nav-group">
+                <span className="nav-group-label">{group.label}</span>
+                {group.items.map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.to === '/'} className={({ isActive }) => (isActive || isNavActive(item.to, location.pathname) ? 'active' : '')}>
+                    <Icon name={item.icon} />
+                    <em>{item.label}</em>
+                    {item.to === '/notifications' && unreadCount > 0 && <b>{unreadCount}</b>}
+                  </NavLink>
+                ))}
+              </div>
             ))}
           </nav>
           <div className="admin-chip">

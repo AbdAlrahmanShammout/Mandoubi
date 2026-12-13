@@ -110,7 +110,7 @@ export function PharmacyListPage(): ReactElement {
     });
   };
   return (
-    <CatalogPage crumb="الصيدليات" title="الصيدليات" description="الحسابات التي أنشأتها الإدارة فعّالة مباشرة. طلبات التطبيق تبقى بانتظار الموافقة." actionLabel="صيدلية جديدة" actionTo="/pharmacies/new">
+    <CatalogPage crumb="الصيدليات" title="الصيدليات" description="الحسابات التي أنشأتها الإدارة فعّالة مباشرة. طلبات التطبيق تبقى بانتظار الموافقة. يمكن تعديل بيانات أي حساب." actionLabel="صيدلية جديدة" actionTo="/pharmacies/new">
       <PageBanner message={loaded.errorMessage || actionError} onRetry={loaded.reload} />
       <div className="catalog-tools">
         <ServerSearch
@@ -165,6 +165,7 @@ export function PharmacyListPage(): ReactElement {
                   {pharmacy.status === 'REJECTED' && pharmacy.rejectionReason && <small>{pharmacy.rejectionReason}</small>}
                 </td>
                 <td className="cell-center pharmacy-actions">
+                  <Link className="status-switch enable" to={`/pharmacies/${pharmacy.id}`}>تعديل</Link>
                   {pharmacy.status === 'PENDING' && (
                     <>
                       <button type="button" className="status-switch enable" onClick={() => approve(pharmacy)}>موافقة</button>

@@ -1,3 +1,4 @@
+import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/submitted_order.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
 
@@ -14,6 +15,7 @@ class InvoiceState {
     this.notice,
     this.error,
     this.order,
+    this.orderMinimum,
   });
 
   final int? pharmacyId;
@@ -23,6 +25,7 @@ class InvoiceState {
   final String? notice;
   final String? error;
   final SubmittedOrder? order;
+  final OrderMinimum? orderMinimum;
 
   int get lineCount => invoice.lineCount;
 
@@ -35,6 +38,7 @@ class InvoiceState {
     String? notice,
     String? error,
     SubmittedOrder? order,
+    OrderMinimum? orderMinimum,
     bool clearNotice = false,
     bool clearError = false,
     bool clearOrder = false,
@@ -47,6 +51,7 @@ class InvoiceState {
       notice: clearNotice ? null : notice ?? this.notice,
       error: clearError ? null : error ?? this.error,
       order: clearOrder ? null : order ?? this.order,
+      orderMinimum: orderMinimum ?? this.orderMinimum,
     );
   }
 }

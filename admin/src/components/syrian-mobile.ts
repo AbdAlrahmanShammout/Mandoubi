@@ -21,3 +21,13 @@ export function toSyrianMobile(localDigits: string): string {
 export function isCompleteLocalMobile(localDigits: string): boolean {
   return localDigits.length === SYRIAN_MOBILE_LOCAL_LENGTH;
 }
+
+/**
+ * Drops the stored 09 prefix so the field shows the eight local digits.
+ */
+export function fromSyrianMobile(mobileNumber: string): string {
+  if (mobileNumber.startsWith(SYRIAN_MOBILE_PREFIX)) {
+    return keepLocalDigits(mobileNumber.slice(SYRIAN_MOBILE_PREFIX.length));
+  }
+  return keepLocalDigits(mobileNumber);
+}

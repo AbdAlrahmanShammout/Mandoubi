@@ -7,6 +7,12 @@ abstract final class InvoiceLabels {
       'المستودع الأساسي لا يغطي الكمية المدفوعة والمجانية';
   static const String cannotEdit = 'لا يمكن تعديل الطلب بعد الإرسال';
 
+  static String belowMinimum(String minimumSyp, String minimumUsd) {
+    final String syp = CatalogLabels.price(minimumSyp, InvoiceCurrency.syp);
+    final String usd = CatalogLabels.price(minimumUsd, InvoiceCurrency.usd);
+    return 'لا يمكن إرسال الطلب قبل أن تتجاوز قيمته $syp أو $usd';
+  }
+
   static String orderStatus(String status) {
     return switch (status) {
       'PENDING' => 'قيد المراجعة',

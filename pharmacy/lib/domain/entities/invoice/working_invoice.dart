@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_enums.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
 import 'package:pharmacy/domain/entities/invoice/invoice_money_total.dart';
+import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/money_amount.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice_line.dart';
 import 'package:pharmacy/domain/failure/failure.dart';
@@ -55,6 +56,14 @@ class WorkingInvoice {
             ],
           ),
     ];
+  }
+
+  /// True when the pound total is above its floor or the dollar total is above its floor.
+  bool clearsMinimum(OrderMinimum minimum) {
+    final String sypTotal = _currencyTotal(InvoiceCurrency.syp);
+    final String usdTotal = _currencyTotal(InvoiceCurrency.usd);
+    return MoneyAmount.isGreaterThan(sypTotal, minimum.minimumSyp) ||
+        MoneyAmount.isGreaterThan(usdTotal, minimum.minimumUsd);
   }
 
   /// One total per currency present. Currencies are never added together.
@@ -167,5 +176,12 @@ class WorkingInvoice {
     return product.maximumOrderQuantity < lower
         ? lower
         : product.maximumOrderQuantity;
+  }
+
+  String _currencyTotal(InvoiceCurrency currency) {
+    return MoneyAmount.sum([
+      for (final WorkingInvoiceLine line in lines)
+        if (line.product.invoiceCurrency == currency) line.lineAmount,
+    ]);
   }
 }

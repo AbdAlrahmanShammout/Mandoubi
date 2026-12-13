@@ -1,6 +1,7 @@
 import type {
   AdminUser,
   ExchangeRateRecord,
+  OrderMinimumRecord,
   ManufacturerRecord,
   NotificationListQuery,
   NotificationRecord,
@@ -8,7 +9,10 @@ import type {
   DriverPosition,
   DriverRecord,
   AreaRecord,
+  CreateDriverInput,
   CreatePharmacyInput,
+  UpdateDriverInput,
+  UpdatePharmacyInput,
   GovernorateRecord,
   PharmacyAccountStatus,
   PharmacyListQuery,
@@ -178,6 +182,14 @@ export function replaceExchangeRate(usdToSyp: string): Promise<ExchangeRateRecor
   return request<ExchangeRateRecord>('/admin/exchange-rate', { method: 'PUT', body: { usdToSyp } });
 }
 
+export function getOrderMinimum(): Promise<OrderMinimumRecord> {
+  return request<OrderMinimumRecord>('/admin/order-minimum');
+}
+
+export function replaceOrderMinimum(input: { readonly minimumSyp: string; readonly minimumUsd: string }): Promise<OrderMinimumRecord> {
+  return request<OrderMinimumRecord>('/admin/order-minimum', { method: 'PUT', body: input });
+}
+
 export function searchNotifications(query: NotificationListQuery): Promise<PageResult<NotificationRecord>> {
   return request<PageResult<NotificationRecord>>(`/admin/notifications${toQuery(query)}`);
 }
@@ -268,6 +280,20 @@ export function createPharmacy(input: CreatePharmacyInput): Promise<PharmacyReco
 }
 
 /**
+ * Reads one pharmacy profile.
+ */
+export function getPharmacy(id: number): Promise<PharmacyRecord> {
+  return request<PharmacyRecord>(`/admin/pharmacies/${id}`);
+}
+
+/**
+ * Replaces a pharmacy profile. Omit the password to keep the current one.
+ */
+export function updatePharmacy(id: number, input: UpdatePharmacyInput): Promise<PharmacyRecord> {
+  return request<PharmacyRecord>(`/admin/pharmacies/${id}`, { method: 'PATCH', body: input });
+}
+
+/**
  * Approves or rejects a pending pharmacy application.
  */
 export function reviewPharmacy(id: number, input: { readonly decision: 'APPROVE' | 'REJECT'; readonly reason?: string }): Promise<PharmacyRecord> {
@@ -343,6 +369,27 @@ export function deleteArea(id: number, replacementAreaId?: number): Promise<void
  */
 export function searchDrivers(query: NamedListQuery): Promise<PageResult<DriverRecord>> {
   return request<PageResult<DriverRecord>>(`/admin/drivers${toQuery(query)}`);
+}
+
+/**
+ * Opens an active driver account from the dashboard.
+ */
+export function createDriver(input: CreateDriverInput): Promise<DriverRecord> {
+  return request<DriverRecord>('/admin/drivers', { method: 'POST', body: input });
+}
+
+/**
+ * Replaces a driver profile. Omit the password to keep the current one.
+ */
+export function updateDriver(id: number, input: UpdateDriverInput): Promise<DriverRecord> {
+  return request<DriverRecord>(`/admin/drivers/${id}`, { method: 'PATCH', body: input });
+}
+
+/**
+ * Enables or disables a driver and the sign-in that belongs to it.
+ */
+export function updateDriverStatus(id: number, status: DriverRecord['status']): Promise<DriverRecord> {
+  return request<DriverRecord>(`/admin/drivers/${id}/status`, { method: 'PATCH', body: { status } });
 }
 
 /**

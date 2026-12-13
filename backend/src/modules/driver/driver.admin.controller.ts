@@ -5,6 +5,7 @@ import { RolesGuard } from '@/common/guards/roles.guard';
 import { PageResponse } from '@/common/paging/page.response';
 import { CreateDriverAccountRequestDto } from '@/modules/driver/dto/request/create-driver-account-request.dto';
 import { ListDriversQueryDto } from '@/modules/driver/dto/request/list-drivers-query.dto';
+import { UpdateDriverProfileRequestDto } from '@/modules/driver/dto/request/update-driver-profile-request.dto';
 import { UpdateDriverStatusRequestDto } from '@/modules/driver/dto/request/update-driver-status-request.dto';
 import { DriverResponse } from '@/modules/driver/dto/response/model/driver.response';
 import { DriverService } from '@/modules/driver/driver.service';
@@ -46,6 +47,18 @@ export class DriverAdminController {
   @ApiOperation({ summary: 'Read a driver account' })
   async getDriver(@Param('id', ParseIntPipe) id: number): Promise<DriverResponse> {
     const driver = await this.driverService.getDriverById(id);
+    return new DriverResponse(driver);
+  }
+  /**
+   * Replaces the driver name, mobile number, and optionally the password.
+   */
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update a driver profile' })
+  async updateProfile(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: UpdateDriverProfileRequestDto,
+  ): Promise<DriverResponse> {
+    const driver = await this.driverService.updateProfile({ driverId: id, ...body });
     return new DriverResponse(driver);
   }
   /**

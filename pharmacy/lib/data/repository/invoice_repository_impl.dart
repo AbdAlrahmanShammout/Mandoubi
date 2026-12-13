@@ -3,7 +3,9 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:pharmacy/data/datasource/remote/invoice_remote_data_source.dart';
 import 'package:pharmacy/data/local/working_invoice_store.dart';
+import 'package:pharmacy/data/network/dio_failure_mapper.dart';
 import 'package:pharmacy/data/network/submit_failure.dart';
+import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/submitted_order.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
 import 'package:pharmacy/domain/failure/failure.dart';
@@ -45,6 +47,20 @@ class InvoiceRepositoryImpl implements InvoiceRepository {
       return const Left(ServerFailure('تعذر قراءة الطلب'));
     } on TypeError {
       return const Left(ServerFailure('تعذر قراءة الطلب'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, OrderMinimum>> readMinimum() async {
+    try {
+      final minimum = await _remote.readMinimum();
+      return Right(minimum.toEntity());
+    } on DioException catch (error) {
+      return Left(mapDioFailure(error));
+    } on FormatException {
+      return const Left(ServerFailure('تعذر قراءة حد الطلب'));
+    } on TypeError {
+      return const Left(ServerFailure('تعذر قراءة حد الطلب'));
     }
   }
 }

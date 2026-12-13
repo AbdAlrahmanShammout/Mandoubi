@@ -132,6 +132,63 @@ describe('Accounts', () => {
     expect(driverPage.items[0]?.id).toBe(driverId);
     expect(driverPage.items[0]?.name).toBe('Ahmad Ali');
   });
+  it('updates a pharmacy and a driver, and replaces the driver password', async () => {
+    const pharmacy = await fetch(`${baseUrl}/admin/pharmacies/${pharmacyId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        name: 'Al Shifa Updated',
+        licenseHolderName: 'Updated Holder',
+        mobileNumber: pharmacyMobile,
+        governorateId: place.governorateId,
+        areaId: place.areaId,
+        addressDetail: 'Updated Street',
+      }),
+    });
+    expect(pharmacy.status).toBe(200);
+    const pharmacyBody = await pharmacy.json() as { name: string; address: string };
+    expect(pharmacyBody.name).toBe('Al Shifa Updated');
+    expect(pharmacyBody.address).toBe(`${place.governorateName}، ${place.areaName}، Updated Street`);
+    const driver = await fetch(`${baseUrl}/admin/drivers/${driverId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ name: 'Ahmad Updated', mobileNumber: driverMobile, password: 'driver-password-2' }),
+    });
+    expect(driver.status).toBe(200);
+    const driverBody = await driver.json() as { name: string };
+    expect(driverBody.name).toBe('Ahmad Updated');
+    const oldPassword = await fetch(`${baseUrl}/driver/auth/sign-in`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mobileNumber: driverMobile, password: 'driver-password' }),
+    });
+    expect(oldPassword.status).toBe(401);
+    const newPassword = await fetch(`${baseUrl}/driver/auth/sign-in`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mobileNumber: driverMobile, password: 'driver-password-2' }),
+    });
+    expect(newPassword.status).toBe(200);
+    const restored = await fetch(`${baseUrl}/admin/drivers/${driverId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ name: 'Ahmad Ali', mobileNumber: driverMobile, password: 'driver-password' }),
+    });
+    expect(restored.status).toBe(200);
+    const clash = await fetch(`${baseUrl}/admin/pharmacies/${pharmacyId}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        name: 'Al Shifa Updated',
+        licenseHolderName: 'Updated Holder',
+        mobileNumber: driverMobile,
+        governorateId: place.governorateId,
+        areaId: place.areaId,
+        addressDetail: 'Updated Street',
+      }),
+    });
+    expect(clash.status).toBe(409);
+  });
   it('rejects a wrong password, a missing token, and a driver calling an admin route', async () => {
     const wrongPassword = await fetch(`${baseUrl}/admin/auth/sign-in`, {
       method: 'POST',

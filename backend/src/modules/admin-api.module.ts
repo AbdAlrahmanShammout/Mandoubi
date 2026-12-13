@@ -15,6 +15,8 @@ import { GovernorateAdminController } from '@/modules/location/governorate.admin
 import { LocationModule } from '@/modules/location/location.module';
 import { ExchangeRateAdminController } from '@/modules/exchange-rate/exchange-rate.admin.controller';
 import { ExchangeRateModule } from '@/modules/exchange-rate/exchange-rate.module';
+import { OrderMinimumAdminController } from '@/modules/order-minimum/order-minimum.admin.controller';
+import { OrderMinimumModule } from '@/modules/order-minimum/order-minimum.module';
 import { InvoiceAdminController } from '@/modules/invoice/invoice.admin.controller';
 import { InvoiceModule } from '@/modules/invoice/invoice.module';
 import { NotificationAdminController } from '@/modules/notification/notification.admin.controller';
@@ -47,8 +49,8 @@ import { JwtProviderModule } from '@/providers/jwt/jwt-provider.module';
  * Registers every controller exposed to the admin dashboard.
  */
 @Module({
-  imports: [AuditModule, AuthModule, DeliveryModule, DriverModule, DriverSettlementModule, ExchangeRateModule, InvoiceModule, JwtProviderModule, LocationModule, ManufacturerModule, NotificationModule, OrderModule, PaymentModule, PharmacyLedgerModule, PharmacyModule, ProductModule, RejectionReasonModule, ReportModule, ReturnRecordModule, UserModule, WarehouseModule],
-  controllers: [AdminAuthController, AreaAdminController, AuditAdminController, DeliveryAdminController, DriverAdminController, DriverSettlementAdminController, ExchangeRateAdminController, GovernorateAdminController, InvoiceAdminController, ManufacturerAdminController, NotificationAdminController, OrderAdminController, PaymentAdminController, PharmacyAdminController, PharmacyLedgerAdminController, ProductAdminController, RejectionReasonAdminController, ReportAdminController, ReturnRecordAdminController, WarehouseAdminController],
+  imports: [AuditModule, AuthModule, DeliveryModule, DriverModule, DriverSettlementModule, ExchangeRateModule, InvoiceModule, JwtProviderModule, LocationModule, ManufacturerModule, NotificationModule, OrderMinimumModule, OrderModule, PaymentModule, PharmacyLedgerModule, PharmacyModule, ProductModule, RejectionReasonModule, ReportModule, ReturnRecordModule, UserModule, WarehouseModule],
+  controllers: [AdminAuthController, AreaAdminController, AuditAdminController, DeliveryAdminController, DriverAdminController, DriverSettlementAdminController, ExchangeRateAdminController, GovernorateAdminController, InvoiceAdminController, ManufacturerAdminController, NotificationAdminController, OrderAdminController, OrderMinimumAdminController, PaymentAdminController, PharmacyAdminController, PharmacyLedgerAdminController, ProductAdminController, RejectionReasonAdminController, ReportAdminController, ReturnRecordAdminController, WarehouseAdminController],
   providers: [JwtAuthGuard, RolesGuard],
 })
 export class AdminApiModule {}

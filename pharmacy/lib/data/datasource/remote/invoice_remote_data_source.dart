@@ -1,5 +1,6 @@
 import 'package:injectable/injectable.dart';
 import 'package:pharmacy/data/datasource/remote/invoice_api_client.dart';
+import 'package:pharmacy/data/dto/invoice/order_minimum_dto.dart';
 import 'package:pharmacy/data/dto/invoice/submit_order_request_dto.dart';
 import 'package:pharmacy/data/dto/invoice/submitted_order_dto.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
@@ -24,5 +25,9 @@ class InvoiceRemoteDataSource {
         ],
       ),
     );
+  }
+
+  Future<OrderMinimumDto> readMinimum() {
+    return _client.readMinimum();
   }
 }
