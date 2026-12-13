@@ -70,7 +70,7 @@ export class UserService implements OnModuleInit {
       role: input.role,
       mobileNumber: input.mobileNumber,
       passwordHash: input.passwordHash,
-      status: AccountStatus.ACTIVE,
+      status: input.status ?? AccountStatus.ACTIVE,
       pharmacyId: input.pharmacyId ?? null,
       driverId: input.driverId ?? null,
     }, context);

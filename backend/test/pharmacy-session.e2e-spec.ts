@@ -4,13 +4,14 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
+import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile } from './support/pharmacy-account';
 
 describe('Pharmacy session', () => {
   let app: NestExpressApplication;
   let baseUrl = '';
   let adminToken = '';
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`.slice(-8);
-  const pharmacyMobile = `0993${suffix}`;
+  const pharmacyMobile = syrianMobile(suffix, 1);
   beforeAll(async () => {
     app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
     await configureApp(app);
@@ -27,15 +28,17 @@ describe('Pharmacy session', () => {
     });
     const adminBody = await admin.json() as { accessToken: string };
     adminToken = adminBody.accessToken;
+    const place = await loadPharmacyPlace(baseUrl, adminToken);
     const pharmacy = await fetch(`${baseUrl}/admin/pharmacies`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
-      body: JSON.stringify({
+      body: JSON.stringify(pharmacyAccountBody({
         name: 'Session Pharmacy',
         mobileNumber: pharmacyMobile,
-        address: 'Hamra Street',
         password: 'pharmacy-password',
-      }),
+        place,
+        addressDetail: 'Hamra Street',
+      })),
     });
     expect(pharmacy.status).toBe(201);
   });

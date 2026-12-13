@@ -7,6 +7,11 @@ import type {
   DebtReport,
   DriverPosition,
   DriverRecord,
+  AreaRecord,
+  CreatePharmacyInput,
+  GovernorateRecord,
+  PharmacyAccountStatus,
+  PharmacyListQuery,
   PharmacyRecord,
   DriverReportRow,
   DriverSettlementInput,
@@ -243,8 +248,86 @@ export function returnInvoice(invoiceId: number): Promise<{ readonly invoiceId: 
 /**
  * Searches pharmacies by name, mobile number, address, or id.
  */
-export function searchPharmacies(query: NamedListQuery): Promise<PageResult<PharmacyRecord>> {
+export function searchPharmacies(query: PharmacyListQuery): Promise<PageResult<PharmacyRecord>> {
   return request<PageResult<PharmacyRecord>>(`/admin/pharmacies${toQuery(query)}`);
+}
+
+/**
+ * Opens an active pharmacy account from the dashboard.
+ */
+export function createPharmacy(input: CreatePharmacyInput): Promise<PharmacyRecord> {
+  return request<PharmacyRecord>('/admin/pharmacies', { method: 'POST', body: input });
+}
+
+/**
+ * Approves or rejects a pending pharmacy application.
+ */
+export function reviewPharmacy(id: number, input: { readonly decision: 'APPROVE' | 'REJECT'; readonly reason?: string }): Promise<PharmacyRecord> {
+  return request<PharmacyRecord>(`/admin/pharmacies/${id}/review`, { method: 'POST', body: input });
+}
+
+/**
+ * Enables or disables a pharmacy that has already been approved.
+ */
+export function updatePharmacyStatus(id: number, status: Extract<PharmacyAccountStatus, 'ACTIVE' | 'DISABLED'>): Promise<PharmacyRecord> {
+  return request<PharmacyRecord>(`/admin/pharmacies/${id}/status`, { method: 'PATCH', body: { status } });
+}
+
+/**
+ * Lists governorates for settings and pharmacy forms.
+ */
+export function listGovernorates(): Promise<GovernorateRecord[]> {
+  return request<GovernorateRecord[]>('/admin/governorates');
+}
+
+/**
+ * Opens a governorate.
+ */
+export function createGovernorate(name: string): Promise<GovernorateRecord> {
+  return request<GovernorateRecord>('/admin/governorates', { method: 'POST', body: { name } });
+}
+
+/**
+ * Renames a governorate.
+ */
+export function renameGovernorate(id: number, name: string): Promise<GovernorateRecord> {
+  return request<GovernorateRecord>(`/admin/governorates/${id}`, { method: 'PATCH', body: { name } });
+}
+
+/**
+ * Deletes a governorate, moving pharmacies when the replacement is required.
+ */
+export function deleteGovernorate(id: number, replacement?: { readonly replacementGovernorateId: number; readonly replacementAreaId: number }): Promise<void> {
+  return request<void>(`/admin/governorates/${id}/deletion`, { method: 'POST', body: replacement ?? {} });
+}
+
+/**
+ * Lists every area, or the areas of one governorate.
+ */
+export function listAreas(governorateId?: number): Promise<AreaRecord[]> {
+  const path = governorateId === undefined ? '/admin/areas' : `/admin/governorates/${governorateId}/areas`;
+  return request<AreaRecord[]>(path);
+}
+
+/**
+ * Opens an area under a governorate.
+ */
+export function createArea(governorateId: number, name: string): Promise<AreaRecord> {
+  return request<AreaRecord>(`/admin/governorates/${governorateId}/areas`, { method: 'POST', body: { name } });
+}
+
+/**
+ * Renames an area.
+ */
+export function renameArea(id: number, name: string): Promise<AreaRecord> {
+  return request<AreaRecord>(`/admin/areas/${id}`, { method: 'PATCH', body: { name } });
+}
+
+/**
+ * Deletes an area, moving pharmacies when the replacement is required.
+ */
+export function deleteArea(id: number, replacementAreaId?: number): Promise<void> {
+  return request<void>(`/admin/areas/${id}/deletion`, { method: 'POST', body: replacementAreaId === undefined ? {} : { replacementAreaId } });
 }
 
 /**

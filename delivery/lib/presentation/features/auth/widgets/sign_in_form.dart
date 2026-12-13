@@ -3,6 +3,7 @@ import 'package:delivery/core/theme/app_colors.dart';
 import 'package:delivery/core/theme/app_spacing.dart';
 import 'package:delivery/core/theme/app_type_scale.dart';
 import 'package:delivery/presentation/core/widgets/shell_brand.dart';
+import 'package:delivery/presentation/features/auth/widgets/syrian_mobile_field.dart';
 
 /// Phone sign-in surface for a driver account.
 class SignInForm extends StatelessWidget {
@@ -99,19 +100,7 @@ class SignInForm extends StatelessWidget {
                               style: AppTypeScale.labelStyle,
                             ),
                             const SizedBox(height: 6),
-                            TextField(
-                              controller: mobileController,
-                              keyboardType: TextInputType.phone,
-                              textDirection: TextDirection.ltr,
-                              style: AppTypeScale.fieldStyle,
-                              decoration: const InputDecoration(
-                                hintText: '0999000000',
-                                prefixIcon: Icon(
-                                  Icons.phone_outlined,
-                                  size: 18,
-                                ),
-                              ),
-                            ),
+                            SyrianMobileField(controller: mobileController),
                             const SizedBox(height: 12),
                             const Text(
                               'كلمة المرور',

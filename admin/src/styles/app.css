@@ -1217,6 +1217,87 @@ a.icon-action {
   border-radius: var(--radius-control);
 }
 
+.settings-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.settings-tabs a {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.settings-tabs a.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.mobile-prefix-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 0 12px;
+  min-height: 44px;
+}
+
+.mobile-prefix-field b {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.mobile-prefix-field input {
+  border: 0;
+  outline: none;
+  width: 100%;
+  background: transparent;
+  font: inherit;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.settings-inline-form {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+
+.settings-inline-form .field {
+  flex: 1;
+}
+
+.pharmacy-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.stack-cell small,
+.orders-table td small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+
+.prototype-modal textarea {
+  width: 100%;
+  min-height: 84px;
+  margin-top: 8px;
+  font: inherit;
+}
+
 .admin-app .side-nav,
 .admin-app .signin-ops .signin-aside {
   border-start-end-radius: 24px;

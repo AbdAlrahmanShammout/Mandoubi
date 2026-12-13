@@ -17,6 +17,7 @@ import {
   ProductCategory,
   RecordStatus,
 } from '@prisma/client';
+import { DAMASCUS_AREAS, DAMASCUS_GOVERNORATE_NAME, SYRIAN_GOVERNORATES } from '../src/modules/location/constants/syrian-locations.constant.ts';
 
 /** Shared sign-in password for the seeded pharmacies and drivers. The admin account is left as it is. */
 const DEMO_PASSWORD = 'Demo1234';
@@ -322,11 +323,12 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
     }),
   };
   const catalog = { homs, damascus, products };
-  const noor = await account(tx, { kind: 'pharmacy', name: 'صيدلية النور', mobile: '0999111001', address: 'حمص، شارع الحضارة', passwordHash });
-  const shifa = await account(tx, { kind: 'pharmacy', name: 'صيدلية الشفاء', mobile: '0999111002', address: 'حمص، الدبلان', passwordHash });
-  const amal = await account(tx, { kind: 'pharmacy', name: 'صيدلية الأمل', mobile: '0999111003', address: 'حمص، الوعر', passwordHash });
-  const hayat = await account(tx, { kind: 'pharmacy', name: 'صيدلية الحياة', mobile: '0999111004', address: 'دمشق، المزة', passwordHash });
-  await account(tx, { kind: 'pharmacy', name: 'صيدلية الياسمين', mobile: '0999111005', address: 'دمشق، المالكي', passwordHash, status: AccountStatus.DISABLED });
+  const places = await ensureLocations(tx);
+  const noor = await account(tx, { kind: 'pharmacy', name: 'صيدلية النور', licenseHolderName: 'نور الدين', mobile: '0999111001', governorateId: places.governorateId, areaId: places.areas['المزة'], addressDetail: 'شارع الحضارة، بناء النور، طابق أرضي', passwordHash });
+  const shifa = await account(tx, { kind: 'pharmacy', name: 'صيدلية الشفاء', licenseHolderName: 'سامر شحادة', mobile: '0999111002', governorateId: places.governorateId, areaId: places.areas['كفرسوسة'], addressDetail: 'شارع الجلاء، بناء الشفاء', passwordHash });
+  const amal = await account(tx, { kind: 'pharmacy', name: 'صيدلية الأمل', licenseHolderName: 'ليلى حسن', mobile: '0999111003', governorateId: places.governorateId, areaId: places.areas['الميدان'], addressDetail: 'سوق الميدان، بناء الأمل', passwordHash });
+  const hayat = await account(tx, { kind: 'pharmacy', name: 'صيدلية الحياة', licenseHolderName: 'حسام الخطيب', mobile: '0999111004', governorateId: places.governorateId, areaId: places.areas['المزة'], addressDetail: 'أوتوستراد المزة، بناء الحياة', passwordHash });
+  await account(tx, { kind: 'pharmacy', name: 'صيدلية الياسمين', licenseHolderName: 'ريم قاسم', mobile: '0999111005', governorateId: places.governorateId, areaId: places.areas['المالكي'], addressDetail: 'شارع المالكي، بناء الياسمين', passwordHash, status: AccountStatus.DISABLED });
   const ahmad = await account(tx, { kind: 'driver', name: 'أحمد الخطيب', mobile: '0999222001', passwordHash });
   const samer = await account(tx, { kind: 'driver', name: 'سامر الحسن', mobile: '0999222002', passwordHash });
   const lina = await account(tx, { kind: 'driver', name: 'لينا عباس', mobile: '0999222003', passwordHash });
@@ -723,14 +725,47 @@ interface AccountSeed {
   readonly name: string;
   readonly mobile: string;
   readonly passwordHash: string;
-  readonly address?: string;
+  readonly licenseHolderName?: string;
+  readonly governorateId?: number;
+  readonly areaId?: number;
+  readonly addressDetail?: string;
   readonly status?: AccountStatus;
+}
+
+async function ensureLocations(tx: Prisma.TransactionClient): Promise<{ readonly governorateId: number; readonly areas: Readonly<Record<string, number>> }> {
+  for (const name of SYRIAN_GOVERNORATES) {
+    await tx.governorate.upsert({ where: { name }, create: { name }, update: {} });
+  }
+  const damascus = await tx.governorate.findUniqueOrThrow({ where: { name: DAMASCUS_GOVERNORATE_NAME } });
+  const areas: Record<string, number> = {};
+  for (const name of DAMASCUS_AREAS) {
+    const area = await tx.area.upsert({
+      where: { governorateId_name: { governorateId: damascus.id, name } },
+      create: { governorateId: damascus.id, name },
+      update: {},
+    });
+    areas[name] = area.id;
+  }
+  return { governorateId: damascus.id, areas };
 }
 
 async function account(tx: Prisma.TransactionClient, input: AccountSeed): Promise<number> {
   const status = input.status ?? AccountStatus.ACTIVE;
   if (input.kind === 'pharmacy') {
-    const pharmacy = await tx.pharmacy.create({ data: { name: input.name, mobileNumber: input.mobile, address: input.address ?? '', status } });
+    if (input.governorateId === undefined || input.areaId === undefined || input.addressDetail === undefined) {
+      throw new Error('Pharmacy seed is missing its location');
+    }
+    const pharmacy = await tx.pharmacy.create({
+      data: {
+        name: input.name,
+        licenseHolderName: input.licenseHolderName ?? input.name,
+        mobileNumber: input.mobile,
+        governorateId: input.governorateId,
+        areaId: input.areaId,
+        addressDetail: input.addressDetail,
+        status,
+      },
+    });
     await tx.user.create({ data: { role: AccountRole.PHARMACY, mobileNumber: input.mobile, passwordHash: input.passwordHash, status, pharmacyId: pharmacy.id } });
     return pharmacy.id;
   }

@@ -10,6 +10,10 @@ Failure mapDioFailure(DioException error, {bool credentials = false}) {
   }
   final int? statusCode = error.response?.statusCode;
   if (statusCode == 401) {
+    final String? accountMessage = _accountDecisionMessage(error);
+    if (accountMessage != null) {
+      return UnauthenticatedFailure(accountMessage);
+    }
     return UnauthenticatedFailure(
       credentials
           ? 'رقم الموبايل أو كلمة المرور غير صحيحة'
@@ -17,4 +21,19 @@ Failure mapDioFailure(DioException error, {bool credentials = false}) {
     );
   }
   return const ServerFailure('تعذر إكمال الطلب');
+}
+
+String? _accountDecisionMessage(DioException error) {
+  final Object? data = error.response?.data;
+  if (data is! Map) {
+    return null;
+  }
+  final Object? code = data['code'];
+  final Object? message = data['message'];
+  final bool isDecision =
+      code == 'ACCOUNT_PENDING' || code == 'ACCOUNT_REJECTED';
+  if (!isDecision || message is! String || message.isEmpty) {
+    return null;
+  }
+  return message;
 }

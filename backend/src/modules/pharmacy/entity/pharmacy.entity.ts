@@ -7,8 +7,15 @@ import { PharmacyZodType } from '@/modules/pharmacy/zod/pharmacy.zod';
  */
 export class PharmacyEntity extends BaseEntity {
   name!: string;
+  licenseHolderName!: string;
   mobileNumber!: string;
+  governorateId!: number;
+  governorateName!: string;
+  areaId!: number;
+  areaName!: string;
+  addressDetail!: string;
   address!: string;
+  rejectionReason!: string | null;
   status!: AccountStatus;
   constructor(data: PharmacyZodType) {
     super();

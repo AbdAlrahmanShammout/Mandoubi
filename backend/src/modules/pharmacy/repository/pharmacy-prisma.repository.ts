@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
-import { CreatePharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
+import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyMapper } from '@/modules/pharmacy/mapper/pharmacy.mapper';
 import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
@@ -40,7 +40,7 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
     });
     return result ? PharmacyMapper.toEntity(result) : null;
   }
-  /** Searches name, mobile, address, and id, then returns one page. */
+  /** Searches name, holder, mobile, address, and id, then returns one page. */
   async search(input: PharmacySearchInput): Promise<{ readonly items: readonly PharmacyEntity[]; readonly total: number }> {
     const where = pharmacySearchWhere(input);
     const [results, total] = await this.prisma.$transaction([
@@ -57,18 +57,23 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
   }
   /** Updates status on the given transaction and reloads the row with that client. */
   async updateStatus(input: UpdatePharmacyStatusRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null> {
+    return this.writeAndReload(input.id, { status: input.status }, context);
+  }
+  /** Stores an approval or rejection and reloads the row. */
+  async applyReview(input: ReviewPharmacyRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null> {
+    return this.writeAndReload(input.id, { status: input.status, rejectionReason: input.rejectionReason }, context);
+  }
+  private async writeAndReload(
+    id: number,
+    data: Prisma.PharmacyUpdateManyMutationInput,
+    context?: TransactionContext,
+  ): Promise<PharmacyEntity | null> {
     const client = resolvePrismaClient(this.prisma, context);
-    const updated = await client.pharmacy.updateMany({
-      where: { id: input.id, deletedAt: null },
-      data: { status: input.status },
-    });
+    const updated = await client.pharmacy.updateMany({ where: { id, deletedAt: null }, data });
     if (updated.count === 0) {
       return null;
     }
-    const result = await client.pharmacy.findFirst({
-      where: { id: input.id, deletedAt: null },
-      include: pharmacyDetailsInclude,
-    });
+    const result = await client.pharmacy.findFirst({ where: { id, deletedAt: null }, include: pharmacyDetailsInclude });
     return result ? PharmacyMapper.toEntity(result) : null;
   }
 }
@@ -86,8 +91,11 @@ function pharmacySearchWhere(input: PharmacySearchInput): Prisma.PharmacyWhereIn
 function pharmacySearchTerms(search: string): Prisma.PharmacyWhereInput[] {
   const terms: Prisma.PharmacyWhereInput[] = [
     { name: { contains: search, mode: 'insensitive' } },
+    { licenseHolderName: { contains: search, mode: 'insensitive' } },
     { mobileNumber: { contains: search } },
-    { address: { contains: search, mode: 'insensitive' } },
+    { addressDetail: { contains: search, mode: 'insensitive' } },
+    { governorate: { name: { contains: search, mode: 'insensitive' } } },
+    { area: { name: { contains: search, mode: 'insensitive' } } },
   ];
   const id = readPositiveId(search);
   if (id !== null) {

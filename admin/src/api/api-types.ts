@@ -255,12 +255,56 @@ export interface RejectInvoiceInput {
   readonly customReason?: string;
 }
 
+export type PharmacyAccountStatus = 'ACTIVE' | 'DISABLED' | 'PENDING' | 'REJECTED';
+
+export interface PharmacyListQuery {
+  readonly search?: string;
+  readonly status?: PharmacyAccountStatus;
+  readonly limit: number;
+  readonly offset: number;
+}
+
 export interface PharmacyRecord {
   readonly id: number;
   readonly name: string;
+  readonly licenseHolderName: string;
   readonly mobileNumber: string;
+  readonly governorateId: number;
+  readonly governorateName: string;
+  readonly areaId: number;
+  readonly areaName: string;
+  readonly addressDetail: string;
   readonly address: string;
-  readonly status: 'ACTIVE' | 'DISABLED';
+  readonly rejectionReason: string | null;
+  readonly status: PharmacyAccountStatus;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CreatePharmacyInput {
+  readonly name: string;
+  readonly licenseHolderName: string;
+  readonly mobileNumber: string;
+  readonly governorateId: number;
+  readonly areaId: number;
+  readonly addressDetail: string;
+  readonly password: string;
+}
+
+export interface GovernorateRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly pharmacyCount: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface AreaRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly governorateId: number;
+  readonly governorateName: string;
+  readonly pharmacyCount: number;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

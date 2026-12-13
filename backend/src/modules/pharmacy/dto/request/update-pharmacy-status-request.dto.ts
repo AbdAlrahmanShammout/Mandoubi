@@ -1,12 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum } from 'class-validator';
+import { IsIn } from 'class-validator';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
 /**
- * Next status for a pharmacy account.
+ * Next access status for a pharmacy that has already been approved.
  */
 export class UpdatePharmacyStatusRequestDto {
-  @ApiProperty({ description: 'Next account status', enum: AccountStatus, example: AccountStatus.DISABLED })
-  @IsEnum(AccountStatus)
+  @ApiProperty({ description: 'Next account status', enum: [AccountStatus.ACTIVE, AccountStatus.DISABLED], example: AccountStatus.DISABLED })
+  @IsIn([AccountStatus.ACTIVE, AccountStatus.DISABLED])
   status!: AccountStatus;
 }

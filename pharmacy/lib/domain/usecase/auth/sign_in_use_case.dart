@@ -10,7 +10,7 @@ class SignInUseCase {
   SignInUseCase(this._repository);
 
   final AuthRepository _repository;
-  static final RegExp _mobilePattern = RegExp(r'^\+?[0-9]{8,15}$');
+  static final RegExp _mobilePattern = RegExp(r'^09[0-9]{8}$');
   static const int _minimumPasswordLength = 8;
 
   Future<Either<Failure, PharmacyProfile>> call({

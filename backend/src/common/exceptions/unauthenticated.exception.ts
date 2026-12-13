@@ -5,10 +5,10 @@ import { ErrorKind } from './error-kind.enum';
  * The request has no usable credentials.
  */
 export class UnauthenticatedException extends AppException {
-  constructor(message = 'Authentication is required') {
+  constructor(message = 'Authentication is required', code = 'UNAUTHENTICATED') {
     super({
       message,
-      code: 'UNAUTHENTICATED',
+      code,
       kind: ErrorKind.UNAUTHENTICATED,
       userFriendly: true,
     });

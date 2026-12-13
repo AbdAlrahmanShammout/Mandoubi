@@ -1,4 +1,8 @@
 /**
- * Sign-in mobile numbers: optional leading plus and 8 to 15 digits.
+ * Syrian mobile numbers: the prefix 09 followed by exactly eight digits.
  */
-export const MOBILE_NUMBER_PATTERN = /^\+?[0-9]{8,15}$/;
+export const MOBILE_NUMBER_PATTERN = /^09[0-9]{8}$/;
+/** Digits the person types after the fixed 09 prefix. */
+export const MOBILE_NUMBER_LOCAL_LENGTH = 8;
+/** Fixed prefix stored with every mobile number. */
+export const MOBILE_NUMBER_PREFIX = '09';

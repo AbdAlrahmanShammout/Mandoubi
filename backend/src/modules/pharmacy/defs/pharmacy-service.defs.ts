@@ -1,13 +1,17 @@
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
 /**
- * Profile and password used when an administrator opens a pharmacy account.
+ * Profile and password used when a pharmacy account is opened.
  */
 export interface CreatePharmacyAccountServiceInput {
   readonly name: string;
+  readonly licenseHolderName: string;
   readonly mobileNumber: string;
-  readonly address: string;
+  readonly governorateId: number;
+  readonly areaId: number;
+  readonly addressDetail: string;
   readonly password: string;
+  readonly status: AccountStatus;
 }
 
 /**
@@ -16,4 +20,13 @@ export interface CreatePharmacyAccountServiceInput {
 export interface UpdatePharmacyStatusServiceInput {
   readonly pharmacyId: number;
   readonly status: AccountStatus;
+}
+
+/**
+ * Administrator decision on a pending pharmacy application.
+ */
+export interface ReviewPharmacyAccountServiceInput {
+  readonly pharmacyId: number;
+  readonly decision: 'APPROVE' | 'REJECT';
+  readonly reason?: string;
 }

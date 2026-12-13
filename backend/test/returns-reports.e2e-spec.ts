@@ -5,6 +5,7 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
+import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile } from './support/pharmacy-account';
 
 let baseUrl = '';
 let adminToken = '';
@@ -51,23 +52,29 @@ describe('Returns, reports, notifications, and audit', () => {
     const pharmacy = await request(baseUrl, '/admin/pharmacies', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Return Pharmacy ${suffix}`, mobileNumber: `05${suffix}`, address: 'Baghdad Street', password: 'pharmacy-password' },
+      body: pharmacyAccountBody({
+        name: `Return Pharmacy ${suffix}`,
+        mobileNumber: syrianMobile(suffix, 1),
+        password: 'pharmacy-password',
+        place: await loadPharmacyPlace(baseUrl, adminToken),
+        addressDetail: 'Baghdad Street',
+      }),
     });
     pharmacyId = readNumber(pharmacy.body, 'id');
     const pharmacySession = await request(baseUrl, '/pharmacy/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `05${suffix}`, password: 'pharmacy-password' },
+      body: { mobileNumber: syrianMobile(suffix, 1), password: 'pharmacy-password' },
     });
     pharmacyToken = readString(pharmacySession.body, 'accessToken');
     const driver = await request(baseUrl, '/admin/drivers', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Return Driver ${suffix}`, mobileNumber: `06${suffix}`, password: 'driver-password' },
+      body: { name: `Return Driver ${suffix}`, mobileNumber: syrianMobile(suffix, 2), password: 'driver-password' },
     });
     driverId = readNumber(driver.body, 'id');
     const driverSession = await request(baseUrl, '/driver/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `06${suffix}`, password: 'driver-password' },
+      body: { mobileNumber: syrianMobile(suffix, 2), password: 'driver-password' },
     });
     driverToken = readString(driverSession.body, 'accessToken');
   });

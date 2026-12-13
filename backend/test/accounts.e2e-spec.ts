@@ -5,6 +5,7 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
+import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile, type PharmacyPlace } from './support/pharmacy-account';
 
 describe('Accounts', () => {
   let app: NestExpressApplication;
@@ -13,8 +14,9 @@ describe('Accounts', () => {
   let pharmacyId = 0;
   let driverId = 0;
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`.slice(-8);
-  const pharmacyMobile = `0991${suffix}`;
-  const driverMobile = `0992${suffix}`;
+  const pharmacyMobile = syrianMobile(suffix, 1);
+  const driverMobile = syrianMobile(suffix, 2);
+  let place: PharmacyPlace;
   beforeAll(async () => {
     app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
     await configureApp(app);
@@ -45,15 +47,17 @@ describe('Accounts', () => {
     expect(profile.passwordHash).toBeUndefined();
   });
   it('creates a pharmacy and a driver, then lets the driver sign in', async () => {
+    place = await loadPharmacyPlace(baseUrl, adminToken);
     const pharmacy = await fetch(`${baseUrl}/admin/pharmacies`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
-      body: JSON.stringify({
+      body: JSON.stringify(pharmacyAccountBody({
         name: 'Al Shifa Pharmacy',
         mobileNumber: pharmacyMobile,
-        address: 'Baghdad Street',
         password: 'pharmacy-password',
-      }),
+        place,
+        addressDetail: 'Baghdad Street',
+      })),
     });
     expect(pharmacy.status).toBe(201);
     const pharmacyBody = await pharmacy.json() as { id: number };
@@ -75,12 +79,13 @@ describe('Accounts', () => {
     const duplicate = await fetch(`${baseUrl}/admin/pharmacies`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
-      body: JSON.stringify({
+      body: JSON.stringify(pharmacyAccountBody({
         name: 'Second Pharmacy',
         mobileNumber: pharmacyMobile,
-        address: 'Other Street',
         password: 'pharmacy-password',
-      }),
+        place,
+        addressDetail: 'Other Street',
+      })),
     });
     expect(duplicate.status).toBe(409);
   });
@@ -92,7 +97,7 @@ describe('Accounts', () => {
     const mobilePage = await byMobile.json() as { total: number; items: { id: number; address: string }[] };
     expect(mobilePage.total).toBe(1);
     expect(mobilePage.items[0]?.id).toBe(pharmacyId);
-    expect(mobilePage.items[0]?.address).toBe('Baghdad Street');
+    expect(mobilePage.items[0]?.address).toBe(`${place.governorateName}، ${place.areaName}، Baghdad Street`);
     const byName = await fetch(`${baseUrl}/admin/pharmacies?search=${encodeURIComponent('Al Shifa')}`, {
       headers: { authorization: `Bearer ${adminToken}` },
     });
@@ -158,5 +163,44 @@ describe('Accounts', () => {
       body: JSON.stringify({ mobileNumber: driverMobile, password: 'driver-password' }),
     });
     expect(blocked.status).toBe(401);
+  });
+  it('keeps a self-registered pharmacy pending until an administrator reviews it', async () => {
+    const mobile = syrianMobile(suffix, 3);
+    const registered = await fetch(`${baseUrl}/pharmacy/registrations`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(pharmacyAccountBody({
+        name: 'Pending Pharmacy',
+        mobileNumber: mobile,
+        password: 'pharmacy-password',
+        place,
+        addressDetail: 'بناء النور، طابق ١',
+      })),
+    });
+    expect(registered.status).toBe(201);
+    const created = await registered.json() as { id: number; status: string };
+    expect(created.status).toBe('PENDING');
+    const blocked = await fetch(`${baseUrl}/pharmacy/auth/sign-in`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mobileNumber: mobile, password: 'pharmacy-password' }),
+    });
+    expect(blocked.status).toBe(401);
+    const pendingBody = await blocked.json() as { code: string };
+    expect(pendingBody.code).toBe('ACCOUNT_PENDING');
+    const rejected = await fetch(`${baseUrl}/admin/pharmacies/${created.id}/review`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ decision: 'REJECT', reason: 'الرخصة غير واضحة' }),
+    });
+    expect(rejected.status).toBe(201);
+    const rejectedSignIn = await fetch(`${baseUrl}/pharmacy/auth/sign-in`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mobileNumber: mobile, password: 'pharmacy-password' }),
+    });
+    const rejectedBody = await rejectedSignIn.json() as { code: string; message: string };
+    expect(rejectedBody.code).toBe('ACCOUNT_REJECTED');
+    expect(rejectedBody.message).toContain('الرخصة غير واضحة');
   });
 });

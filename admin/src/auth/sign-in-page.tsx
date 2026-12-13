@@ -5,15 +5,15 @@ import { useAdmin } from '@/auth/auth-provider';
 import { Brand } from '@/components/brand';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
-
-const MOBILE_PATTERN = /^\+?[0-9]{8,15}$/;
+import { MobileNumberField } from '@/components/mobile-number-field';
+import { isCompleteLocalMobile, toSyrianMobile } from '@/components/syrian-mobile';
 
 /**
  * Administrator sign-in for the locked operations direction.
  */
 export function SignInPage(): ReactElement {
   const { admin, isReady, signIn } = useAdmin();
-  const [mobileNumber, setMobileNumber] = useState('');
+  const [localMobile, setLocalMobile] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -29,13 +29,13 @@ export function SignInPage(): ReactElement {
     if (isSubmitting) {
       return;
     }
-    if (!MOBILE_PATTERN.test(mobileNumber.trim()) || password.length < 8 || password.length > 128) {
+    if (!isCompleteLocalMobile(localMobile) || password.length < 8 || password.length > 128) {
       setErrorMessage('تعذّر تسجيل الدخول. تحقق من بيانات الحساب.');
       return;
     }
     setIsSubmitting(true);
     setErrorMessage('');
-    void signIn(mobileNumber.trim(), password)
+    void signIn(toSyrianMobile(localMobile), password)
       .catch((error: unknown) => setErrorMessage(describeAdminError(error)))
       .finally(() => setIsSubmitting(false));
   };
@@ -64,11 +64,7 @@ export function SignInPage(): ReactElement {
               <p>أدخل بيانات الحساب للمتابعة إلى لوحة الإدارة.</p>
             </div>
             <Field label="رقم الموبايل" required>
-              <div className="input-with-icon">
-                <Icon name="phone" />
-                <input value={mobileNumber} onChange={(event) => setMobileNumber(event.target.value)} inputMode="tel" autoComplete="username" dir="ltr" />
-                <span />
-              </div>
+              <MobileNumberField value={localMobile} onChange={setLocalMobile} autoComplete="username" />
             </Field>
             <Field label="كلمة المرور" required>
               <div className="input-with-icon">

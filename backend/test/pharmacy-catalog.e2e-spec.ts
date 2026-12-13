@@ -7,6 +7,7 @@ import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
+import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile } from './support/pharmacy-account';
 
 describe('Pharmacy catalog, statement, and invoice read', () => {
   let app: NestExpressApplication;
@@ -103,23 +104,35 @@ describe('Pharmacy catalog, statement, and invoice read', () => {
     const pharmacy = await request(baseUrl, '/admin/pharmacies', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Catalog Pharmacy ${suffix}`, mobileNumber: `0994${suffix}`, address: 'Hamra Street', password: 'pharmacy-password' },
+      body: pharmacyAccountBody({
+        name: `Catalog Pharmacy ${suffix}`,
+        mobileNumber: syrianMobile(suffix, 1),
+        password: 'pharmacy-password',
+        place: await loadPharmacyPlace(baseUrl, adminToken),
+        addressDetail: 'Hamra Street',
+      }),
     });
     expect(pharmacy.status).toBe(201);
     const session = await request(baseUrl, '/pharmacy/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `0994${suffix}`, password: 'pharmacy-password' },
+      body: { mobileNumber: syrianMobile(suffix, 1), password: 'pharmacy-password' },
     });
     pharmacyToken = readString(session.body, 'accessToken');
     const other = await request(baseUrl, '/admin/pharmacies', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Other Catalog Pharmacy ${suffix}`, mobileNumber: `0995${suffix}`, address: 'Baghdad Street', password: 'pharmacy-password' },
+      body: pharmacyAccountBody({
+        name: `Other Catalog Pharmacy ${suffix}`,
+        mobileNumber: syrianMobile(suffix, 2),
+        password: 'pharmacy-password',
+        place: await loadPharmacyPlace(baseUrl, adminToken),
+        addressDetail: 'Baghdad Street',
+      }),
     });
     expect(other.status).toBe(201);
     const otherSession = await request(baseUrl, '/pharmacy/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `0995${suffix}`, password: 'pharmacy-password' },
+      body: { mobileNumber: syrianMobile(suffix, 2), password: 'pharmacy-password' },
     });
     otherPharmacyToken = readString(otherSession.body, 'accessToken');
   });

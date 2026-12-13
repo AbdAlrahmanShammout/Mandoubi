@@ -3,6 +3,7 @@ import 'package:pharmacy/core/theme/app_colors.dart';
 import 'package:pharmacy/core/theme/app_spacing.dart';
 import 'package:pharmacy/core/theme/app_type_scale.dart';
 import 'package:pharmacy/presentation/core/widgets/shell_brand.dart';
+import 'package:pharmacy/presentation/features/auth/widgets/syrian_mobile_field.dart';
 
 /// Phone sign-in surface. Type stays on the pharmacy scale, not the admin scale.
 class SignInForm extends StatelessWidget {
@@ -14,6 +15,7 @@ class SignInForm extends StatelessWidget {
     required this.sessionEnded,
     required this.onTogglePassword,
     required this.onSubmit,
+    required this.onCreateAccount,
     this.message,
     super.key,
   });
@@ -26,6 +28,7 @@ class SignInForm extends StatelessWidget {
   final String? message;
   final VoidCallback onTogglePassword;
   final VoidCallback onSubmit;
+  final VoidCallback onCreateAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -146,19 +149,7 @@ class SignInForm extends StatelessWidget {
                               style: AppTypeScale.labelStyle,
                             ),
                             const SizedBox(height: 6),
-                            TextField(
-                              controller: mobileController,
-                              keyboardType: TextInputType.phone,
-                              textDirection: TextDirection.ltr,
-                              style: AppTypeScale.fieldStyle,
-                              decoration: const InputDecoration(
-                                hintText: '0999000000',
-                                prefixIcon: Icon(
-                                  Icons.phone_outlined,
-                                  size: 18,
-                                ),
-                              ),
-                            ),
+                            SyrianMobileField(controller: mobileController),
                             const SizedBox(height: 12),
                             const Text(
                               'كلمة المرور',
@@ -215,12 +206,9 @@ class SignInForm extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Text(
-                              'تواصل معنا للحصول على حسابك الخاص',
-                              textAlign: TextAlign.center,
-                              style: AppTypeScale.captionStyle.copyWith(
-                                color: AppColors.textSecondary,
-                              ),
+                            TextButton(
+                              onPressed: onCreateAccount,
+                              child: const Text('إنشاء حساب صيدلية'),
                             ),
                             const SizedBox(height: 4),
                             Text(

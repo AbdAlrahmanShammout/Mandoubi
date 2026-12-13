@@ -5,6 +5,7 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
+import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile } from './support/pharmacy-account';
 
 let baseUrl = '';
 let adminToken = '';
@@ -13,6 +14,7 @@ let driverToken = '';
 let otherDriverToken = '';
 let driverId = 0;
 let productId = 0;
+let pharmacyAddress = '';
 
 describe('Delivery assignments', () => {
   let app: NestExpressApplication;
@@ -46,35 +48,46 @@ describe('Delivery assignments', () => {
       body: productBody(readNumber(manufacturer.body, 'id'), warehouseId, `DLV${suffix}`),
     });
     productId = readNumber(product.body, 'id');
+    const place = await loadPharmacyPlace(baseUrl, adminToken);
+    pharmacyAddress = `${place.governorateName}، ${place.areaName}، Baghdad Street`;
+    const pharmacyMobile = syrianMobile(suffix, 1);
+    const driverMobile = syrianMobile(suffix, 2);
+    const otherDriverMobile = syrianMobile(suffix, 3);
     await request(baseUrl, '/admin/pharmacies', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Delivery Pharmacy ${suffix}`, mobileNumber: `05${suffix}`, address: 'Baghdad Street', password: 'pharmacy-password' },
+      body: pharmacyAccountBody({
+        name: `Delivery Pharmacy ${suffix}`,
+        mobileNumber: pharmacyMobile,
+        password: 'pharmacy-password',
+        place,
+        addressDetail: 'Baghdad Street',
+      }),
     });
     const pharmacy = await request(baseUrl, '/pharmacy/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `05${suffix}`, password: 'pharmacy-password' },
+      body: { mobileNumber: pharmacyMobile, password: 'pharmacy-password' },
     });
     pharmacyToken = readString(pharmacy.body, 'accessToken');
     const driver = await request(baseUrl, '/admin/drivers', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Driver ${suffix}`, mobileNumber: `06${suffix}`, password: 'driver-password' },
+      body: { name: `Driver ${suffix}`, mobileNumber: driverMobile, password: 'driver-password' },
     });
     driverId = readNumber(driver.body, 'id');
     const session = await request(baseUrl, '/driver/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `06${suffix}`, password: 'driver-password' },
+      body: { mobileNumber: driverMobile, password: 'driver-password' },
     });
     driverToken = readString(session.body, 'accessToken');
     await request(baseUrl, '/admin/drivers', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Other Driver ${suffix}`, mobileNumber: `07${suffix}`, password: 'driver-password' },
+      body: { name: `Other Driver ${suffix}`, mobileNumber: otherDriverMobile, password: 'driver-password' },
     });
     const other = await request(baseUrl, '/driver/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `07${suffix}`, password: 'driver-password' },
+      body: { mobileNumber: otherDriverMobile, password: 'driver-password' },
     });
     otherDriverToken = readString(other.body, 'accessToken');
   });
@@ -99,7 +112,7 @@ describe('Delivery assignments', () => {
     expect(assigned.status).toBe(201);
     expect(readString(readRecord(assigned.body, 'invoice'), 'status')).toBe('ASSIGNED');
     expect(readString(assigned.body, 'pharmacyName')).toBe(`Delivery Pharmacy ${suffix}`);
-    expect(readString(assigned.body, 'pharmacyAddress')).toBe('Baghdad Street');
+    expect(readString(assigned.body, 'pharmacyAddress')).toBe(pharmacyAddress);
     const hidden = await request(baseUrl, '/driver/deliveries', { token: otherDriverToken });
     expect(hidden.status).toBe(200);
     expect(readArray(hidden.body)).toEqual([]);

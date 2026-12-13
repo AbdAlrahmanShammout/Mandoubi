@@ -31,6 +31,8 @@ import 'package:pharmacy/data/datasource/remote/notification_remote_data_source.
 import 'package:pharmacy/data/datasource/remote/order_api_client.dart' as _i274;
 import 'package:pharmacy/data/datasource/remote/order_remote_data_source.dart'
     as _i368;
+import 'package:pharmacy/data/datasource/remote/registration_remote_data_source.dart'
+    as _i923;
 import 'package:pharmacy/data/local/working_invoice_store.dart' as _i1045;
 import 'package:pharmacy/data/repository/auth_repository_impl.dart' as _i219;
 import 'package:pharmacy/data/repository/catalog_repository_impl.dart' as _i585;
@@ -38,12 +40,16 @@ import 'package:pharmacy/data/repository/invoice_repository_impl.dart' as _i781;
 import 'package:pharmacy/data/repository/notification_repository_impl.dart'
     as _i498;
 import 'package:pharmacy/data/repository/order_repository_impl.dart' as _i189;
+import 'package:pharmacy/data/repository/registration_repository_impl.dart'
+    as _i840;
 import 'package:pharmacy/domain/repositories/auth_repository.dart' as _i763;
 import 'package:pharmacy/domain/repositories/catalog_repository.dart' as _i133;
 import 'package:pharmacy/domain/repositories/invoice_repository.dart' as _i2;
 import 'package:pharmacy/domain/repositories/notification_repository.dart'
     as _i773;
 import 'package:pharmacy/domain/repositories/order_repository.dart' as _i568;
+import 'package:pharmacy/domain/repositories/registration_repository.dart'
+    as _i172;
 import 'package:pharmacy/domain/usecase/auth/read_current_pharmacy_use_case.dart'
     as _i439;
 import 'package:pharmacy/domain/usecase/auth/sign_in_use_case.dart' as _i597;
@@ -68,6 +74,12 @@ import 'package:pharmacy/domain/usecase/orders/list_orders_use_case.dart'
     as _i753;
 import 'package:pharmacy/domain/usecase/orders/read_order_use_case.dart'
     as _i733;
+import 'package:pharmacy/domain/usecase/registration/load_areas_use_case.dart'
+    as _i1038;
+import 'package:pharmacy/domain/usecase/registration/load_governorates_use_case.dart'
+    as _i1003;
+import 'package:pharmacy/domain/usecase/registration/register_pharmacy_use_case.dart'
+    as _i957;
 import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart'
     as _i912;
 import 'package:pharmacy/presentation/features/catalog/bloc/catalog_bloc.dart'
@@ -108,6 +120,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i828.NotificationRemoteDataSource>(
       () => _i828.NotificationRemoteDataSource(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i923.RegistrationRemoteDataSource>(
+      () => _i923.RegistrationRemoteDataSource(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i773.NotificationRepository>(
       () => _i498.NotificationRepositoryImpl(
         gh<_i828.NotificationRemoteDataSource>(),
@@ -115,6 +130,11 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i1061.NotificationsBloc>(
       () => _i1061.NotificationsBloc(gh<_i773.NotificationRepository>()),
+    );
+    gh.lazySingleton<_i172.RegistrationRepository>(
+      () => _i840.RegistrationRepositoryImpl(
+        gh<_i923.RegistrationRemoteDataSource>(),
+      ),
     );
     gh.lazySingleton<_i527.AuthApiClient>(
       () => registerModule.authApiClient(gh<_i361.Dio>()),
@@ -133,6 +153,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i274.OrderApiClient>(),
         gh<_i84.CatalogApiClient>(),
       ),
+    );
+    gh.lazySingleton<_i1038.LoadAreasUseCase>(
+      () => _i1038.LoadAreasUseCase(gh<_i172.RegistrationRepository>()),
+    );
+    gh.lazySingleton<_i1003.LoadGovernoratesUseCase>(
+      () => _i1003.LoadGovernoratesUseCase(gh<_i172.RegistrationRepository>()),
+    );
+    gh.lazySingleton<_i957.RegisterPharmacyUseCase>(
+      () => _i957.RegisterPharmacyUseCase(gh<_i172.RegistrationRepository>()),
     );
     gh.lazySingleton<_i665.InvoiceRemoteDataSource>(
       () => _i665.InvoiceRemoteDataSource(gh<_i945.InvoiceApiClient>()),

@@ -18,6 +18,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { icon: 'products', label: 'المنتجات', to: '/products' },
   { icon: 'warehouse', label: 'المستودعات', to: '/warehouses' },
   { icon: 'factory', label: 'الشركات المصنعة', to: '/manufacturers' },
+  { icon: 'pharmacy', label: 'الصيدليات', to: '/pharmacies' },
   { icon: 'accounts', label: 'الحسابات', to: '/accounts' },
   { icon: 'reports', label: 'التقارير', to: '/reports' },
   { icon: 'bell', label: 'الإشعارات', to: '/notifications' },

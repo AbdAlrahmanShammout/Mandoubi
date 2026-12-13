@@ -36,7 +36,7 @@ void main() {
     addTearDown(tasks.close);
     await tester.pumpWidget(DeliveryApp(authBloc: bloc, tasksBloc: tasks));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).at(0), '+963911000222');
+    await tester.enterText(find.byType(TextField).at(0), '99110002');
     await tester.enterText(find.byType(TextField).at(1), 'secret12');
     await tester.tap(find.text('تسجيل الدخول'));
     await tester.pumpAndSettle();
@@ -58,7 +58,7 @@ void main() {
 const DriverProfile _driver = DriverProfile(
   id: 8,
   role: 'DRIVER',
-  mobileNumber: '+963911000222',
+  mobileNumber: '0999110002',
   status: 'ACTIVE',
 );
 

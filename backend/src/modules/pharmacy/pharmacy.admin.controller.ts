@@ -5,10 +5,13 @@ import { RolesGuard } from '@/common/guards/roles.guard';
 import { PageResponse } from '@/common/paging/page.response';
 import { CreatePharmacyAccountRequestDto } from '@/modules/pharmacy/dto/request/create-pharmacy-account-request.dto';
 import { ListPharmaciesQueryDto } from '@/modules/pharmacy/dto/request/list-pharmacies-query.dto';
+import { ReviewPharmacyAccountRequestDto } from '@/modules/pharmacy/dto/request/review-pharmacy-account-request.dto';
 import { UpdatePharmacyStatusRequestDto } from '@/modules/pharmacy/dto/request/update-pharmacy-status-request.dto';
 import { PharmacyResponse } from '@/modules/pharmacy/dto/response/model/pharmacy.response';
+import { PharmacyReviewDecision } from '@/modules/pharmacy/enum/pharmacy-review-decision.enum';
 import { PharmacyService } from '@/modules/pharmacy/pharmacy.service';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
+import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 
 /**
@@ -22,16 +25,16 @@ import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 export class PharmacyAdminController {
   constructor(private readonly pharmacyService: PharmacyService) {}
   /**
-   * Creates a pharmacy profile and its sign-in password.
+   * Creates an active pharmacy profile and its sign-in password.
    */
   @Post()
   @ApiOperation({ summary: 'Create a pharmacy account' })
   async createAccount(@Body() body: CreatePharmacyAccountRequestDto): Promise<PharmacyResponse> {
-    const pharmacy = await this.pharmacyService.createAccount(body);
+    const pharmacy = await this.pharmacyService.createAccount({ ...body, status: AccountStatus.ACTIVE });
     return new PharmacyResponse(pharmacy);
   }
   /**
-   * Searches pharmacies by name, mobile number, address, or id.
+   * Searches pharmacies by name, holder, mobile, address, or id.
    */
   @Get()
   @ApiOperation({ summary: 'Search pharmacy accounts' })
@@ -46,6 +49,19 @@ export class PharmacyAdminController {
   @ApiOperation({ summary: 'Read a pharmacy account' })
   async getPharmacy(@Param('id', ParseIntPipe) id: number): Promise<PharmacyResponse> {
     const pharmacy = await this.pharmacyService.getPharmacyById(id);
+    return new PharmacyResponse(pharmacy);
+  }
+  /**
+   * Approves or rejects a pending pharmacy application.
+   */
+  @Post(':id/review')
+  @ApiOperation({ summary: 'Approve or reject a pharmacy application' })
+  async review(@Param('id', ParseIntPipe) id: number, @Body() body: ReviewPharmacyAccountRequestDto): Promise<PharmacyResponse> {
+    const pharmacy = await this.pharmacyService.reviewAccount({
+      pharmacyId: id,
+      decision: body.decision === PharmacyReviewDecision.APPROVE ? 'APPROVE' : 'REJECT',
+      reason: body.reason,
+    });
     return new PharmacyResponse(pharmacy);
   }
   /**

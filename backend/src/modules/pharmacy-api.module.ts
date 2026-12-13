@@ -10,8 +10,11 @@ import { OrderPharmacyController } from '@/modules/order/order.pharmacy.controll
 import { OrderModule } from '@/modules/order/order.module';
 import { PharmacyLedgerPharmacyController } from '@/modules/pharmacy-ledger/pharmacy-ledger.pharmacy.controller';
 import { PharmacyLedgerModule } from '@/modules/pharmacy-ledger/pharmacy-ledger.module';
+import { LocationPharmacyController } from '@/modules/location/location.pharmacy.controller';
+import { LocationModule } from '@/modules/location/location.module';
 import { PharmacySessionGuard } from '@/modules/pharmacy/guards/pharmacy-session.guard';
 import { PharmacyModule } from '@/modules/pharmacy/pharmacy.module';
+import { PharmacyRegistrationController } from '@/modules/pharmacy/pharmacy.registration.controller';
 import { ProductPharmacyController } from '@/modules/product/product.pharmacy.controller';
 import { ProductModule } from '@/modules/product/product.module';
 import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
@@ -22,13 +25,15 @@ import { JwtProviderModule } from '@/providers/jwt/jwt-provider.module';
  * Registers every controller exposed to the pharmacy app.
  */
 @Module({
-  imports: [AuthModule, InvoiceModule, JwtProviderModule, NotificationModule, OrderModule, PharmacyLedgerModule, PharmacyModule, ProductModule, UserModule],
+  imports: [AuthModule, InvoiceModule, JwtProviderModule, LocationModule, NotificationModule, OrderModule, PharmacyLedgerModule, PharmacyModule, ProductModule, UserModule],
   controllers: [
     InvoicePharmacyController,
     NotificationPharmacyController,
     OrderPharmacyController,
+    LocationPharmacyController,
     PharmacyAuthController,
     PharmacyLedgerPharmacyController,
+    PharmacyRegistrationController,
     ProductPharmacyController,
   ],
   providers: [JwtAuthGuard, PharmacySessionGuard, RolesGuard],

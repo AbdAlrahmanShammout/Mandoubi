@@ -9,8 +9,13 @@ import { ProductFormPage } from '@/catalog/product-form-page';
 import { ProductListPage } from '@/catalog/product-list-page';
 import { WarehouseFormPage } from '@/catalog/warehouse-form-page';
 import { WarehouseListPage } from '@/catalog/warehouse-list-page';
+import { PharmacyFormPage } from '@/pharmacies/pharmacy-form-page';
+import { PharmacyListPage } from '@/pharmacies/pharmacy-list-page';
+import { AreasPage } from '@/settings/areas-page';
+import { GovernoratesPage } from '@/settings/governorates-page';
 import { AppShell } from '@/shell/app-shell';
 import { HomePage } from '@/shell/home-page';
+import { SettingsLayout } from '@/shell/settings-layout';
 import { AccountsPage } from '@/accounts/accounts-page';
 import { DriverSettlementPage } from '@/accounts/driver-settlement-page';
 import { PharmacyStatementPage } from '@/accounts/pharmacy-statement-page';
@@ -41,7 +46,14 @@ export function AppRoutes(): ReactElement {
         <Route path="manufacturers" element={<ManufacturerListPage />} />
         <Route path="manufacturers/new" element={<ManufacturerFormPage />} />
         <Route path="manufacturers/:manufacturerId" element={<ManufacturerFormPage />} />
-        <Route path="settings/exchange-rate" element={<ExchangeRatePage />} />
+        <Route path="pharmacies" element={<PharmacyListPage />} />
+        <Route path="pharmacies/new" element={<PharmacyFormPage />} />
+        <Route path="settings" element={<SettingsLayout />}>
+          <Route index element={<Navigate to="exchange-rate" replace />} />
+          <Route path="exchange-rate" element={<ExchangeRatePage />} />
+          <Route path="governorates" element={<GovernoratesPage />} />
+          <Route path="areas" element={<AreasPage />} />
+        </Route>
         <Route path="orders" element={<OrderListPage />} />
         <Route path="orders/:orderId" element={<OrderDetailPage />} />
         <Route path="orders/:orderId/invoices/:invoiceId" element={<OrderDetailPage />} />

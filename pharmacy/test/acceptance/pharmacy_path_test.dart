@@ -76,12 +76,12 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('صيدلية النور'), findsNothing);
-      await tester.enterText(find.byType(TextField).at(0), '+963911000111');
+      await tester.enterText(find.byType(TextField).at(0), '99110001');
       await tester.enterText(find.byType(TextField).at(1), 'secret12');
       await tester.tap(find.text('تسجيل الدخول'));
       await tester.pumpAndSettle();
       expect(auth.signInCount, 1);
-      expect(auth.mobile, '+963911000111');
+      expect(auth.mobile, '0999110001');
       expect(find.text('صيدلية النور'), findsOneWidget);
       await tester.tap(find.text('المنتجات'));
       await tester.pumpAndSettle();
@@ -355,7 +355,7 @@ OrdersBloc _ordersBloc(_MemoryOrders orders) {
 const PharmacyProfile _pharmacy = PharmacyProfile(
   id: 7,
   name: 'صيدلية النور',
-  mobileNumber: '+963911000111',
+  mobileNumber: '0999110001',
   address: 'حمص',
   status: 'ACTIVE',
 );

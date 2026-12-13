@@ -4,6 +4,7 @@ import 'package:delivery/presentation/features/auth/bloc/auth_bloc.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_event.dart';
 import 'package:delivery/presentation/features/auth/bloc/auth_state.dart';
 import 'package:delivery/presentation/features/auth/widgets/sign_in_form.dart';
+import 'package:delivery/presentation/features/auth/widgets/syrian_mobile_field.dart';
 
 /// Sign-in form wired to [AuthBloc].
 class SignInPage extends StatefulWidget {
@@ -44,7 +45,7 @@ class _SignInPageState extends State<SignInPage> {
           onSubmit: () {
             context.read<AuthBloc>().add(
               SignInSubmitted(
-                mobileNumber: _mobileController.text,
+                mobileNumber: syrianMobileFromLocal(_mobileController.text),
                 password: _passwordController.text,
               ),
             );

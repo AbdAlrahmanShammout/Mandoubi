@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { LocationModule } from '@/modules/location/location.module';
 import { DatabaseProviderModule } from '@/providers/database/database-provider.module';
 import { PharmacySessionPrismaRepository } from '@/modules/pharmacy/repository/pharmacy-session-prisma.repository';
 import { PharmacySessionRepository } from '@/modules/pharmacy/repository/pharmacy-session.repository';
@@ -12,7 +13,7 @@ import { UserModule } from '@/modules/user/user.module';
  * Pharmacy profiles and their sign-in sessions. Controllers are registered by audience modules.
  */
 @Module({
-  imports: [DatabaseProviderModule, UserModule],
+  imports: [DatabaseProviderModule, LocationModule, UserModule],
   providers: [
     PharmacyService,
     PharmacySessionService,

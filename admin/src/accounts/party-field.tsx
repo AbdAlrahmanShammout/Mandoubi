@@ -1,15 +1,29 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
 import { describeAdminError } from '@/api/admin-api-error';
-import type { DriverRecord, PharmacyRecord } from '@/api/api-types';
+import type { DriverRecord, PharmacyAccountStatus, PharmacyRecord } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
+
+const STATUS_LABEL: Record<PharmacyAccountStatus, string> = {
+  ACTIVE: 'فعّال',
+  DISABLED: 'متوقف',
+  PENDING: 'بانتظار الموافقة',
+  REJECTED: 'مرفوض',
+};
+
+const STATUS_TONE: Record<PharmacyAccountStatus, string> = {
+  ACTIVE: 'green',
+  DISABLED: 'neutral',
+  PENDING: 'amber',
+  REJECTED: 'red',
+};
 
 export interface PartyChoice {
   readonly id: number;
   readonly name: string;
   readonly mobileNumber: string;
   readonly detail: string;
-  readonly status: 'ACTIVE' | 'DISABLED';
+  readonly status: PharmacyAccountStatus;
 }
 
 /**
@@ -111,7 +125,7 @@ function PartySummary({ party }: { readonly party: PartyChoice }): ReactElement 
   return (
     <span>
       <b>
-        {party.name} <Badge tone={party.status === 'ACTIVE' ? 'green' : 'red'}>{party.status === 'ACTIVE' ? 'فعّال' : 'متوقف'}</Badge>
+        {party.name} <Badge tone={STATUS_TONE[party.status]}>{STATUS_LABEL[party.status]}</Badge>
       </b>
       <small>
         {party.mobileNumber}

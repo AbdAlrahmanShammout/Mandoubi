@@ -1,5 +1,5 @@
 import { TransactionContext } from '@/common/base/transaction-context';
-import { CreatePharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
+import { CreatePharmacyRepoInput, ReviewPharmacyRepoInput, UpdatePharmacyStatusRepoInput } from '@/modules/pharmacy/defs/pharmacy-repository.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 
@@ -27,4 +27,6 @@ export abstract class PharmacyRepository {
   abstract search(input: PharmacySearchInput): Promise<{ readonly items: readonly PharmacyEntity[]; readonly total: number }>;
   /** Updates status and returns the pharmacy, or null when it is missing. */
   abstract updateStatus(input: UpdatePharmacyStatusRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null>;
+  /** Stores an approval or rejection and returns the pharmacy, or null when it is missing. */
+  abstract applyReview(input: ReviewPharmacyRepoInput, context?: TransactionContext): Promise<PharmacyEntity | null>;
 }

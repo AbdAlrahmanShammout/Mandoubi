@@ -2,7 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_bloc.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_event.dart';
+import 'package:pharmacy/core/di/injection.dart';
+import 'package:pharmacy/domain/usecase/registration/load_areas_use_case.dart';
+import 'package:pharmacy/domain/usecase/registration/load_governorates_use_case.dart';
+import 'package:pharmacy/domain/usecase/registration/register_pharmacy_use_case.dart';
+import 'package:pharmacy/presentation/features/auth/pages/register_page.dart';
 import 'package:pharmacy/presentation/features/auth/widgets/sign_in_form.dart';
+import 'package:pharmacy/presentation/features/auth/widgets/syrian_mobile_field.dart';
 import 'package:pharmacy/presentation/features/auth/bloc/auth_state.dart';
 
 /// Sign-in form wired to [AuthBloc].
@@ -44,8 +50,21 @@ class _SignInPageState extends State<SignInPage> {
           onSubmit: () {
             context.read<AuthBloc>().add(
               SignInSubmitted(
-                mobileNumber: _mobileController.text,
+                mobileNumber: syrianMobileFromLocal(_mobileController.text),
                 password: _passwordController.text,
+              ),
+            );
+          },
+          onCreateAccount: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext routeContext) {
+                  return RegisterPage(
+                    loadGovernorates: getIt<LoadGovernoratesUseCase>(),
+                    loadAreas: getIt<LoadAreasUseCase>(),
+                    registerPharmacy: getIt<RegisterPharmacyUseCase>(),
+                  );
+                },
               ),
             );
           },

@@ -53,6 +53,13 @@ export function Icon({ name, size = 18 }: IconProps): ReactElement {
       </>
     ),
     factory: <path d="M3 21V9l6 3V8l6 4V3h6v18z" />,
+    pharmacy: (
+      <>
+        <path d="M4 9h16v12H4z" />
+        <path d="M9 4h6v5H9z" />
+        <path d="M12 12v6M9 15h6" />
+      </>
+    ),
     accounts: (
       <>
         <circle cx="12" cy="8" r="4" />

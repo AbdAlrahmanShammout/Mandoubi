@@ -16,22 +16,58 @@ enum AccountRole {
 enum AccountStatus {
   ACTIVE
   DISABLED
+  PENDING
+  REJECTED
+}
+
+model Governorate {
+  id         Int        @id @default(autoincrement())
+  name       String     @unique
+  areas      Area[]
+  pharmacies Pharmacy[]
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  @@map("governorates")
+}
+
+model Area {
+  id            Int         @id @default(autoincrement())
+  governorateId Int         @map("governorate_id")
+  governorate   Governorate @relation(fields: [governorateId], references: [id])
+  name          String
+  pharmacies    Pharmacy[]
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  @@unique([governorateId, name])
+  @@index([governorateId])
+  @@map("areas")
 }
 
 model Pharmacy {
-  id           Int           @id @default(autoincrement())
-  name         String
-  mobileNumber String        @unique @map("mobile_number")
-  address      String
-  status       AccountStatus @default(ACTIVE)
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
-  deletedAt    DateTime?     @map("deleted_at")
-  user         User?
-  sessions     PharmacySession[]
-  orders       Order[]
-  payments     Payment[]
+  id                 Int           @id @default(autoincrement())
+  name               String
+  licenseHolderName  String        @map("license_holder_name")
+  mobileNumber       String        @unique @map("mobile_number")
+  governorateId      Int           @map("governorate_id")
+  governorate        Governorate   @relation(fields: [governorateId], references: [id])
+  areaId             Int           @map("area_id")
+  area               Area          @relation(fields: [areaId], references: [id])
+  addressDetail      String        @map("address_detail")
+  rejectionReason    String?       @map("rejection_reason")
+  status             AccountStatus @default(ACTIVE)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  deletedAt          DateTime?     @map("deleted_at")
+  user               User?
+  sessions           PharmacySession[]
+  orders             Order[]
+  payments           Payment[]
 
+  @@index([governorateId])
+  @@index([areaId])
+  @@index([status])
   @@map("pharmacies")
 }
 

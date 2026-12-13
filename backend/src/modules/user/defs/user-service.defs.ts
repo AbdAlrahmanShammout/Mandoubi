@@ -8,6 +8,7 @@ export interface CreateUserCredentialServiceInput {
   readonly role: AccountRole;
   readonly mobileNumber: string;
   readonly passwordHash: string;
+  readonly status?: AccountStatus;
   readonly pharmacyId?: number;
   readonly driverId?: number;
 }

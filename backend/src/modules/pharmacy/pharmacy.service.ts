@@ -1,14 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionRunner } from '@/common/base/transaction-runner';
 import { ConflictException } from '@/common/exceptions/conflict.exception';
+import { InvalidStateException } from '@/common/exceptions/invalid-state.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { Page, normalizePage } from '@/common/paging/page';
-import { CreatePharmacyAccountServiceInput, UpdatePharmacyStatusServiceInput } from '@/modules/pharmacy/defs/pharmacy-service.defs';
+import { AreaService } from '@/modules/location/area.service';
+import { CreatePharmacyAccountServiceInput, ReviewPharmacyAccountServiceInput, UpdatePharmacyStatusServiceInput } from '@/modules/pharmacy/defs/pharmacy-service.defs';
 import { PharmacyEntity } from '@/modules/pharmacy/entity/pharmacy.entity';
 import { PharmacyRepository, PharmacySearchInput } from '@/modules/pharmacy/repository/pharmacy.repository';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 import { UserService } from '@/modules/user/user.service';
+
+const OPERATIONAL_STATUSES = [AccountStatus.ACTIVE, AccountStatus.DISABLED] as const;
 
 /**
  * Pharmacy profiles and the credential created with each one.
@@ -17,6 +21,7 @@ import { UserService } from '@/modules/user/user.service';
 export class PharmacyService {
   constructor(
     private readonly pharmacyRepository: PharmacyRepository,
+    private readonly areaService: AreaService,
     private readonly userService: UserService,
     private readonly transactionRunner: TransactionRunner,
   ) {}
@@ -25,19 +30,24 @@ export class PharmacyService {
    */
   async createAccount(input: CreatePharmacyAccountServiceInput): Promise<PharmacyEntity> {
     await this.assertMobileAvailable(input.mobileNumber);
+    await this.assertAreaBelongsToGovernorate(input.areaId, input.governorateId);
     const passwordHash = await this.userService.createPasswordHash(input.password);
     return this.transactionRunner.run(async (context) => {
       const pharmacy = await this.pharmacyRepository.create({
         name: input.name,
+        licenseHolderName: input.licenseHolderName,
         mobileNumber: input.mobileNumber,
-        address: input.address,
-        status: AccountStatus.ACTIVE,
+        governorateId: input.governorateId,
+        areaId: input.areaId,
+        addressDetail: input.addressDetail,
+        status: input.status,
       }, context);
       await this.userService.createCredential({
         role: AccountRole.PHARMACY,
         mobileNumber: input.mobileNumber,
         passwordHash,
         pharmacyId: pharmacy.id,
+        status: input.status,
       }, context);
       return pharmacy;
     });
@@ -53,7 +63,7 @@ export class PharmacyService {
     return pharmacy;
   }
   /**
-   * Searches pharmacies by name, mobile number, address, or id, then returns one page.
+   * Searches pharmacies by name, holder, mobile, address, or id, then returns one page.
    */
   async searchPharmacies(input: Omit<PharmacySearchInput, 'limit' | 'offset'> & { readonly limit?: number; readonly offset?: number }): Promise<Page<PharmacyEntity>> {
     const page = normalizePage(input.limit, input.offset);
@@ -61,15 +71,50 @@ export class PharmacyService {
     return { ...result, ...page };
   }
   /**
-   * Changes the pharmacy profile status and the linked credential together.
+   * Enables or disables a pharmacy that has already been approved.
    */
   async updateAccountStatus(input: UpdatePharmacyStatusServiceInput): Promise<PharmacyEntity> {
+    const current = await this.getPharmacyById(input.pharmacyId);
+    this.assertOperationalChange(current.status, input.status);
     return this.transactionRunner.run(async (context) => {
       const pharmacy = await this.pharmacyRepository.updateStatus({ id: input.pharmacyId, status: input.status }, context);
       if (!pharmacy) {
         throw new ResourceNotFoundException('Pharmacy', input.pharmacyId);
       }
       await this.userService.updateStatusByPharmacyId({ pharmacyId: input.pharmacyId, status: input.status }, context);
+      return pharmacy;
+    });
+  }
+  /**
+   * Approves or rejects a pending pharmacy application.
+   */
+  async reviewAccount(input: ReviewPharmacyAccountServiceInput): Promise<PharmacyEntity> {
+    const current = await this.getPharmacyById(input.pharmacyId);
+    if (current.status !== AccountStatus.PENDING) {
+      throw new InvalidStateException({
+        message: 'Only a pending pharmacy can be approved or rejected',
+        code: 'PHARMACY_NOT_PENDING',
+      });
+    }
+    const approved = input.decision === 'APPROVE';
+    const reason = input.reason?.trim() ?? '';
+    if (!approved && reason.length < 2) {
+      throw new InvalidStateException({
+        message: 'A rejection needs a reason',
+        code: 'REJECTION_REASON_REQUIRED',
+      });
+    }
+    const status = approved ? AccountStatus.ACTIVE : AccountStatus.REJECTED;
+    return this.transactionRunner.run(async (context) => {
+      const pharmacy = await this.pharmacyRepository.applyReview({
+        id: input.pharmacyId,
+        status,
+        rejectionReason: approved ? null : reason,
+      }, context);
+      if (!pharmacy) {
+        throw new ResourceNotFoundException('Pharmacy', input.pharmacyId);
+      }
+      await this.userService.updateStatusByPharmacyId({ pharmacyId: input.pharmacyId, status }, context);
       return pharmacy;
     });
   }
@@ -80,6 +125,25 @@ export class PharmacyService {
       throw new ConflictException({
         message: 'An account with this mobile number already exists',
         code: 'MOBILE_NUMBER_IN_USE',
+      });
+    }
+  }
+  private async assertAreaBelongsToGovernorate(areaId: number, governorateId: number): Promise<void> {
+    const area = await this.areaService.getAreaById(areaId);
+    if (area.governorateId !== governorateId) {
+      throw new InvalidStateException({
+        message: 'The area does not belong to the selected governorate',
+        code: 'AREA_GOVERNORATE_MISMATCH',
+      });
+    }
+  }
+  private assertOperationalChange(current: AccountStatus, next: AccountStatus): void {
+    const currentIsOperational = OPERATIONAL_STATUSES.some((status) => status === current);
+    const nextIsOperational = OPERATIONAL_STATUSES.some((status) => status === next);
+    if (!currentIsOperational || !nextIsOperational) {
+      throw new InvalidStateException({
+        message: 'Approve or reject this pharmacy before changing its access',
+        code: 'PHARMACY_REVIEW_REQUIRED',
       });
     }
   }

@@ -5,6 +5,7 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
+import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile } from './support/pharmacy-account';
 
 let baseUrl = '';
 let adminToken = '';
@@ -44,26 +45,35 @@ describe('Pharmacy receipts and driver settlement', () => {
       body: productBody(readNumber(manufacturer.body, 'id'), readNumber(warehouse.body, 'id'), `LDG${suffix}`),
     });
     productId = readNumber(product.body, 'id');
+    const place = await loadPharmacyPlace(baseUrl, adminToken);
+    const pharmacyMobile = syrianMobile(suffix, 1);
+    const driverMobile = syrianMobile(suffix, 2);
     const pharmacy = await request(baseUrl, '/admin/pharmacies', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Ledger Pharmacy ${suffix}`, mobileNumber: `05${suffix}`, address: 'Baghdad Street', password: 'pharmacy-password' },
+      body: pharmacyAccountBody({
+        name: `Ledger Pharmacy ${suffix}`,
+        mobileNumber: pharmacyMobile,
+        password: 'pharmacy-password',
+        place,
+        addressDetail: 'Baghdad Street',
+      }),
     });
     pharmacyId = readNumber(pharmacy.body, 'id');
     const pharmacySession = await request(baseUrl, '/pharmacy/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `05${suffix}`, password: 'pharmacy-password' },
+      body: { mobileNumber: pharmacyMobile, password: 'pharmacy-password' },
     });
     pharmacyToken = readString(pharmacySession.body, 'accessToken');
     const driver = await request(baseUrl, '/admin/drivers', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Ledger Driver ${suffix}`, mobileNumber: `06${suffix}`, password: 'driver-password' },
+      body: { name: `Ledger Driver ${suffix}`, mobileNumber: driverMobile, password: 'driver-password' },
     });
     driverId = readNumber(driver.body, 'id');
     const driverSession = await request(baseUrl, '/driver/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `06${suffix}`, password: 'driver-password' },
+      body: { mobileNumber: driverMobile, password: 'driver-password' },
     });
     driverToken = readString(driverSession.body, 'accessToken');
   });

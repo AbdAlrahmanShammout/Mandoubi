@@ -5,6 +5,7 @@ import { AddressInfo } from 'net';
 import { configureApp } from '@/main';
 import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
+import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile } from './support/pharmacy-account';
 
 describe('Invoice approval and stock reservation', () => {
   let app: NestExpressApplication;
@@ -60,11 +61,17 @@ describe('Invoice approval and stock reservation', () => {
     await request(baseUrl, '/admin/pharmacies', {
       method: 'POST',
       token: adminToken,
-      body: { name: `Reserve Pharmacy ${suffix}`, mobileNumber: `08${suffix}`, address: 'Baghdad Street', password: 'pharmacy-password' },
+      body: pharmacyAccountBody({
+        name: `Reserve Pharmacy ${suffix}`,
+        mobileNumber: syrianMobile(suffix, 1),
+        password: 'pharmacy-password',
+        place: await loadPharmacyPlace(baseUrl, adminToken),
+        addressDetail: 'Baghdad Street',
+      }),
     });
     const session = await request(baseUrl, '/pharmacy/auth/sign-in', {
       method: 'POST',
-      body: { mobileNumber: `08${suffix}`, password: 'pharmacy-password' },
+      body: { mobileNumber: syrianMobile(suffix, 1), password: 'pharmacy-password' },
     });
     pharmacyToken = readString(session.body, 'accessToken');
   });
@@ -170,7 +177,7 @@ function productBody(manufacturerId: number, primaryWarehouseId: number, otherWa
     offerPaidUnits: offerActive ? 4 : undefined,
     offerFreeUnits: offerActive ? 1 : undefined,
     offerStartsAt: offerActive ? '2026-11-01T00:00:00.000Z' : undefined,
-    offerEndsAt: offerActive ? '2026-12-01T00:00:00.000Z' : undefined,
+    offerEndsAt: offerActive ? '2027-12-01T00:00:00.000Z' : undefined,
     stocks: [
       { warehouseId: primaryWarehouseId, quantity: primaryQuantity, isPrimary: true },
       { warehouseId: otherWarehouseId, quantity: 40, isPrimary: false },
