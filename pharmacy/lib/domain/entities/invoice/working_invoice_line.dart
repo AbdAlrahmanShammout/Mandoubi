@@ -10,15 +10,7 @@ class WorkingInvoiceLine {
 
   /// Free units while the offer window contains [now]. Otherwise zero.
   int freeQuantityAt(DateTime now) {
-    if (!product.isOfferInForceAt(now)) {
-      return 0;
-    }
-    final int paidUnits = product.offerPaidUnits ?? 0;
-    final int freeUnits = product.offerFreeUnits ?? 0;
-    if (paidUnits <= 0 || freeUnits <= 0) {
-      return 0;
-    }
-    return (paidQuantity ~/ paidUnits) * freeUnits;
+    return product.freeQuantityFor(paidQuantity, now);
   }
 
   /// Paid plus free. This is the quantity that must fit in stock.

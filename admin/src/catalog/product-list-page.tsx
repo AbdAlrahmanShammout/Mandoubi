@@ -6,8 +6,8 @@ import type { ProductAvailability, ProductCategory, ProductRecord, ProductStatus
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
 import { ProductImage } from '@/catalog/product-image';
 import { PageBanner, useLoad } from '@/catalog/page-state';
+import { categoryLabel } from '@/catalog/catalog-labels';
 import { Badge } from '@/components/badge';
-import { CategoryLabel } from '@/components/category-label';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { SegmentedFilter } from '@/components/segmented-filter';
@@ -23,6 +23,12 @@ const PRODUCT_STATUS_OPTIONS = [
 const PRODUCT_AVAILABILITY_OPTIONS = [
   { value: 'AVAILABLE', label: 'متوفر', tone: 'green' },
   { value: 'UNAVAILABLE', label: 'غير متوفر', tone: 'red' },
+] as const;
+
+const PRODUCT_CATEGORY_OPTIONS = [
+  { value: 'NATIONAL_MEDICINE', label: 'أدوية وطنية', tone: 'green' },
+  { value: 'FOREIGN_MEDICINE', label: 'أدوية أجنبية', tone: 'blue' },
+  { value: 'ACCESSORY', label: 'إكسسوارات', tone: 'amber' },
 ] as const;
 
 /**
@@ -68,6 +74,24 @@ export function ProductListPage(): ReactElement {
       }
       try {
         await updateProduct(product.id, { status: nextStatus });
+        setActionError('');
+        reload();
+      } catch (error) {
+        setActionError(describeAdminError(error));
+      }
+    });
+  };
+  const changeCategory = (product: ProductRecord, nextCategory: ProductCategory): void => {
+    void confirm({
+      title: 'تغيير فئة المنتج؟',
+      body: `سيُصنَّف ضمن ${categoryLabel(nextCategory)}، وتُجمع طلباته الجديدة في فاتورة هذه الفئة.`,
+      confirmLabel: 'تغيير الفئة',
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await updateProduct(product.id, { category: nextCategory });
         setActionError('');
         reload();
       } catch (error) {
@@ -140,6 +164,7 @@ export function ProductListPage(): ReactElement {
                 key={product.id}
                 product={product}
                 onOpen={() => navigate(`/products/${product.id}`)}
+                onCategory={(next) => changeCategory(product, next)}
                 onStatus={(next) => changeStatus(product, next)}
                 onAvailability={(next) => changeAvailability(product, next)}
               />
@@ -175,9 +200,10 @@ export function ProductListPage(): ReactElement {
   );
 }
 
-function ProductRow({ product, onOpen, onStatus, onAvailability }: {
+function ProductRow({ product, onOpen, onCategory, onStatus, onAvailability }: {
   readonly product: ProductRecord;
   readonly onOpen: () => void;
+  readonly onCategory: (category: ProductCategory) => void;
   readonly onStatus: (status: ProductStatus) => void;
   readonly onAvailability: (availability: ProductAvailability) => void;
 }): ReactElement {
@@ -196,7 +222,15 @@ function ProductRow({ product, onOpen, onStatus, onAvailability }: {
       </td>
       <td>{product.manufacturerName}</td>
       <td className="cell-center">
-        <CategoryLabel kind={product.category as ProductCategory} compact />
+        <StatusMenu
+          value={product.category}
+          options={PRODUCT_CATEGORY_OPTIONS}
+          onSelect={(next) => {
+            if (next === 'NATIONAL_MEDICINE' || next === 'FOREIGN_MEDICINE' || next === 'ACCESSORY') {
+              onCategory(next);
+            }
+          }}
+        />
       </td>
       <td className="cell-center">
         <StatusMenu

@@ -27,6 +27,29 @@ void main() {
       isFalse,
     );
   });
+
+  test('free units count complete paid groups only', () {
+    final DateTime now = DateTime.utc(2026, 11, 13);
+    final CatalogProduct buyFive = _product(
+      offerActive: true,
+      offerPaidUnits: 5,
+      offerFreeUnits: 1,
+      offerStartsAt: DateTime.utc(2026, 11, 1),
+      offerEndsAt: DateTime.utc(2026, 11, 30),
+    );
+    expect(buyFive.freeQuantityFor(15, now), 3);
+    expect(buyFive.freeQuantityFor(4, now), 0);
+    expect(buyFive.freeQuantityFor(0, now), 0);
+    final CatalogProduct buyFour = _product(
+      offerActive: true,
+      offerPaidUnits: 4,
+      offerFreeUnits: 1,
+      offerStartsAt: DateTime.utc(2026, 11, 1),
+      offerEndsAt: DateTime.utc(2026, 11, 30),
+    );
+    expect(buyFour.freeQuantityFor(4, now), 1);
+    expect(buyFour.freeQuantityFor(15, DateTime.utc(2026, 12, 2)), 0);
+  });
 }
 
 CatalogProduct _product({

@@ -5,8 +5,6 @@ import { describeAdminError } from '@/api/admin-api-error';
 import type { DriverReportHolding } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
-import { DetailParts } from '@/components/detail-parts';
-import { formatMoney } from '@/orders/order-labels';
 import { ReportSection } from '@/reports/report-section';
 import { CatalogPage } from '@/shell/catalog-page';
 
@@ -65,17 +63,17 @@ function Holdings({ holdings }: { readonly holdings: readonly DriverReportHoldin
   return (
     <div className="holding-cell">
       {holdings.map((holding) => (
-        <span key={holding.currency}>
-          <small>{holding.currency === 'USD' ? 'USD' : 'ل.س'}</small>
-          <b>متبقٍ {formatMoney(holding.held, holding.currency)}</b>
-          <small>
-            <DetailParts>
-              <span>حُصّل {holding.currency === 'SYP' ? formatSypAmount(holding.collected) : formatGroupedDecimal(holding.collected)}</span>
-              <span>سُلّم {holding.currency === 'SYP' ? formatSypAmount(holding.handedOver) : formatGroupedDecimal(holding.handedOver)}</span>
-            </DetailParts>
-          </small>
-        </span>
+        <div key={holding.currency} className="holding-line">
+          <b>{holding.currency === 'USD' ? 'USD' : 'ل.س'}</b>
+          <span>حُصّل {formatHoldingAmount(holding.collected, holding.currency)}</span>
+          <span>سُلّم {formatHoldingAmount(holding.handedOver, holding.currency)}</span>
+          <strong>متبقٍ {formatHoldingAmount(holding.held, holding.currency)}</strong>
+        </div>
       ))}
     </div>
   );
+}
+
+function formatHoldingAmount(amount: string, currency: DriverReportHolding['currency']): string {
+  return currency === 'SYP' ? formatSypAmount(amount) : formatGroupedDecimal(amount);
 }

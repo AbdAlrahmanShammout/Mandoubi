@@ -69,4 +69,17 @@ class CatalogProduct {
   }
 
   bool get isOfferInForce => isOfferInForceAt(DateTime.now());
+
+  /// Free units earned by [paidQuantity] while the offer is in force at [now].
+  int freeQuantityFor(int paidQuantity, DateTime now) {
+    if (paidQuantity <= 0 || !isOfferInForceAt(now)) {
+      return 0;
+    }
+    final int paidUnits = offerPaidUnits ?? 0;
+    final int freeUnits = offerFreeUnits ?? 0;
+    if (paidUnits <= 0 || freeUnits <= 0) {
+      return 0;
+    }
+    return (paidQuantity ~/ paidUnits) * freeUnits;
+  }
 }

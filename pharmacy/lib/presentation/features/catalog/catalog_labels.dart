@@ -39,6 +39,17 @@ abstract final class CatalogLabels {
     return 'اشترِ ${product.offerPaidUnits} واحصل على ${product.offerFreeUnits} مجاناً';
   }
 
+  /// Paid units and the free units that quantity earns on an active offer.
+  static String paidAndFree({
+    required int paidQuantity,
+    required int freeQuantity,
+  }) {
+    if (freeQuantity <= 0) {
+      return '$paidQuantity';
+    }
+    return '$paidQuantity مدفوع و $freeQuantity مجاني';
+  }
+
   static String _trimAmount(String amount) {
     if (!amount.contains('.')) {
       return amount;

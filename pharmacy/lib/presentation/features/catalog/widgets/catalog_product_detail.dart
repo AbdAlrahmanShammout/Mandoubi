@@ -65,7 +65,9 @@ class CatalogProductDetail extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${product.manufacturerName} · ${product.activeIngredient}',
-          style: AppTypeScale.bodyStyle.copyWith(color: AppColors.textSecondary),
+          style: AppTypeScale.bodyStyle.copyWith(
+            color: AppColors.textSecondary,
+          ),
         ),
         const SizedBox(height: 12),
         Container(
@@ -177,7 +179,9 @@ class _PriceBlock extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTypeScale.captionStyle.copyWith(color: const Color(0xFFA7BBB1)),
+          style: AppTypeScale.captionStyle.copyWith(
+            color: const Color(0xFFA7BBB1),
+          ),
         ),
         const SizedBox(height: 4),
         Text(
@@ -256,7 +260,8 @@ class _QuantityAdderState extends State<_QuantityAdder> {
     super.didUpdateWidget(oldWidget);
     final bool productChanged = oldWidget.product.id != widget.product.id;
     final bool cartChanged = oldWidget.addedQuantity != widget.addedQuantity;
-    if (productChanged || (!_edited && cartChanged && widget.addedQuantity > 0)) {
+    if (productChanged ||
+        (!_edited && cartChanged && widget.addedQuantity > 0)) {
       _edited = false;
       _quantity = _startingQuantity();
     }
@@ -296,10 +301,32 @@ class _QuantityAdderState extends State<_QuantityAdder> {
     widget.onAdd?.call();
   }
 
+  int get _freeQuantity {
+    return widget.product.freeQuantityFor(_quantity, DateTime.now());
+  }
+
+  bool get _saved {
+    return widget.addedQuantity == _quantity && widget.addedQuantity > 0;
+  }
+
+  String get _commitLabel {
+    if (!_saved) {
+      return 'إضافة $_quantity إلى الفاتورة';
+    }
+    if (_freeQuantity <= 0) {
+      return 'في الفاتورة · $_quantity';
+    }
+    final String split = CatalogLabels.paidAndFree(
+      paidQuantity: _quantity,
+      freeQuantity: _freeQuantity,
+    );
+    return 'في الفاتورة · $split';
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<int> presets = buildQuantityPresets(widget.product);
-    final bool saved = widget.addedQuantity == _quantity && widget.addedQuantity > 0;
+    final int freeQuantity = _freeQuantity;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -347,6 +374,21 @@ class _QuantityAdderState extends State<_QuantityAdder> {
                   ),
                 ],
               ),
+              if (freeQuantity > 0) ...[
+                const SizedBox(height: 10),
+                Text(
+                  CatalogLabels.paidAndFree(
+                    paidQuantity: _quantity,
+                    freeQuantity: freeQuantity,
+                  ),
+                  key: const Key('catalog-paid-free'),
+                  textAlign: TextAlign.center,
+                  style: AppTypeScale.labelStyle.copyWith(
+                    color: AppColors.success,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -354,10 +396,8 @@ class _QuantityAdderState extends State<_QuantityAdder> {
         FilledButton.icon(
           key: const Key('catalog-add'),
           onPressed: _commit,
-          icon: Icon(saved ? Icons.check : Icons.add, size: 18),
-          label: Text(
-            saved ? 'في الفاتورة · $_quantity' : 'إضافة $_quantity إلى الفاتورة',
-          ),
+          icon: Icon(_saved ? Icons.check : Icons.add, size: 18),
+          label: Text(_commitLabel, textAlign: TextAlign.center),
         ),
         if (widget.addedQuantity > 0 && widget.onRemove != null) ...[
           const SizedBox(height: 8),

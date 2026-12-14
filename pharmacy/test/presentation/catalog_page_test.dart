@@ -71,7 +71,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('15,000 ل.س'), findsWidgets);
     expect(find.text('إضافة 4 إلى الفاتورة'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const Key('catalog-add')));
+    expect(find.text('4 مدفوع و 1 مجاني'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -240));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('catalog-add')));
     await tester.pump();
     expect(added?.id, 4);
@@ -145,7 +147,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a product already on the invoice can be removed from the card and the detail', (
+  testWidgets(
+    'a product already on the invoice can be removed from the card and the detail',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final _FakeCatalogRepository repository = _FakeCatalogRepository(
+        page: CatalogProductPage(
+          items: [_sample()],
+          total: 1,
+          limit: 20,
+          offset: 0,
+        ),
+      );
+      final List<int> removed = <int>[];
+      await _pumpCatalog(
+        tester,
+        repository,
+        onAdd: (_) {},
+        quantityOf: (int productId) => productId == 4 ? 4 : 0,
+        onRemove: (CatalogProduct product) => removed.add(product.id),
+      );
+      await tester.tap(find.text('أدوية وطنية'));
+      await tester.pumpAndSettle();
+      expect(find.text('إزالة'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('catalog-remove')));
+      await tester.pump();
+      expect(removed, <int>[4]);
+      await tester.tap(find.text('باراسيتامول 500'));
+      await tester.pumpAndSettle();
+      final Finder detailRemove = find.text('إزالة من الفاتورة');
+      expect(detailRemove, findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.tap(detailRemove);
+      await tester.pump();
+      expect(removed, <int>[4, 4]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('a cart quantity on an offer shows paid and free units', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
@@ -158,29 +200,21 @@ void main() {
         offset: 0,
       ),
     );
-    final List<int> removed = <int>[];
     await _pumpCatalog(
       tester,
       repository,
       onAdd: (_) {},
-      quantityOf: (int productId) => productId == 4 ? 4 : 0,
-      onRemove: (CatalogProduct product) => removed.add(product.id),
+      quantityOf: (int productId) => productId == 4 ? 15 : 0,
     );
-    await tester.tap(find.text('أدوية وطنية'));
+    await tester.enterText(find.byKey(const Key('catalog-search')), 'بارا');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
-    expect(find.text('إزالة'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('catalog-remove')));
-    await tester.pump();
-    expect(removed, <int>[4]);
     await tester.tap(find.text('باراسيتامول 500'));
     await tester.pumpAndSettle();
-    final Finder detailRemove = find.text('إزالة من الفاتورة');
-    expect(detailRemove, findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
-    await tester.tap(detailRemove);
-    await tester.pump();
-    expect(removed, <int>[4, 4]);
+    expect(find.text('15 مدفوع و 3 مجاني'), findsOneWidget);
+    expect(find.text('في الفاتورة · 15 مدفوع و 3 مجاني'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
