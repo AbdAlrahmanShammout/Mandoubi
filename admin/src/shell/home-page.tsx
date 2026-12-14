@@ -1,31 +1,44 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
-import type { OrderRecord, PageResult } from '@/api/api-types';
-import { countUnreadNotifications, searchOrders } from '@/api/admin-api-client';
+import type { OrderRecord } from '@/api/api-types';
+import { countUnreadNotifications, searchOrders, searchPharmacies } from '@/api/admin-api-client';
 import { DetailParts } from '@/components/detail-parts';
 import { Icon } from '@/components/icon';
 import { formatDate } from '@/format/format-value';
 
 interface HomeSnapshot {
   readonly reviewCount: number;
+  readonly readyCount: number;
+  readonly pharmacyRequestCount: number;
   readonly unreadCount: number;
   readonly nextOrder: OrderRecord | null;
 }
 
+interface HomeKpi {
+  readonly label: string;
+  readonly value: number;
+  readonly to: string;
+  readonly icon: string;
+}
+
 /**
- * Signed-in landing that uses live notification and order counts, without invented metrics.
+ * Signed-in landing. Counts come from the list totals, not invented figures.
  */
 export function HomePage(): ReactElement {
-  const [snapshot, setSnapshot] = useState<HomeSnapshot>({ reviewCount: 0, unreadCount: 0, nextOrder: null });
+  const [snapshot, setSnapshot] = useState<HomeSnapshot>({ reviewCount: 0, readyCount: 0, pharmacyRequestCount: 0, unreadCount: 0, nextOrder: null });
   useEffect(() => {
-    const emptyPage: PageResult<OrderRecord> = { items: [], total: 0, limit: 1, offset: 0 };
+    const emptyPage = { items: [], total: 0, limit: 1, offset: 0 };
     void Promise.all([
       searchOrders({ status: 'PENDING', limit: 1, offset: 0 }).catch(() => emptyPage),
+      searchOrders({ status: 'READY', limit: 1, offset: 0 }).catch(() => emptyPage),
       searchOrders({ limit: 1, offset: 0 }).catch(() => emptyPage),
+      searchPharmacies({ status: 'PENDING', limit: 1, offset: 0 }).catch(() => emptyPage),
       countUnreadNotifications().catch(() => ({ count: 0 })),
-    ]).then(([pending, newest, unread]) => {
+    ]).then(([pending, ready, newest, pharmacies, unread]) => {
       setSnapshot({
         reviewCount: pending.total,
+        readyCount: ready.total,
+        pharmacyRequestCount: pharmacies.total,
         unreadCount: unread.count,
         nextOrder: newest.items[0] ?? null,
       });
@@ -75,6 +88,14 @@ export function HomePage(): ReactElement {
           )}
         </div>
       </div>
+      <section className="home-kpis" aria-label="مؤشرات الأداء">
+        {readHomeKpis(snapshot).map((kpi) => (
+          <Link key={kpi.label} className="home-kpi" to={kpi.to}>
+            <span><Icon name={kpi.icon} size={16} />{kpi.label}</span>
+            <b>{kpi.value}</b>
+          </Link>
+        ))}
+      </section>
       <div className="shell-hint">
         <span>
           <Icon name="products" /> الكتالوج
@@ -83,6 +104,15 @@ export function HomePage(): ReactElement {
       </div>
     </>
   );
+}
+
+function readHomeKpis(snapshot: HomeSnapshot): readonly HomeKpi[] {
+  return [
+    { label: 'طلبات للمراجعة', value: snapshot.reviewCount, to: '/orders', icon: 'orders' },
+    { label: 'جاهزة للإسناد', value: snapshot.readyCount, to: '/orders', icon: 'check' },
+    { label: 'طلبات الصيدليات', value: snapshot.pharmacyRequestCount, to: '/pharmacies', icon: 'pharmacy' },
+    { label: 'إشعارات غير مقروءة', value: snapshot.unreadCount, to: '/notifications', icon: 'bell' },
+  ];
 }
 
 function invoiceCountLabel(count: number): string {

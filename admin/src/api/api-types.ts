@@ -562,10 +562,21 @@ export interface DebtInvoice {
   readonly overdue: boolean;
 }
 
+export interface PeriodPayment {
+  readonly paymentId: number;
+  readonly pharmacyId: number;
+  readonly pharmacyName: string;
+  readonly currency: InvoiceCurrency;
+  readonly amount: string;
+  readonly kind: 'RECEIPT' | 'DRIVER_COLLECTION';
+  readonly occurredAt: string;
+}
+
 export interface DebtReport {
   readonly balances: readonly PharmacyBalance[];
   readonly unpaidInvoices: readonly DebtInvoice[];
   readonly paymentsInPeriod: readonly CurrencyTotal[];
+  readonly periodPayments: readonly PeriodPayment[];
   readonly totalDue: readonly CurrencyTotal[];
 }
 

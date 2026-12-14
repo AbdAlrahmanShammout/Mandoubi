@@ -41,31 +41,63 @@ export function DebtReportPage(): ReactElement {
       )}
       {data && (
         <>
-          <h5 className="report-group-title">إجمالي المستحق</h5>
-          <MoneyTotals totals={data.totalDue} emptyLabel="لا يوجد مبلغ مستحق." />
-          <h5 className="report-group-title">دفعات الفترة</h5>
-          <MoneyTotals totals={data.paymentsInPeriod} emptyLabel="لا دفعات في هذه الفترة." />
-          <ReportSection title="أرصدة الصيدليات" isEmpty={data.balances.length === 0} emptyLabel="لا أرصدة مفتوحة.">
-            <thead>
-              <tr>
-                <th>الصيدلية</th>
-                <th className="cell-center">العملة</th>
-                <th>المتبقي</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.balances.map((balance) => (
-                <tr key={`${balance.pharmacyId}-${balance.currency}`}>
-                  <td>
-                    <PharmacyLink pharmacyId={balance.pharmacyId} pharmacyName={balance.pharmacyName} />
-                  </td>
-                  <td className="cell-center">{balance.currency === 'USD' ? 'USD' : 'ل.س'}</td>
-                  <td>{formatMoney(balance.outstanding, balance.currency)}</td>
+          <div className="report-stack">
+            <div className="report-group-title">
+              <h5>إجمالي المستحق</h5>
+              <small>مجموع ما تبقى على الصيدليات الآن، بكل عملة على حدة.</small>
+            </div>
+            <MoneyTotals totals={data.totalDue} emptyLabel="لا يوجد مبلغ مستحق." />
+            <ReportSection title="أرصدة الصيدليات" note="المتبقي على كل صيدلية بعد خصم دفعاتها من فواتير التسليم." isEmpty={data.balances.length === 0} emptyLabel="لا أرصدة مفتوحة.">
+              <thead>
+                <tr>
+                  <th>الصيدلية</th>
+                  <th className="cell-center">العملة</th>
+                  <th>المتبقي</th>
                 </tr>
-              ))}
-            </tbody>
-          </ReportSection>
-          <ReportSection title="فواتير سُلّمت ولم تُحصَّل" isEmpty={data.unpaidInvoices.length === 0} emptyLabel="لا فواتير مستحقة.">
+              </thead>
+              <tbody>
+                {data.balances.map((balance) => (
+                  <tr key={`${balance.pharmacyId}-${balance.currency}`}>
+                    <td>
+                      <PharmacyLink pharmacyId={balance.pharmacyId} pharmacyName={balance.pharmacyName} />
+                    </td>
+                    <td className="cell-center">{balance.currency === 'USD' ? 'USD' : 'ل.س'}</td>
+                    <td>{formatMoney(balance.outstanding, balance.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </ReportSection>
+          </div>
+          <div className="report-stack">
+            <div className="report-group-title">
+              <h5>دفعات الفترة</h5>
+              <small>الدفعات المسجّلة داخل الفترة المختارة، بكل عملة على حدة.</small>
+            </div>
+            <MoneyTotals totals={data.paymentsInPeriod} emptyLabel="لا دفعات في هذه الفترة." />
+            <ReportSection title="تفاصيل الدفعات" note="كل دفعة داخلة في المجموع أعلاه." isEmpty={(data.periodPayments ?? []).length === 0} emptyLabel="لا دفعات في هذه الفترة.">
+              <thead>
+                <tr>
+                  <th>الصيدلية</th>
+                  <th className="cell-center">النوع</th>
+                  <th>المبلغ</th>
+                  <th>الوقت</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data.periodPayments ?? []).map((payment) => (
+                  <tr key={payment.paymentId}>
+                    <td>
+                      <PharmacyLink pharmacyId={payment.pharmacyId} pharmacyName={payment.pharmacyName} />
+                    </td>
+                    <td className="cell-center">{paymentKindLabel(payment.kind)}</td>
+                    <td>{formatMoney(payment.amount, payment.currency)}</td>
+                    <td>{formatDateTime(payment.occurredAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </ReportSection>
+          </div>
+          <ReportSection title="فواتير سُلّمت ولم تُحصَّل" note="فواتير وصلت ولم يُغطَّ مبلغها. تاريخ الاستحقاق هو وقت التسليم." isEmpty={data.unpaidInvoices.length === 0} emptyLabel="لا فواتير مستحقة.">
             <thead>
               <tr>
                 <th className="cell-center">الفاتورة</th>
@@ -98,4 +130,11 @@ export function DebtReportPage(): ReactElement {
       )}
     </CatalogPage>
   );
+}
+
+function paymentKindLabel(kind: 'RECEIPT' | 'DRIVER_COLLECTION'): string {
+  if (kind === 'DRIVER_COLLECTION') {
+    return 'تحصيل سائق';
+  }
+  return 'إيصال';
 }

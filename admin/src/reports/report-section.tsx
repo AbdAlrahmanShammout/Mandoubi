@@ -43,11 +43,14 @@ export function ReportPeriodForm({ from, to, errorMessage, extra, onFromChange, 
 /**
  * One titled table. An empty group is a successful report, not an error.
  */
-export function ReportSection({ title, isEmpty, emptyLabel, children }: { readonly title: string; readonly isEmpty: boolean; readonly emptyLabel: string; readonly children: ReactNode }): ReactElement {
+export function ReportSection({ title, note, isEmpty, emptyLabel, children }: { readonly title: string; readonly note?: string; readonly isEmpty: boolean; readonly emptyLabel: string; readonly children: ReactNode }): ReactElement {
   return (
     <section className="catalog-table-card">
-      <div className="catalog-table-meta">
-        <span>{title}</span>
+      <div className={note ? 'catalog-table-meta has-note' : 'catalog-table-meta'}>
+        <span>
+          {title}
+          {note && <small>{note}</small>}
+        </span>
       </div>
       {isEmpty ? (
         <div className="empty-report-period">

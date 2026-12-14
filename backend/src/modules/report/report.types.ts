@@ -1,5 +1,6 @@
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
+import { PaymentKind } from '@/modules/payment/enum/payment-kind.enum';
 
 /**
  * Money grouped by the currency stored on the invoice.
@@ -98,12 +99,26 @@ export interface ProductReport {
 }
 
 /**
+ * One payment recorded inside the report period.
+ */
+export interface PeriodPayment {
+  readonly paymentId: number;
+  readonly pharmacyId: number;
+  readonly pharmacyName: string;
+  readonly currency: InvoiceCurrency;
+  readonly amount: string;
+  readonly kind: PaymentKind;
+  readonly occurredAt: Date;
+}
+
+/**
  * Pharmacy debt and the payments received in the period.
  */
 export interface DebtReport {
   readonly balances: readonly PharmacyBalance[];
   readonly unpaidInvoices: readonly DebtInvoice[];
   readonly paymentsInPeriod: readonly CurrencyTotal[];
+  readonly periodPayments: readonly PeriodPayment[];
   readonly totalDue: readonly CurrencyTotal[];
 }
 

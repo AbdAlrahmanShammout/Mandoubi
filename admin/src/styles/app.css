@@ -724,6 +724,43 @@ a.icon-action {
   font-size: 14px;
 }
 
+.admin-app .home-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 38px 20px;
+}
+
+.admin-app .home-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 108px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 5px 18px #0c34270e;
+}
+
+.admin-app .home-kpi span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-app .home-kpi b {
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 700;
+}
+
 .admin-app .ds-empty b {
   font-size: 16px;
 }
@@ -1231,6 +1268,9 @@ a.icon-action {
   .admin-app .accounts-entry {
     grid-template-columns: 1fr;
   }
+  .admin-app .home-kpis {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .admin-app .money-summary {
@@ -1359,13 +1399,47 @@ a.icon-action {
 }
 
 .admin-app .report-hub h5,
-.admin-app .report-group-title {
-  margin-bottom: 6px;
+.admin-app .report-group-title h5 {
+  margin-bottom: 2px;
   font: 600 16px 'Noto Kufi Arabic', sans-serif;
 }
 
 .admin-app .report-group-title {
   margin: 18px 28px 0;
+}
+
+.admin-app .report-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.admin-app .report-stack :is(.report-group-title, .money-summary, .catalog-table-card) {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.admin-app .report-group-title small,
+.admin-app .catalog-table-meta.has-note small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.admin-app .catalog-table-meta.has-note {
+  align-items: flex-start;
+  min-height: 64px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.admin-app .catalog-table-meta.has-note > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 .admin-app .report-filters {

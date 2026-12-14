@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
-import { CurrencyTotal, DebtInvoice, DebtReport, DriverHolding, DriverReportRow, PharmacyBalance, ProductReport, SalesReport, SellerTotal, WarehouseQuantity } from '@/modules/report/report.types';
+import { CurrencyTotal, DebtInvoice, DebtReport, DriverHolding, DriverReportRow, PeriodPayment, PharmacyBalance, ProductReport, SalesReport, SellerTotal, WarehouseQuantity } from '@/modules/report/report.types';
+import { PaymentKind } from '@/modules/payment/enum/payment-kind.enum';
 
 /**
  * One money total in the currency stored on the invoice.
@@ -152,6 +153,35 @@ export class DebtInvoiceResponse {
 }
 
 /**
+ * One payment recorded inside the report period.
+ */
+export class PeriodPaymentResponse {
+  @ApiProperty({ example: 3 })
+  readonly paymentId: number;
+  @ApiProperty({ example: 1 })
+  readonly pharmacyId: number;
+  @ApiProperty({ example: 'Al Shifa Pharmacy' })
+  readonly pharmacyName: string;
+  @ApiProperty({ enum: InvoiceCurrency, example: InvoiceCurrency.SYP })
+  readonly currency: InvoiceCurrency;
+  @ApiProperty({ example: '30000.00' })
+  readonly amount: string;
+  @ApiProperty({ enum: PaymentKind, example: PaymentKind.RECEIPT })
+  readonly kind: PaymentKind;
+  @ApiProperty({ example: '2026-12-12T09:25:35.759Z' })
+  readonly occurredAt: Date;
+  constructor(payment: PeriodPayment) {
+    this.paymentId = payment.paymentId;
+    this.pharmacyId = payment.pharmacyId;
+    this.pharmacyName = payment.pharmacyName;
+    this.currency = payment.currency;
+    this.amount = payment.amount;
+    this.kind = payment.kind;
+    this.occurredAt = payment.occurredAt;
+  }
+}
+
+/**
  * Debt report.
  */
 export class DebtReportResponse {
@@ -161,12 +191,15 @@ export class DebtReportResponse {
   readonly unpaidInvoices: DebtInvoiceResponse[];
   @ApiProperty({ type: CurrencyTotalResponse, isArray: true })
   readonly paymentsInPeriod: CurrencyTotalResponse[];
+  @ApiProperty({ type: PeriodPaymentResponse, isArray: true })
+  readonly periodPayments: PeriodPaymentResponse[];
   @ApiProperty({ type: CurrencyTotalResponse, isArray: true })
   readonly totalDue: CurrencyTotalResponse[];
   constructor(report: DebtReport) {
     this.balances = report.balances.map((balance) => new PharmacyBalanceResponse(balance));
     this.unpaidInvoices = report.unpaidInvoices.map((invoice) => new DebtInvoiceResponse(invoice));
     this.paymentsInPeriod = report.paymentsInPeriod.map((payment) => new CurrencyTotalResponse(payment));
+    this.periodPayments = report.periodPayments.map((payment) => new PeriodPaymentResponse(payment));
     this.totalDue = report.totalDue.map((total) => new CurrencyTotalResponse(total));
   }
 }

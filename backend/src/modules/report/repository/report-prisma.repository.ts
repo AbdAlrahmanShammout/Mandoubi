@@ -6,7 +6,8 @@ import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
 import { formatMoney, subtractMoney, sumMoney } from '@/modules/product/helpers/syp-price.helper';
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ReportRepository } from '@/modules/report/repository/report.repository';
-import { CurrencyTotal, DebtInvoice, DebtReport, DriverHolding, DriverReportRow, PharmacyBalance, ProductReport, ReportPeriod, SalesReport, SalesReportQuery, SellerTotal, WarehouseQuantity } from '@/modules/report/report.types';
+import { CurrencyTotal, DebtInvoice, DebtReport, DriverHolding, DriverReportRow, PeriodPayment, PharmacyBalance, ProductReport, ReportPeriod, SalesReport, SalesReportQuery, SellerTotal, WarehouseQuantity } from '@/modules/report/report.types';
+import { PaymentKind } from '@/modules/payment/enum/payment-kind.enum';
 
 const DELIVERED = [InvoiceStatus.DELIVERED_PAID, InvoiceStatus.DELIVERED_UNPAID] as const;
 const DELIVERED_RESULTS = [DeliveryResult.DELIVERED_PAID, DeliveryResult.DELIVERED_UNPAID] as const;
@@ -47,14 +48,16 @@ export class ReportPrismaRepository extends ReportRepository {
       where: { status: { in: [...DELIVERED] } },
       include: { items: true, allocations: true, order: { include: { pharmacy: true } }, events: { orderBy: { occurredAt: 'asc' } } },
     });
-    const payments = await this.prisma.payment.findMany();
+    const payments = await this.prisma.payment.findMany({ include: { pharmacy: { select: { name: true } } } });
     const balances = buildBalances(invoices, payments);
     const unpaidInvoices = buildUnpaid(invoices, now);
-    const periodPayments = payments.filter((payment) => payment.occurredAt >= period.from && payment.occurredAt <= period.to);
+    const periodRows = payments.filter((payment) => payment.occurredAt >= period.from && payment.occurredAt <= period.to);
+    const periodPayments = listPeriodPayments(periodRows);
     return {
       balances,
       unpaidInvoices,
-      paymentsInPeriod: groupAmounts(periodPayments.map((payment) => ({ currency: payment.currency, amount: payment.amount }))),
+      paymentsInPeriod: groupAmounts(periodRows.map((payment) => ({ currency: payment.currency, amount: payment.amount }))),
+      periodPayments,
       totalDue: groupCurrencyTotals(balances.map((balance) => ({ currency: balance.currency, amount: balance.outstanding }))),
     };
   }
@@ -97,6 +100,19 @@ function deliveredWhere(query: SalesReportQuery): Prisma.InvoiceItemWhereInput {
   };
 }
 
+function listPeriodPayments(payments: readonly { id: number; pharmacyId: number; pharmacy: { name: string }; currency: string; amount: Prisma.Decimal; kind: string; occurredAt: Date }[]): PeriodPayment[] {
+  return [...payments]
+    .sort((left, right) => left.occurredAt.getTime() - right.occurredAt.getTime() || left.id - right.id)
+    .map((payment) => ({
+      paymentId: payment.id,
+      pharmacyId: payment.pharmacyId,
+      pharmacyName: payment.pharmacy.name,
+      currency: payment.currency as InvoiceCurrency,
+      amount: formatMoney(payment.amount),
+      kind: payment.kind as PaymentKind,
+      occurredAt: payment.occurredAt,
+    }));
+}
 function groupAmounts(rows: readonly { currency: string; amount: Prisma.Decimal }[]): CurrencyTotal[] {
   const totals = new Map<string, Prisma.Decimal>();
   rows.forEach((row) => totals.set(row.currency, (totals.get(row.currency) ?? new Prisma.Decimal(0)).add(row.amount)));
