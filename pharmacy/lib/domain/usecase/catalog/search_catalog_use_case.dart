@@ -11,7 +11,7 @@ class SearchCatalogUseCase {
   SearchCatalogUseCase(this._repository);
 
   final CatalogRepository _repository;
-  static const int pageSize = 20;
+  static const int pageSize = 40;
   static const int maximumSearchLength = 80;
 
   Future<Either<Failure, CatalogProductPage>> call({

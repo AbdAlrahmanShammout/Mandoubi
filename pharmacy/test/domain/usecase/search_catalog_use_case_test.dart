@@ -19,7 +19,7 @@ void main() {
     expect(result.isRight(), isTrue);
     expect(repository.searchText, 'بارا');
     expect(repository.category, ProductCategory.nationalMedicine);
-    expect(repository.limit, 20);
+    expect(repository.limit, 40);
     expect(repository.offset, 20);
   });
 

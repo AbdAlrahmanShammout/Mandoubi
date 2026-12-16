@@ -25,6 +25,9 @@ export function ServerSearch({ label, placeholder, value, onChange }: ServerSear
   );
 }
 
+/** Default number of rows on every admin list. */
+export const DEFAULT_PAGE_SIZE = 40;
+
 interface PaginationProps {
   readonly page: number;
   readonly pageSize: number;

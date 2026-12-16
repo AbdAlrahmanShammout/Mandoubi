@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { searchDrivers, updateDriverStatus } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { DriverRecord } from '@/api/api-types';
-import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { DEFAULT_PAGE_SIZE, Pagination, ServerSearch } from '@/catalog/list-controls';
 import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -25,7 +25,7 @@ export function DriverListPage(): ReactElement {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const search = useDeferredValue(query).trim();

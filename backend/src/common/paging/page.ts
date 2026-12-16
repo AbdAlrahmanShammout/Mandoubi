@@ -1,4 +1,4 @@
-export const DEFAULT_PAGE_LIMIT = 20;
+export const DEFAULT_PAGE_LIMIT = 40;
 export const MAX_PAGE_LIMIT = 100;
 
 /**

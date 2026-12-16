@@ -21,6 +21,7 @@ class DriverNotificationsPage extends StatefulWidget {
 }
 
 class _DriverNotificationsPageState extends State<DriverNotificationsPage> {
+  static const int _pageSize = 40;
   final List<AppNotification> _items = [];
   int _total = 0;
   bool _isLoading = true;
@@ -38,7 +39,7 @@ class _DriverNotificationsPageState extends State<DriverNotificationsPage> {
       _error = null;
     });
     final result = await widget.repository.list(
-      limit: 20,
+      limit: _pageSize,
       offset: reset ? 0 : _items.length,
     );
     if (!mounted) {

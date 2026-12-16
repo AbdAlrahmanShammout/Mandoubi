@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { reviewPharmacy, searchPharmacies, updatePharmacyStatus } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { PharmacyAccountStatus, PharmacyRecord } from '@/api/api-types';
-import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { DEFAULT_PAGE_SIZE, Pagination, ServerSearch } from '@/catalog/list-controls';
 import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -41,7 +41,7 @@ export function PharmacyListPage(): ReactElement {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const [rejecting, setRejecting] = useState<PharmacyRecord | null>(null);

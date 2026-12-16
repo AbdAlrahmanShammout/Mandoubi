@@ -7,7 +7,7 @@ import { MAX_PAGE_LIMIT } from '@/common/paging/page';
  * Shared search and page query for admin lists.
  */
 export class PageQueryDto {
-  @ApiPropertyOptional({ description: 'Page size. Defaults to 20.', example: 20, maximum: MAX_PAGE_LIMIT })
+  @ApiPropertyOptional({ description: 'Page size. Defaults to 40.', example: 40, maximum: MAX_PAGE_LIMIT })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

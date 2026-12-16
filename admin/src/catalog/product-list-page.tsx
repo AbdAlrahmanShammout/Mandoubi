@@ -1,9 +1,10 @@
-import { useDeferredValue, useState, type ReactElement } from 'react';
+import { useDeferredValue, useEffect, useState, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { listManufacturers, listWarehouses, searchProducts, updateProduct } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductAvailability, ProductCategory, ProductRecord, ProductStatus } from '@/api/api-types';
-import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { DEFAULT_PAGE_SIZE, Pagination, ServerSearch } from '@/catalog/list-controls';
 import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { ProductImage } from '@/catalog/product-image';
 import { PageBanner, useLoad } from '@/catalog/page-state';
@@ -13,7 +14,7 @@ import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { SegmentedFilter } from '@/components/segmented-filter';
 import { StatusMenu } from '@/components/status-menu';
-import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
+import { formatGroupedDecimal, formatOldSypAmount, formatSypAmount } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
 
 const PRODUCT_STATUS_OPTIONS = [
@@ -47,7 +48,7 @@ export function ProductListPage(): ReactElement {
   const [availableAbove, setAvailableAbove] = useState('');
   const [offer, setOffer] = useState('ALL');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const search = useDeferredValue(query).trim();
@@ -288,8 +289,34 @@ function PriceLine({ kind, amount, unit, label }: {
   readonly label: string;
 }): ReactElement {
   const formatted = amount === null ? null : unit === 'ل.س' ? formatSypAmount(amount) : formatGroupedDecimal(amount);
+  const oldAmount = amount === null || unit !== 'ل.س' ? null : formatOldSypAmount(amount);
+  const [anchor, setAnchor] = useState<OldPriceAnchor | null>(null);
+  useEffect(() => {
+    if (anchor === null) {
+      return undefined;
+    }
+    const hide = (): void => setAnchor(null);
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    return () => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    };
+  }, [anchor]);
+  const showOldPrice = (element: HTMLElement): void => {
+    if (oldAmount === null) {
+      return;
+    }
+    setAnchor(readOldPriceAnchor(element));
+  };
+  const spoken = formatted === null ? `${label} غير محدد` : `${label} ${formatted} ${unit}`;
   return (
-    <span className="price-line" title={label} aria-label={formatted === null ? `${label} غير محدد` : `${label} ${formatted} ${unit}`}>
+    <span
+      className="price-line"
+      aria-label={oldAmount === null ? spoken : `${spoken}، بالعملة القديمة ${oldAmount}`}
+      onMouseEnter={(event) => showOldPrice(event.currentTarget)}
+      onMouseLeave={() => setAnchor(null)}
+    >
       <Icon name={kind === 'pharmacy' ? 'pharmacy' : 'user'} size={13} />
       {formatted === null ? <b>—</b> : (
         <span className="price-amount" dir="ltr">
@@ -298,8 +325,30 @@ function PriceLine({ kind, amount, unit, label }: {
           {unit === 'ل.س' && <small>ل.س</small>}
         </span>
       )}
+      {anchor !== null && oldAmount !== null ? createPortal(
+        <span className={anchor.placeAbove ? 'old-price-tip' : 'old-price-tip is-below'} style={{ top: anchor.top, left: anchor.center }} role="tooltip">
+          {oldAmount}
+        </span>,
+        document.body,
+      ) : null}
     </span>
   );
+}
+
+interface OldPriceAnchor {
+  readonly top: number;
+  readonly center: number;
+  readonly placeAbove: boolean;
+}
+
+function readOldPriceAnchor(element: HTMLElement): OldPriceAnchor {
+  const rect = element.getBoundingClientRect();
+  const placeAbove = rect.top > 72;
+  return {
+    top: placeAbove ? rect.top - 8 : rect.bottom + 8,
+    center: rect.left + rect.width / 2,
+    placeAbove,
+  };
 }
 
 function ProductRow({ product, onOpen, onCategory, onStatus, onAvailability }: {

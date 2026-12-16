@@ -18,7 +18,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
   }
 
   final NotificationRepository _repository;
-  static const int pageSize = 20;
+  static const int pageSize = 40;
 
   Future<void> _onStart(
     NotificationsStarted event,

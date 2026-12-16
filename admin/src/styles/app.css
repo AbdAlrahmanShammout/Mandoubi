@@ -593,6 +593,28 @@ a.icon-action {
   font-weight: 700;
 }
 
+.old-price-tip {
+  position: fixed;
+  z-index: 40;
+  transform: translate(-50%, -100%);
+  padding: 8px 14px;
+  border: 1px solid #e4ece8;
+  border-radius: 12px;
+  background: #fff;
+  color: #17231f;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 10px 28px rgba(23, 35, 31, 0.16);
+  pointer-events: none;
+}
+
+.old-price-tip.is-below {
+  transform: translate(-50%, 0);
+}
+
 .admin-app .barcode {
   font-size: 13px;
 }

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { getInvoice, markAllNotificationsRead, markNotificationRead, searchNotifications } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { NotificationKind, NotificationReadFilter, NotificationRecord } from '@/api/api-types';
-import { Pagination } from '@/catalog/list-controls';
+import { DEFAULT_PAGE_SIZE, Pagination } from '@/catalog/list-controls';
 import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
@@ -27,7 +27,7 @@ export function NotificationListPage(): ReactElement {
   const [kind, setKind] = useState('ALL');
   const [read, setRead] = useState('ALL');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const offset = (page - 1) * pageSize;

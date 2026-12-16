@@ -2,7 +2,7 @@ import { useDeferredValue, useState, type ReactElement } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { searchWarehouses } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
-import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { DEFAULT_PAGE_SIZE, Pagination, ServerSearch } from '@/catalog/list-controls';
 import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Icon } from '@/components/icon';
@@ -16,7 +16,7 @@ export function WarehouseListPage(): ReactElement {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sort, setSort] = useState<ColumnSort | null>(null);
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * pageSize;

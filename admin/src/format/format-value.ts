@@ -19,6 +19,8 @@ export function formatGroupedDecimal(value: string | number): string {
   return fraction === undefined ? `${sign}${grouped}` : `${sign}${grouped}.${fraction}`;
 }
 
+const OLD_SYP_FACTOR = 100n;
+
 /**
  * Syrian-pound amount as a whole number, grouped every three digits.
  * A stored value such as 15000.00 is shown as 15,000.
@@ -33,6 +35,21 @@ export function formatSypAmount(value: string | number): string {
   const whole = (match[2] ?? '0').replace(/^0+(?=\d)/, '') || '0';
   const rounded = roundWholePounds(whole, match[3] ?? '');
   return `${sign}${groupDigits(rounded)}`;
+}
+
+/**
+ * Old Syrian-pound figure: the displayed whole pounds with two zeros added.
+ * 251 is shown as 25,100.
+ */
+export function formatOldSypAmount(value: string | number): string {
+  const displayed = formatSypAmount(value).replace(/,/g, '');
+  if (!/^-?\d+$/.test(displayed)) {
+    return formatSypAmount(value);
+  }
+  const isNegative = displayed.startsWith('-');
+  const whole = isNegative ? displayed.slice(1) : displayed;
+  const oldAmount = (BigInt(whole) * OLD_SYP_FACTOR).toString();
+  return formatSypAmount(isNegative ? `-${oldAmount}` : oldAmount);
 }
 
 /**
