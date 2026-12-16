@@ -152,9 +152,6 @@ export function ProductListPage(): ReactElement {
             setPage(1);
           }}
         />
-        <SegmentedFilter label="الفئة" value={category} onChange={(value) => { setCategory(value); setPage(1); }} options={[['ALL', 'كل الفئات'], ['NATIONAL_MEDICINE', 'أدوية وطنية'], ['FOREIGN_MEDICINE', 'أدوية أجنبية'], ['ACCESSORY', 'إكسسوارات']]} />
-        <SegmentedFilter label="التوفر" value={availability} onChange={(value) => { setAvailability(value); setPage(1); }} options={[['ALL', 'الكل'], ['AVAILABLE', 'متوفر'], ['UNAVAILABLE', 'غير متوفر']]} />
-        <SegmentedFilter label="الحالة" value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={[['ALL', 'الكل'], ['ACTIVE', 'فعّال'], ['DISABLED', 'متوقف']]} />
         <label className="ds-filter filter-select">
           <small>الشركة المصنعة</small>
           <select aria-label="الشركة المصنعة" value={manufacturerId} onChange={(event) => { setManufacturerId(event.target.value); setPage(1); }}>
@@ -192,7 +189,12 @@ export function ProductListPage(): ReactElement {
             }}
           />
         </label>
-        <SegmentedFilter label="العرض" value={offer} onChange={(value) => { setOffer(value); setPage(1); }} options={[['ALL', 'الكل'], ['ACTIVE', 'عليها عرض'], ['NONE', 'بدون عرض']]} />
+        <div className="choice-filters">
+          <SegmentedFilter label="الفئة" value={category} onChange={(value) => { setCategory(value); setPage(1); }} options={[['ALL', 'كل الفئات'], ['NATIONAL_MEDICINE', 'أدوية وطنية'], ['FOREIGN_MEDICINE', 'أدوية أجنبية'], ['ACCESSORY', 'إكسسوارات']]} />
+          <SegmentedFilter label="التوفر" value={availability} onChange={(value) => { setAvailability(value); setPage(1); }} options={[['ALL', 'الكل'], ['AVAILABLE', 'متوفر'], ['UNAVAILABLE', 'غير متوفر']]} />
+          <SegmentedFilter label="الحالة" value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={[['ALL', 'الكل'], ['ACTIVE', 'فعّال'], ['DISABLED', 'متوقف']]} />
+          <SegmentedFilter label="العرض" value={offer} onChange={(value) => { setOffer(value); setPage(1); }} options={[['ALL', 'الكل'], ['ACTIVE', 'عليها عرض'], ['NONE', 'بدون عرض']]} />
+        </div>
       </div>
       <div className="catalog-table-card">
         <div className="catalog-table-meta">

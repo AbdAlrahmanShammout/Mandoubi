@@ -2303,6 +2303,18 @@ a.status-switch {
   align-self: flex-end;
 }
 
+.admin-app .catalog-tools > .choice-filters {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.admin-app .choice-filters .segmented-filter button {
+  padding: 8px 10px;
+}
+
 .admin-app .filter-group {
   display: flex;
   flex: 0 0 auto;
