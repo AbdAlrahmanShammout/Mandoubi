@@ -35,6 +35,12 @@ export function describeAdminError(error: unknown): string {
   if (error.code === 'MOBILE_NUMBER_IN_USE') {
     return 'رقم الموبايل مستخدم لحساب آخر.';
   }
+  if (error.code === 'ADMIN_SELF_DISABLE') {
+    return 'ما فيك توقف حسابك. حساب إدارة ثانٍ يقدر يوقفه.';
+  }
+  if (error.code === 'LAST_ACTIVE_ADMIN') {
+    return 'لازم يبقى حساب إدارة فعّال واحد على الأقل.';
+  }
   if (error.code === 'AREA_GOVERNORATE_MISMATCH') {
     return 'المنطقة لا تتبع المحافظة المختارة.';
   }

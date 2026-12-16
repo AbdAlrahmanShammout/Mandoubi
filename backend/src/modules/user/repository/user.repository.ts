@@ -1,5 +1,6 @@
 import { TransactionContext } from '@/common/base/transaction-context';
-import { CreateUserRepoInput, UpdateUserSignInByDriverRepoInput, UpdateUserSignInByPharmacyRepoInput, UpdateUserStatusByDriverRepoInput, UpdateUserStatusByPharmacyRepoInput } from '@/modules/user/defs/user-repository.defs';
+import { CreateUserRepoInput, UpdateUserSignInByDriverRepoInput, UpdateUserSignInByPharmacyRepoInput, UpdateUserStatusByDriverRepoInput, UpdateUserStatusByIdRepoInput, UpdateUserStatusByPharmacyRepoInput } from '@/modules/user/defs/user-repository.defs';
+import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { UserEntity } from '@/modules/user/entity/user.entity';
 
 /**
@@ -18,6 +19,18 @@ export abstract class UserRepository {
    * Loads one credential by mobile number, or null when it is missing.
    */
   abstract findByMobileNumber(mobileNumber: string): Promise<UserEntity | null>;
+  /**
+   * Lists credentials of one role that have not been deleted, oldest id first.
+   */
+  abstract listByRole(role: AccountRole): Promise<UserEntity[]>;
+  /**
+   * Counts credentials of one role that can still sign in.
+   */
+  abstract countActiveByRole(role: AccountRole): Promise<number>;
+  /**
+   * Changes one administrator's status. Returns null when that admin does not exist.
+   */
+  abstract updateStatusById(input: UpdateUserStatusByIdRepoInput, context?: TransactionContext): Promise<UserEntity | null>;
   /**
    * Updates the credential linked to a pharmacy. Returns false when none exists.
    */

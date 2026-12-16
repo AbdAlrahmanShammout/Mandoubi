@@ -151,6 +151,27 @@ export function updateWarehouse(id: number, input: { readonly name: string; read
   return request<WarehouseRecord>(`/admin/warehouses/${id}`, { method: 'PATCH', body: input });
 }
 
+/**
+ * Lists every administrator who can sign in to this dashboard.
+ */
+export function listAdmins(): Promise<AdminUser[]> {
+  return request<AdminUser[]>('/admin/admins');
+}
+
+/**
+ * Opens another administrator sign-in.
+ */
+export function createAdminAccount(input: { readonly mobileNumber: string; readonly password: string }): Promise<AdminUser> {
+  return request<AdminUser>('/admin/admins', { method: 'POST', body: input });
+}
+
+/**
+ * Enables or disables an administrator other than the signed-in account.
+ */
+export function updateAdminStatus(id: number, status: 'ACTIVE' | 'DISABLED'): Promise<AdminUser> {
+  return request<AdminUser>(`/admin/admins/${id}/status`, { method: 'PATCH', body: { status } });
+}
+
 export function searchProducts(query: ProductListQuery): Promise<PageResult<ProductRecord>> {
   return request<PageResult<ProductRecord>>(`/admin/products${toQuery(query)}`);
 }

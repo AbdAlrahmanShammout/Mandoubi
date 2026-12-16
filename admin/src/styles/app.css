@@ -2093,6 +2093,20 @@ a.icon-action {
   flex: 1;
 }
 
+.admin-app .admin-account-form {
+  flex-wrap: wrap;
+}
+
+.admin-app .admin-account-form .field {
+  flex: 1 1 220px;
+}
+
+.admin-app .account-self {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .admin-app .simple-list-card .orders-table td {
   height: auto;
 }
@@ -2256,8 +2270,10 @@ a.status-switch {
 }
 
 .admin-app .settings-tabs {
+  flex-wrap: wrap;
   gap: 4px;
   width: fit-content;
+  max-width: calc(100% - 64px);
   margin: 0 32px 20px;
   padding: 6px;
   background: #e9eeeb;

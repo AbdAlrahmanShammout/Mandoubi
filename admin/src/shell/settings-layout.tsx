@@ -6,6 +6,7 @@ const SETTINGS_TABS = [
   { to: '/settings/order-minimum', label: 'حد الطلب' },
   { to: '/settings/governorates', label: 'المحافظات' },
   { to: '/settings/areas', label: 'المناطق' },
+  { to: '/settings/admins', label: 'حسابات الإدارة' },
 ] as const;
 
 /**

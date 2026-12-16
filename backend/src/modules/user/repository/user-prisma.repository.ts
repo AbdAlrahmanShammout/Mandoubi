@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
-import { CreateUserRepoInput, UpdateUserSignInByDriverRepoInput, UpdateUserSignInByPharmacyRepoInput, UpdateUserStatusByDriverRepoInput, UpdateUserStatusByPharmacyRepoInput } from '@/modules/user/defs/user-repository.defs';
+import { CreateUserRepoInput, UpdateUserSignInByDriverRepoInput, UpdateUserSignInByPharmacyRepoInput, UpdateUserStatusByDriverRepoInput, UpdateUserStatusByIdRepoInput, UpdateUserStatusByPharmacyRepoInput } from '@/modules/user/defs/user-repository.defs';
+import { AccountRole } from '@/modules/user/enum/account-role.enum';
+import { AccountStatus } from '@/modules/user/enum/account-status.enum';
 import { UserEntity } from '@/modules/user/entity/user.entity';
 import { UserMapper } from '@/modules/user/mapper/user.mapper';
 import { UserRepository } from '@/modules/user/repository/user.repository';
@@ -54,6 +56,48 @@ export class UserPrismaRepository extends UserRepository {
       include: userDetailsInclude,
     });
     return result ? UserMapper.toEntity(result) : null;
+  }
+  /**
+   * Lists credentials of one role that have not been deleted.
+   */
+  async listByRole(role: AccountRole): Promise<UserEntity[]> {
+    const rows = await this.prisma.user.findMany({
+      where: { role, deletedAt: null },
+      orderBy: { id: 'asc' },
+      include: userDetailsInclude,
+    });
+    return rows.map((row) => UserMapper.toEntity(row));
+  }
+  /**
+   * Counts sign-in-ready credentials of one role.
+   */
+  async countActiveByRole(role: AccountRole): Promise<number> {
+    return this.prisma.user.count({ where: { role, status: AccountStatus.ACTIVE, deletedAt: null } });
+  }
+  /**
+   * Changes an administrator status and ends that browser session when access is removed.
+   */
+  async updateStatusById(input: UpdateUserStatusByIdRepoInput, context?: TransactionContext): Promise<UserEntity | null> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const current = await client.user.findFirst({
+      where: { id: input.id, role: AccountRole.ADMIN, deletedAt: null },
+      select: { id: true },
+    });
+    if (!current) {
+      return null;
+    }
+    const result = await client.user.update({
+      where: { id: current.id },
+      data: { status: input.status },
+      include: userDetailsInclude,
+    });
+    if (input.status === AccountStatus.DISABLED) {
+      await client.refreshToken.updateMany({
+        where: { userId: current.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    return UserMapper.toEntity(result);
   }
   /**
    * Updates the pharmacy credential status inside the given transaction.

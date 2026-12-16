@@ -40,6 +40,23 @@ export interface UpdateDriverSignInServiceInput {
 }
 
 /**
+ * Mobile number and password for a new administrator.
+ */
+export interface CreateAdminServiceInput {
+  readonly mobileNumber: string;
+  readonly password: string;
+}
+
+/**
+ * Status change for an administrator, made by the signed-in administrator.
+ */
+export interface UpdateAdminStatusServiceInput {
+  readonly adminId: number;
+  readonly actorId: number;
+  readonly status: AccountStatus;
+}
+
+/**
  * Sign-in replacement for the credential linked to a pharmacy.
  */
 export interface UpdatePharmacySignInServiceInput {

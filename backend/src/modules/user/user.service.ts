@@ -5,7 +5,7 @@ import { InvalidStateException } from '@/common/exceptions/invalid-state.excepti
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { AdminConfigService } from '@/config/admin/admin-config.service';
-import { CreateUserCredentialServiceInput, UpdateDriverSignInServiceInput, UpdatePharmacySignInServiceInput, UpdateUserStatusByDriverServiceInput, UpdateUserStatusByPharmacyServiceInput } from '@/modules/user/defs/user-service.defs';
+import { CreateAdminServiceInput, CreateUserCredentialServiceInput, UpdateAdminStatusServiceInput, UpdateDriverSignInServiceInput, UpdatePharmacySignInServiceInput, UpdateUserStatusByDriverServiceInput, UpdateUserStatusByPharmacyServiceInput } from '@/modules/user/defs/user-service.defs';
 import { UserEntity } from '@/modules/user/entity/user.entity';
 import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { AccountStatus } from '@/modules/user/enum/account-status.enum';
@@ -60,6 +60,45 @@ export class UserService implements OnModuleInit {
       }
       throw error;
     }
+  }
+  /**
+   * Lists every administrator that can be managed from the dashboard.
+   */
+  async listAdmins(): Promise<UserEntity[]> {
+    return this.userRepository.listByRole(AccountRole.ADMIN);
+  }
+  /**
+   * Opens another administrator sign-in. The mobile number must be unused.
+   */
+  async createAdmin(input: CreateAdminServiceInput): Promise<UserEntity> {
+    const existing = await this.findUserByMobileNumber(input.mobileNumber);
+    if (existing) {
+      throw new ConflictException({
+        message: 'An account with this mobile number already exists',
+        code: 'MOBILE_NUMBER_IN_USE',
+      });
+    }
+    return this.userRepository.create({
+      role: AccountRole.ADMIN,
+      mobileNumber: input.mobileNumber,
+      passwordHash: await this.createPasswordHash(input.password),
+      status: AccountStatus.ACTIVE,
+      pharmacyId: null,
+      driverId: null,
+    });
+  }
+  /**
+   * Enables or disables an administrator. The caller cannot disable their own sign-in or the last active administrator.
+   */
+  async updateAdminStatus(input: UpdateAdminStatusServiceInput): Promise<UserEntity> {
+    this.assertCanChangeAdminStatus(input);
+    const admin = await this.requireAdmin(input.adminId);
+    await this.assertActiveAdminRemains(admin, input.status);
+    const updated = await this.userRepository.updateStatusById({ id: admin.id, status: input.status });
+    if (!updated) {
+      throw new ResourceNotFoundException('User', input.adminId);
+    }
+    return updated;
   }
   /**
    * Stores a credential. The password hash must already be computed.
@@ -170,6 +209,35 @@ export class UserService implements OnModuleInit {
       throw new InvalidStateException({
         message: 'A driver account must be linked to one driver',
         code: 'DRIVER_LINK_REQUIRED',
+        userFriendly: false,
+      });
+    }
+  }
+  private assertCanChangeAdminStatus(input: UpdateAdminStatusServiceInput): void {
+    if (input.status === AccountStatus.DISABLED && input.adminId === input.actorId) {
+      throw new InvalidStateException({
+        message: 'An administrator cannot disable their own sign-in',
+        code: 'ADMIN_SELF_DISABLE',
+        userFriendly: false,
+      });
+    }
+  }
+  private async requireAdmin(adminId: number): Promise<UserEntity> {
+    const admin = await this.userRepository.findById(adminId);
+    if (!admin || admin.role !== AccountRole.ADMIN) {
+      throw new ResourceNotFoundException('User', adminId);
+    }
+    return admin;
+  }
+  private async assertActiveAdminRemains(admin: UserEntity, status: AccountStatus): Promise<void> {
+    if (status !== AccountStatus.DISABLED || admin.status !== AccountStatus.ACTIVE) {
+      return;
+    }
+    const activeCount = await this.userRepository.countActiveByRole(AccountRole.ADMIN);
+    if (activeCount <= 1) {
+      throw new InvalidStateException({
+        message: 'At least one administrator must stay active',
+        code: 'LAST_ACTIVE_ADMIN',
         userFriendly: false,
       });
     }

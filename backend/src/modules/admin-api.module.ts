@@ -40,6 +40,7 @@ import { RejectionReasonAdminController } from '@/modules/rejection-reason/rejec
 import { RejectionReasonModule } from '@/modules/rejection-reason/rejection-reason.module';
 import { ProductModule } from '@/modules/product/product.module';
 import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
+import { UserAdminController } from '@/modules/user/user.admin.controller';
 import { UserModule } from '@/modules/user/user.module';
 import { WarehouseAdminController } from '@/modules/warehouse/warehouse.admin.controller';
 import { WarehouseModule } from '@/modules/warehouse/warehouse.module';
@@ -50,7 +51,7 @@ import { JwtProviderModule } from '@/providers/jwt/jwt-provider.module';
  */
 @Module({
   imports: [AuditModule, AuthModule, DeliveryModule, DriverModule, DriverSettlementModule, ExchangeRateModule, InvoiceModule, JwtProviderModule, LocationModule, ManufacturerModule, NotificationModule, OrderMinimumModule, OrderModule, PaymentModule, PharmacyLedgerModule, PharmacyModule, ProductModule, RejectionReasonModule, ReportModule, ReturnRecordModule, UserModule, WarehouseModule],
-  controllers: [AdminAuthController, AreaAdminController, AuditAdminController, DeliveryAdminController, DriverAdminController, DriverSettlementAdminController, ExchangeRateAdminController, GovernorateAdminController, InvoiceAdminController, ManufacturerAdminController, NotificationAdminController, OrderAdminController, OrderMinimumAdminController, PaymentAdminController, PharmacyAdminController, PharmacyLedgerAdminController, ProductAdminController, RejectionReasonAdminController, ReportAdminController, ReturnRecordAdminController, WarehouseAdminController],
+  controllers: [AdminAuthController, AreaAdminController, AuditAdminController, DeliveryAdminController, DriverAdminController, DriverSettlementAdminController, ExchangeRateAdminController, GovernorateAdminController, InvoiceAdminController, ManufacturerAdminController, NotificationAdminController, OrderAdminController, OrderMinimumAdminController, PaymentAdminController, PharmacyAdminController, PharmacyLedgerAdminController, ProductAdminController, RejectionReasonAdminController, ReportAdminController, ReturnRecordAdminController, UserAdminController, WarehouseAdminController],
   providers: [JwtAuthGuard, RolesGuard],
 })
 export class AdminApiModule {}

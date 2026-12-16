@@ -13,6 +13,7 @@ import { DriverFormPage } from '@/drivers/driver-form-page';
 import { DriverListPage } from '@/drivers/driver-list-page';
 import { PharmacyFormPage } from '@/pharmacies/pharmacy-form-page';
 import { PharmacyListPage } from '@/pharmacies/pharmacy-list-page';
+import { AdminsPage } from '@/settings/admins-page';
 import { AreasPage } from '@/settings/areas-page';
 import { GovernoratesPage } from '@/settings/governorates-page';
 import { OrderMinimumPage } from '@/settings/order-minimum-page';
@@ -61,6 +62,7 @@ export function AppRoutes(): ReactElement {
           <Route path="order-minimum" element={<OrderMinimumPage />} />
           <Route path="governorates" element={<GovernoratesPage />} />
           <Route path="areas" element={<AreasPage />} />
+          <Route path="admins" element={<AdminsPage />} />
         </Route>
         <Route path="orders" element={<OrderListPage />} />
         <Route path="orders/:orderId" element={<OrderDetailPage />} />

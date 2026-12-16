@@ -14,6 +14,14 @@ export interface CreateUserRepoInput {
 }
 
 /**
+ * Status written onto one administrator credential.
+ */
+export interface UpdateUserStatusByIdRepoInput {
+  readonly id: number;
+  readonly status: AccountStatus;
+}
+
+/**
  * Status change addressed by the linked pharmacy.
  */
 export interface UpdateUserStatusByPharmacyRepoInput {
