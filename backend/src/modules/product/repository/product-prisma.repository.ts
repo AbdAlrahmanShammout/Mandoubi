@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
+import { containsPattern } from '@/common/paging/contains-pattern';
+import { orderByIds } from '@/common/paging/order-by-ids';
+import { readSortDirection } from '@/common/paging/read-sort-direction';
 import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { rethrowConflict, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
@@ -79,18 +82,38 @@ export class ProductPrismaRepository extends ProductRepository {
   }
   /** Searches name, barcode, and active ingredient, then returns one page. */
   async search(input: ProductSearchInput): Promise<{ readonly items: readonly ProductEntity[]; readonly total: number }> {
-    const where = productSearchWhere(input);
+    const where = await this.narrowByAvailableQuantity(productSearchWhere(input), input.availableAbove);
+    const orderBy = productOrderBy(input);
+    if (!orderBy) {
+      return this.searchByExpression(input, where);
+    }
     const [results, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
         include: productDetailsInclude,
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        orderBy,
         take: input.limit,
         skip: input.offset,
       }),
       this.prisma.product.count({ where }),
     ]);
     return { items: results.map((result) => ProductMapper.toEntity(result)), total };
+  }
+  /**
+   * Limits the page to products whose primary-warehouse quantity, after reservations, is above the threshold.
+   */
+  private async narrowByAvailableQuantity(where: Prisma.ProductWhereInput, availableAbove?: number): Promise<Prisma.ProductWhereInput> {
+    if (availableAbove === undefined) {
+      return where;
+    }
+    const rows = await this.prisma.$queryRaw<{ id: number }[]>(Prisma.sql`
+      SELECT p.id
+      FROM products p
+      INNER JOIN product_stocks ps ON ps.product_id = p.id AND ps.is_primary = true
+      WHERE p.deleted_at IS NULL
+      AND (ps.quantity - ps.reserved_quantity) > ${availableAbove}
+    `);
+    return { AND: [where, { id: { in: rows.map((row) => row.id) } }] };
   }
   /** Searches name and barcode, keeps active products, and sorts by name before paging. */
   async searchCatalog(input: PharmacyCatalogSearchInput): Promise<{ readonly items: readonly ProductEntity[]; readonly total: number }> {
@@ -143,6 +166,30 @@ export class ProductPrismaRepository extends ProductRepository {
     } catch (error) {
       rethrowConflict(error, conflictForProduct(error));
     }
+  }
+  /**
+   * Pages products by a value that is not a single stored column.
+   */
+  private async searchByExpression(input: ProductSearchInput, where: Prisma.ProductWhereInput): Promise<{ readonly items: readonly ProductEntity[]; readonly total: number }> {
+    const direction = readSortDirection(input.sortDirection, 'asc') === 'desc' ? Prisma.sql`DESC` : Prisma.sql`ASC`;
+    const [rows, total] = await Promise.all([
+      this.prisma.$queryRaw<{ id: number }[]>(Prisma.sql`
+        SELECT p.id
+        FROM products p
+        LEFT JOIN product_stocks ps ON ps.product_id = p.id AND ps.is_primary = true
+        LEFT JOIN warehouses w ON w.id = ps.warehouse_id
+        WHERE ${productFilterSql(input)}
+        ORDER BY ${productSortExpression(input.sortBy, direction)}
+        LIMIT ${input.limit} OFFSET ${input.offset}
+      `),
+      this.prisma.product.count({ where }),
+    ]);
+    const ids = rows.map((row) => row.id);
+    if (ids.length === 0) {
+      return { items: [], total };
+    }
+    const results = await this.prisma.product.findMany({ where: { id: { in: ids } }, include: productDetailsInclude });
+    return { items: orderByIds(ids, results).map((result) => ProductMapper.toEntity(result)), total };
   }
   /** Rewrites Syrian-pound prices from the dollar prices and the supplied rate. */
   async recalculateSypPrices(usdToSyp: string, context?: TransactionContext): Promise<void> {
@@ -217,12 +264,88 @@ function pharmacyCatalogWhere(input: PharmacyCatalogSearchInput): Prisma.Product
   };
 }
 
+function productOrderBy(input: ProductSearchInput): Prisma.ProductOrderByWithRelationInput[] | null {
+  const direction = readSortDirection(input.sortDirection, 'asc');
+  if (input.sortBy === 'name') {
+    return [{ name: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'barcode') {
+    return [{ barcode: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'manufacturer') {
+    return [{ manufacturer: { name: direction } }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'category') {
+    return [{ category: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'availability') {
+    return [{ availability: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'status') {
+    return [{ status: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'offer') {
+    return [{ offerActive: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'pharmacyPrice' || input.sortBy === 'warehouse' || input.sortBy === 'availableQuantity') {
+    return null;
+  }
+  return [{ updatedAt: 'desc' }, { id: 'desc' }];
+}
+
+function productSortExpression(sortBy: ProductSearchInput['sortBy'], direction: Prisma.Sql): Prisma.Sql {
+  if (sortBy === 'pharmacyPrice') {
+    return Prisma.sql`CASE WHEN p.invoice_currency::text = 'USD' THEN p.pharmacy_price_usd ELSE p.pharmacy_price_syp END ${direction} NULLS LAST, p.id ASC`;
+  }
+  if (sortBy === 'warehouse') {
+    return Prisma.sql`w.name ${direction} NULLS LAST, p.id ASC`;
+  }
+  return Prisma.sql`COALESCE(ps.quantity - ps.reserved_quantity, 0) ${direction}, p.id ASC`;
+}
+
+function productFilterSql(input: ProductSearchInput): Prisma.Sql {
+  const filters = [Prisma.sql`p.deleted_at IS NULL`];
+  if (input.category) {
+    filters.push(Prisma.sql`p.category::text = ${input.category}`);
+  }
+  if (input.availability) {
+    filters.push(Prisma.sql`p.availability::text = ${input.availability}`);
+  }
+  if (input.status) {
+    filters.push(Prisma.sql`p.status::text = ${input.status}`);
+  }
+  if (input.manufacturerId) {
+    filters.push(Prisma.sql`p.manufacturer_id = ${input.manufacturerId}`);
+  }
+  if (input.primaryWarehouseId) {
+    filters.push(Prisma.sql`ps.warehouse_id = ${input.primaryWarehouseId}`);
+  }
+  if (input.availableAbove !== undefined) {
+    filters.push(Prisma.sql`(ps.quantity - ps.reserved_quantity) > ${input.availableAbove}`);
+  }
+  if (input.offer === 'ACTIVE') {
+    filters.push(Prisma.sql`p.offer_active = true`);
+  }
+  if (input.offer === 'NONE') {
+    filters.push(Prisma.sql`p.offer_active = false`);
+  }
+  if (input.search) {
+    const pattern = containsPattern(input.search);
+    filters.push(Prisma.sql`(p.name ILIKE ${pattern} ESCAPE '\\' OR p.barcode ILIKE ${pattern} ESCAPE '\\' OR p.active_ingredient ILIKE ${pattern} ESCAPE '\\')`);
+  }
+  return Prisma.join(filters, ' AND ');
+}
+
 function productSearchWhere(input: ProductSearchInput): Prisma.ProductWhereInput {
   return {
     deletedAt: null,
     ...(input.category ? { category: input.category } : {}),
     ...(input.availability ? { availability: input.availability } : {}),
     ...(input.status ? { status: input.status } : {}),
+    ...(input.manufacturerId ? { manufacturerId: input.manufacturerId } : {}),
+    ...(input.offer === 'ACTIVE' ? { offerActive: true } : {}),
+    ...(input.offer === 'NONE' ? { offerActive: false } : {}),
+    ...(input.primaryWarehouseId ? { stocks: { some: { isPrimary: true, warehouseId: input.primaryWarehouseId } } } : {}),
     ...(input.search
       ? {
           OR: [

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
+import { containsPattern } from '@/common/paging/contains-pattern';
+import { orderByIds } from '@/common/paging/order-by-ids';
+import { readSortDirection } from '@/common/paging/read-sort-direction';
 import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { rethrowConflict, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
@@ -9,6 +12,14 @@ import { ManufacturerEntity } from '@/modules/manufacturer/entity/manufacturer.e
 import { ManufacturerMapper } from '@/modules/manufacturer/mapper/manufacturer.mapper';
 import { ManufacturerRepository, ManufacturerSearchInput } from '@/modules/manufacturer/repository/manufacturer.repository';
 import { manufacturerDetailsInclude } from '@/modules/manufacturer/types/manufacturer-details.include';
+
+function manufacturerSearchWhere(input: ManufacturerSearchInput): Prisma.ManufacturerWhereInput {
+  return {
+    deletedAt: null,
+    ...(input.status ? { status: input.status } : {}),
+    ...(input.search ? { name: { contains: input.search, mode: 'insensitive' } } : {}),
+  };
+}
 
 function nameConflict(): ConflictException {
   return new ConflictException({
@@ -30,7 +41,7 @@ export class ManufacturerPrismaRepository extends ManufacturerRepository {
     const client = resolvePrismaClient(this.prisma, context);
     try {
       const result = await client.manufacturer.create({ data: input, include: manufacturerDetailsInclude });
-      return ManufacturerMapper.toEntity(result);
+      return ManufacturerMapper.toEntity(result, 0);
     } catch (error) {
       rethrowConflict(error, nameConflict());
     }
@@ -38,7 +49,11 @@ export class ManufacturerPrismaRepository extends ManufacturerRepository {
   /** Loads one manufacturer that has not been removed. */
   async findById(id: number): Promise<ManufacturerEntity | null> {
     const result = await this.prisma.manufacturer.findFirst({ where: { id, deletedAt: null }, include: manufacturerDetailsInclude });
-    return result ? ManufacturerMapper.toEntity(result) : null;
+    if (!result) {
+      return null;
+    }
+    const productCount = await this.countProducts([result.id]);
+    return ManufacturerMapper.toEntity(result, productCount.get(result.id) ?? 0);
   }
   /** Lists manufacturers that have not been removed, oldest first. */
   async list(): Promise<ManufacturerEntity[]> {
@@ -47,26 +62,27 @@ export class ManufacturerPrismaRepository extends ManufacturerRepository {
       include: manufacturerDetailsInclude,
       orderBy: { id: 'asc' },
     });
-    return results.map((result) => ManufacturerMapper.toEntity(result));
+    const productCount = await this.countProducts(results.map((result) => result.id));
+    return results.map((result) => ManufacturerMapper.toEntity(result, productCount.get(result.id) ?? 0));
   }
   /** Searches the manufacturer name, then returns one page. */
   async search(input: ManufacturerSearchInput): Promise<{ readonly items: readonly ManufacturerEntity[]; readonly total: number }> {
-    const where: Prisma.ManufacturerWhereInput = {
-      deletedAt: null,
-      ...(input.status ? { status: input.status } : {}),
-      ...(input.search ? { name: { contains: input.search, mode: 'insensitive' } } : {}),
-    };
-    const [results, total] = await this.prisma.$transaction([
-      this.prisma.manufacturer.findMany({
-        where,
-        include: manufacturerDetailsInclude,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        take: input.limit,
-        skip: input.offset,
-      }),
-      this.prisma.manufacturer.count({ where }),
-    ]);
-    return { items: results.map((result) => ManufacturerMapper.toEntity(result)), total };
+    const where = manufacturerSearchWhere(input);
+    const total = await this.prisma.manufacturer.count({ where });
+    if (input.sortBy === 'productCount') {
+      const ids = await this.pageIdsByProductCount(input);
+      return { items: await this.loadInIdOrder(ids), total };
+    }
+    const direction = input.sortBy ? readSortDirection(input.sortDirection, 'asc') : 'asc';
+    const results = await this.prisma.manufacturer.findMany({
+      where,
+      include: manufacturerDetailsInclude,
+      orderBy: input.sortBy === 'status' ? [{ status: direction }, { id: 'asc' }] : [{ name: direction }, { id: 'asc' }],
+      take: input.limit,
+      skip: input.offset,
+    });
+    const productCount = await this.countProducts(results.map((result) => result.id));
+    return { items: results.map((result) => ManufacturerMapper.toEntity(result, productCount.get(result.id) ?? 0)), total };
   }
   /** Updates the name when the manufacturer is still present. */
   async update(input: UpdateManufacturerRepoInput, context?: TransactionContext): Promise<ManufacturerEntity | null> {
@@ -80,7 +96,11 @@ export class ManufacturerPrismaRepository extends ManufacturerRepository {
         return null;
       }
       const result = await client.manufacturer.findFirst({ where: { id: input.id, deletedAt: null }, include: manufacturerDetailsInclude });
-      return result ? ManufacturerMapper.toEntity(result) : null;
+      if (!result) {
+        return null;
+      }
+      const productCount = await this.countProducts([result.id]);
+      return ManufacturerMapper.toEntity(result, productCount.get(result.id) ?? 0);
     } catch (error) {
       rethrowConflict(error, nameConflict());
     }
@@ -96,7 +116,57 @@ export class ManufacturerPrismaRepository extends ManufacturerRepository {
       return null;
     }
     const result = await client.manufacturer.findFirst({ where: { id: input.id, deletedAt: null }, include: manufacturerDetailsInclude });
-    return result ? ManufacturerMapper.toEntity(result) : null;
+    if (!result) {
+      return null;
+    }
+    const productCount = await this.countProducts([result.id]);
+    return ManufacturerMapper.toEntity(result, productCount.get(result.id) ?? 0);
+  }
+  /**
+   * Loads the requested manufacturers and keeps the id order from the count query.
+   */
+  private async loadInIdOrder(ids: readonly number[]): Promise<ManufacturerEntity[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+    const results = await this.prisma.manufacturer.findMany({ where: { id: { in: [...ids] } }, include: manufacturerDetailsInclude });
+    const productCount = await this.countProducts(ids);
+    const entities = results.map((result) => ManufacturerMapper.toEntity(result, productCount.get(result.id) ?? 0));
+    return orderByIds(ids, entities);
+  }
+  /**
+   * Pages manufacturer ids by the number of products that have not been removed.
+   */
+  private async pageIdsByProductCount(input: ManufacturerSearchInput): Promise<number[]> {
+    const direction = readSortDirection(input.sortDirection, 'asc') === 'desc' ? Prisma.sql`DESC` : Prisma.sql`ASC`;
+    const nameFilter = input.search ? Prisma.sql`AND m.name ILIKE ${containsPattern(input.search)} ESCAPE '\\'` : Prisma.empty;
+    const statusFilter = input.status ? Prisma.sql`AND m.status::text = ${input.status}` : Prisma.empty;
+    const rows = await this.prisma.$queryRaw<{ id: number }[]>(Prisma.sql`
+      SELECT m.id
+      FROM manufacturers m
+      LEFT JOIN products p ON p.manufacturer_id = m.id AND p.deleted_at IS NULL
+      WHERE m.deleted_at IS NULL
+      ${nameFilter}
+      ${statusFilter}
+      GROUP BY m.id
+      ORDER BY COUNT(p.id) ${direction}, m.id ASC
+      LIMIT ${input.limit} OFFSET ${input.offset}
+    `);
+    return rows.map((row) => row.id);
+  }
+  /**
+   * Counts products that belong to each manufacturer. Removed products are excluded.
+   */
+  private async countProducts(manufacturerIds: readonly number[]): Promise<ReadonlyMap<number, number>> {
+    if (manufacturerIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.prisma.product.groupBy({
+      by: ['manufacturerId'],
+      where: { manufacturerId: { in: [...manufacturerIds] }, deletedAt: null },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((row) => [row.manufacturerId, row._count._all]));
   }
   private changedFields(input: UpdateManufacturerRepoInput): Prisma.ManufacturerUpdateManyMutationInput {
     return { ...(input.name !== undefined ? { name: input.name } : {}) };

@@ -30,6 +30,8 @@ export class OrderAdminController {
       status: query.status,
       createdFrom: query.createdFrom ? new Date(query.createdFrom) : undefined,
       createdTo: query.createdTo ? new Date(query.createdTo) : undefined,
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
       limit: query.limit,
       offset: query.offset,
     });

@@ -13,6 +13,12 @@ export interface ProductSearchInput {
   readonly category?: ProductCategory;
   readonly availability?: ProductAvailability;
   readonly status?: ProductStatus;
+  readonly manufacturerId?: number;
+  readonly primaryWarehouseId?: number;
+  readonly availableAbove?: number;
+  readonly offer?: 'ACTIVE' | 'NONE';
+  readonly sortBy?: 'name' | 'barcode' | 'manufacturer' | 'category' | 'availability' | 'status' | 'pharmacyPrice' | 'warehouse' | 'availableQuantity' | 'offer';
+  readonly sortDirection?: 'asc' | 'desc';
   readonly limit: number;
   readonly offset: number;
 }

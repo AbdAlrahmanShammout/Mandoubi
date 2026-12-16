@@ -1,7 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsEnum, IsOptional } from 'class-validator';
+import { IsDateString, IsEnum, IsIn, IsOptional } from 'class-validator';
 import { PageQueryDto } from '@/common/paging/page-query.dto';
 import { OrderStatus } from '@/modules/order/enum/order-status.enum';
+
+const ORDER_SORT_FIELDS = ['id', 'pharmacy', 'createdAt', 'invoiceCount', 'status'] as const;
 
 /**
  * Order search. Text, derived status, and the creation day are applied before paging.
@@ -19,4 +21,12 @@ export class ListOrdersQueryDto extends PageQueryDto {
   @IsOptional()
   @IsDateString()
   createdTo?: string;
+  @ApiPropertyOptional({ enum: ORDER_SORT_FIELDS })
+  @IsOptional()
+  @IsIn(ORDER_SORT_FIELDS)
+  sortBy?: (typeof ORDER_SORT_FIELDS)[number];
+  @ApiPropertyOptional({ enum: ['asc', 'desc'] })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortDirection?: 'asc' | 'desc';
 }

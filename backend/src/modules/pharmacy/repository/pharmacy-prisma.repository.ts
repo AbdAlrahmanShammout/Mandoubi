@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceStatus as StoredInvoiceStatus, Prisma } from '@prisma/client';
+import { readSortDirection } from '@/common/paging/read-sort-direction';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
@@ -52,7 +53,7 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
       this.prisma.pharmacy.findMany({
         where,
         include: pharmacyDetailsInclude,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: pharmacyOrderBy(input),
         take: input.limit,
         skip: input.offset,
       }),
@@ -118,6 +119,20 @@ export class PharmacyPrismaRepository extends PharmacyRepository {
 }
 
 const MAX_INT4 = 2147483647;
+
+function pharmacyOrderBy(input: PharmacySearchInput): Prisma.PharmacyOrderByWithRelationInput[] {
+  const direction = input.sortBy ? readSortDirection(input.sortDirection, 'asc') : 'asc';
+  if (input.sortBy === 'address') {
+    return [{ governorate: { name: direction } }, { area: { name: direction } }, { addressDetail: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'mobileNumber') {
+    return [{ mobileNumber: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'status') {
+    return [{ status: direction }, { id: 'asc' }];
+  }
+  return [{ name: direction }, { id: 'asc' }];
+}
 
 function pharmacySearchWhere(input: PharmacySearchInput): Prisma.PharmacyWhereInput {
   return {

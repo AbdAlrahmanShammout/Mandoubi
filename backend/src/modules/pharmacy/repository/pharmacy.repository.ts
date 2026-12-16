@@ -18,6 +18,8 @@ export interface PharmacySearchInput {
   readonly search?: string;
   readonly status?: AccountStatus;
   readonly ledger?: PharmacyLedgerFilter;
+  readonly sortBy?: 'name' | 'address' | 'mobileNumber' | 'status';
+  readonly sortDirection?: 'asc' | 'desc';
   readonly limit: number;
   readonly offset: number;
 }

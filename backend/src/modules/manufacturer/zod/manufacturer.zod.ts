@@ -8,6 +8,7 @@ import { ManufacturerStatus } from '@/modules/manufacturer/enum/manufacturer-sta
 export const ManufacturerZodSchema = BaseZodSchema.extend({
   name: z.string(),
   status: z.nativeEnum(ManufacturerStatus),
+  productCount: z.number().int().nonnegative(),
 });
 
 export type ManufacturerZodType = z.infer<typeof ManufacturerZodSchema>;

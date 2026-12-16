@@ -3,8 +3,10 @@ import { Link, useNavigate } from 'react-router-dom';
 import { searchWarehouses } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Icon } from '@/components/icon';
+import { formatGroupedDecimal } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
 
 /**
@@ -15,11 +17,16 @@ export function WarehouseListPage(): ReactElement {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * pageSize;
+  const changeSort = (next: ColumnSort): void => {
+    setSort(next);
+    setPage(1);
+  };
   const { data, errorMessage, isLoading, reload } = useLoad(
-    `warehouses-${search}-${offset}-${pageSize}`,
-    () => searchWarehouses({ search, limit: pageSize, offset }),
+    `warehouses-${search}-${offset}-${pageSize}-${sort?.sortBy ?? ''}-${sort?.sortDirection ?? ''}`,
+    () => searchWarehouses({ search, sortBy: sort?.sortBy, sortDirection: sort?.sortDirection, limit: pageSize, offset }),
     describeAdminError,
   );
   const warehouses = data?.items ?? [];
@@ -43,8 +50,9 @@ export function WarehouseListPage(): ReactElement {
         <table className="orders-table">
           <thead>
             <tr>
-              <th>اسم المستودع</th>
-              <th>العنوان</th>
+              <SortHeader label="اسم المستودع" column="name" sort={sort} onSort={changeSort} />
+              <SortHeader label="العنوان" column="address" sort={sort} onSort={changeSort} />
+              <SortHeader label="المنتجات" column="productCount" sort={sort} onSort={changeSort} align="center" firstDirection="desc" />
               <th className="cell-center" />
             </tr>
           </thead>
@@ -55,6 +63,9 @@ export function WarehouseListPage(): ReactElement {
                   <b>{warehouse.name}</b>
                 </td>
                 <td>{warehouse.address}</td>
+                <td className="numeric-cell cell-center">
+                  <b>{formatGroupedDecimal(warehouse.productCount ?? 0)}</b>
+                </td>
                 <td className="cell-center">
                   <button type="button" className="icon-action" aria-label="فتح المستودع" onClick={() => navigate(`/warehouses/${warehouse.id}`)}>
                     <Icon name="arrow" />

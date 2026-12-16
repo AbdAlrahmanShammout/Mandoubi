@@ -21,16 +21,25 @@ export interface PageResult<T> {
   readonly offset: number;
 }
 
-export interface ProductListQuery {
+export interface ListSort {
+  readonly sortBy?: string;
+  readonly sortDirection?: 'asc' | 'desc';
+}
+
+export interface ProductListQuery extends ListSort {
   readonly search?: string;
   readonly category?: ProductCategory;
   readonly availability?: ProductAvailability;
   readonly status?: ProductStatus;
+  readonly manufacturerId?: number;
+  readonly primaryWarehouseId?: number;
+  readonly availableAbove?: number;
+  readonly offer?: 'ACTIVE' | 'NONE';
   readonly limit: number;
   readonly offset: number;
 }
 
-export interface NamedListQuery {
+export interface NamedListQuery extends ListSort {
   readonly search?: string;
   readonly status?: 'ACTIVE' | 'DISABLED';
   readonly limit: number;
@@ -50,7 +59,7 @@ export interface DriverAccountActivity {
   readonly held: readonly AccountMoneyTotal[];
 }
 
-export interface OrderListQuery {
+export interface OrderListQuery extends ListSort {
   readonly search?: string;
   readonly status?: OrderStatus;
   readonly createdFrom?: string;
@@ -63,6 +72,7 @@ export interface ManufacturerRecord {
   readonly id: number;
   readonly name: string;
   readonly status: 'ACTIVE' | 'DISABLED';
+  readonly productCount: number;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -71,6 +81,7 @@ export interface WarehouseRecord {
   readonly id: number;
   readonly name: string;
   readonly address: string;
+  readonly productCount: number;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -194,7 +205,7 @@ export type NotificationKind =
 
 export type NotificationReadFilter = 'READ' | 'UNREAD';
 
-export interface NotificationListQuery {
+export interface NotificationListQuery extends ListSort {
   readonly kind?: NotificationKind;
   readonly read?: NotificationReadFilter;
   readonly limit?: number;
@@ -279,7 +290,7 @@ export type PharmacyAccountStatus = 'ACTIVE' | 'DISABLED' | 'PENDING' | 'REJECTE
 
 export type PharmacyLedgerFilter = 'OWES' | 'WITHOUT_ORDERS';
 
-export interface PharmacyListQuery {
+export interface PharmacyListQuery extends ListSort {
   readonly search?: string;
   readonly status?: PharmacyAccountStatus;
   readonly ledger?: PharmacyLedgerFilter;

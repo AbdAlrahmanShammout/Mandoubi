@@ -9,11 +9,12 @@ export class ManufacturerMapper {
   /**
    * Copies the persistence payload into a manufacturer entity.
    */
-  static toEntity(payload: ManufacturerType): ManufacturerEntity {
+  static toEntity(payload: ManufacturerType, productCount = 0): ManufacturerEntity {
     return new ManufacturerEntity({
       id: payload.id,
       name: payload.name,
       status: payload.status as ManufacturerStatus,
+      productCount,
       createdAt: payload.createdAt,
       updatedAt: payload.updatedAt,
       deletedAt: payload.deletedAt,

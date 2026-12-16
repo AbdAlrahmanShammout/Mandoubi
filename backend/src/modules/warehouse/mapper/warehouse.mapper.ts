@@ -8,11 +8,12 @@ export class WarehouseMapper {
   /**
    * Copies the persistence payload into a warehouse entity.
    */
-  static toEntity(payload: WarehouseType): WarehouseEntity {
+  static toEntity(payload: WarehouseType, productCount = 0): WarehouseEntity {
     return new WarehouseEntity({
       id: payload.id,
       name: payload.name,
       address: payload.address,
+      productCount,
       createdAt: payload.createdAt,
       updatedAt: payload.updatedAt,
       deletedAt: payload.deletedAt,

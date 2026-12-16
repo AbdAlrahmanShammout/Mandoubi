@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PaymentKind, Prisma } from '@prisma/client';
+import { readSortDirection } from '@/common/paging/read-sort-direction';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { rethrowUniqueViolation, resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
@@ -51,7 +52,7 @@ export class DriverPrismaRepository extends DriverRepository {
       this.prisma.driver.findMany({
         where,
         include: driverDetailsInclude,
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy: driverOrderBy(input),
         take: input.limit,
         skip: input.offset,
       }),
@@ -112,6 +113,17 @@ export class DriverPrismaRepository extends DriverRepository {
 }
 
 const MAX_INT4 = 2147483647;
+
+function driverOrderBy(input: DriverSearchInput): Prisma.DriverOrderByWithRelationInput[] {
+  const direction = input.sortBy ? readSortDirection(input.sortDirection, 'asc') : 'asc';
+  if (input.sortBy === 'mobileNumber') {
+    return [{ mobileNumber: direction }, { id: 'asc' }];
+  }
+  if (input.sortBy === 'status') {
+    return [{ status: direction }, { id: 'asc' }];
+  }
+  return [{ name: direction }, { id: 'asc' }];
+}
 
 function driverSearchWhere(input: DriverSearchInput): Prisma.DriverWhereInput {
   return {

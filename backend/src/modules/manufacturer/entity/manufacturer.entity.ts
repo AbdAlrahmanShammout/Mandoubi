@@ -8,6 +8,7 @@ import { ManufacturerZodType } from '@/modules/manufacturer/zod/manufacturer.zod
 export class ManufacturerEntity extends BaseEntity {
   name!: string;
   status!: ManufacturerStatus;
+  productCount!: number;
   constructor(data: ManufacturerZodType) {
     super();
     Object.assign(this, data);

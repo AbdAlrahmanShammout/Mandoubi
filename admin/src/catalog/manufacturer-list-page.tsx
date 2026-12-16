@@ -4,11 +4,13 @@ import { searchManufacturers, updateManufacturerStatus } from '@/api/admin-api-c
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ManufacturerRecord } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { SegmentedFilter } from '@/components/segmented-filter';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { StatusMenu } from '@/components/status-menu';
+import { formatGroupedDecimal } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
 
 const MANUFACTURER_STATUS_OPTIONS = [
@@ -26,14 +28,21 @@ export function ManufacturerListPage(): ReactElement {
   const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * pageSize;
+  const changeSort = (next: ColumnSort): void => {
+    setSort(next);
+    setPage(1);
+  };
   const { data, errorMessage, isLoading, reload } = useLoad(
-    `manufacturers-${search}-${status}-${offset}-${pageSize}`,
+    `manufacturers-${search}-${status}-${offset}-${pageSize}-${sort?.sortBy ?? ''}-${sort?.sortDirection ?? ''}`,
     () => searchManufacturers({
       search,
       status: status === 'ALL' ? undefined : status as 'ACTIVE' | 'DISABLED',
+      sortBy: sort?.sortBy,
+      sortDirection: sort?.sortDirection,
       limit: pageSize,
       offset,
     }),
@@ -93,8 +102,9 @@ export function ManufacturerListPage(): ReactElement {
         <table className="orders-table">
           <thead>
             <tr>
-              <th>اسم الشركة المصنعة</th>
-              <th className="cell-center">الحالة</th>
+              <SortHeader label="اسم الشركة المصنعة" column="name" sort={sort} onSort={changeSort} />
+              <SortHeader label="المنتجات" column="productCount" sort={sort} onSort={changeSort} align="center" firstDirection="desc" />
+              <SortHeader label="الحالة" column="status" sort={sort} onSort={changeSort} align="center" />
               <th className="cell-center" />
             </tr>
           </thead>
@@ -103,6 +113,9 @@ export function ManufacturerListPage(): ReactElement {
               <tr key={manufacturer.id}>
                 <td>
                   <b>{manufacturer.name}</b>
+                </td>
+                <td className="numeric-cell cell-center">
+                  <b>{formatGroupedDecimal(manufacturer.productCount ?? 0)}</b>
                 </td>
                 <td className="cell-center">
                   <StatusMenu

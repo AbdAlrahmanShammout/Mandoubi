@@ -9,6 +9,8 @@ import { ManufacturerStatus } from '@/modules/manufacturer/enum/manufacturer-sta
 export interface ManufacturerSearchInput {
   readonly search?: string;
   readonly status?: ManufacturerStatus;
+  readonly sortBy?: 'name' | 'productCount' | 'status';
+  readonly sortDirection?: 'asc' | 'desc';
   readonly limit: number;
   readonly offset: number;
 }

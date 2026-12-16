@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { PageNumbers } from '@/catalog/page-numbers';
 import { Icon } from '@/components/icon';
 
 interface ServerSearchProps {
@@ -44,6 +45,7 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
       <span>
         عرض {start}–{end} من {total} سجلاً
       </span>
+      <span>عدد الصفحات: {pageCount}</span>
       <label>
         حجم الصفحة
         <select value={String(pageSize)} onChange={(event) => onPageSizeChange(Number(event.target.value))}>
@@ -52,15 +54,7 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
           <option value="100">100</option>
         </select>
       </label>
-      <div>
-        <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-          السابق
-        </button>
-        <b>{page}</b>
-        <button type="button" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
-          التالي
-        </button>
-      </div>
+      <PageNumbers page={page} pageCount={pageCount} onPageChange={onPageChange} />
     </div>
   );
 }

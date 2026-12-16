@@ -1,11 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionContext } from '@/common/base/transaction-context';
+import { readSortDirection } from '@/common/paging/read-sort-direction';
 import { resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
 import { CreateOrderRepoInput } from '@/modules/order/defs/order-repository.defs';
 import { OrderEntity } from '@/modules/order/entity/order.entity';
 import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
+import { deriveOrderStatus } from '@/modules/order/helpers/derive-order-status.helper';
 import { matchesOrderList } from '@/modules/order/helpers/matches-order-list.helper';
+import { OrderStatus } from '@/modules/order/enum/order-status.enum';
 import { OrderMapper } from '@/modules/order/mapper/order.mapper';
 import { OrderRepository, OrderSearchInput } from '@/modules/order/repository/order.repository';
 import { orderDetailsInclude } from '@/modules/order/types/order-details.include';
@@ -38,7 +41,7 @@ export class OrderPrismaRepository extends OrderRepository {
   async search(input: OrderSearchInput): Promise<{ readonly items: readonly OrderEntity[]; readonly total: number }> {
     const stubs = await this.prisma.order.findMany({
       where: createdRange(input.createdFrom, input.createdTo),
-      select: { id: true, pharmacy: { select: { name: true } }, invoices: { select: { status: true } }, assignment: { select: { id: true } } },
+      select: { id: true, createdAt: true, pharmacy: { select: { name: true } }, invoices: { select: { status: true } }, assignment: { select: { id: true } } },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const matched = stubs.filter((order) => matchesOrderList({
@@ -47,7 +50,8 @@ export class OrderPrismaRepository extends OrderRepository {
       invoiceStatuses: order.invoices.map((invoice) => invoice.status as InvoiceStatus),
       hasAssignment: order.assignment !== null,
     }, input));
-    const page = matched.slice(input.offset, input.offset + input.limit);
+    const sorted = sortMatchedOrders(matched, input);
+    const page = sorted.slice(input.offset, input.offset + input.limit);
     if (page.length === 0) {
       return { items: [], total: matched.length };
     }
@@ -69,6 +73,52 @@ export class OrderPrismaRepository extends OrderRepository {
     const results = await this.prisma.order.findMany({ where: { pharmacyId }, include: orderDetailsInclude, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
     return results.map((result) => OrderMapper.toEntity(result));
   }
+}
+
+interface OrderSortRow {
+  readonly id: number;
+  readonly createdAt: Date;
+  readonly pharmacy: { readonly name: string };
+  readonly invoices: readonly { readonly status: string }[];
+  readonly assignment: { readonly id: number } | null;
+}
+
+const ORDER_STATUS_RANK: Record<OrderStatus, number> = {
+  PENDING: 1,
+  REJECTED: 2,
+  READY: 3,
+  ASSIGNED: 4,
+  INCOMPLETE: 5,
+  COMPLETED: 6,
+};
+
+function sortMatchedOrders<T extends OrderSortRow>(rows: readonly T[], input: OrderSearchInput): T[] {
+  if (!input.sortBy) {
+    return [...rows];
+  }
+  const factor = readSortDirection(input.sortDirection, 'asc') === 'desc' ? -1 : 1;
+  return [...rows].sort((left, right) => factor * compareOrders(left, right, input.sortBy) || left.id - right.id);
+}
+
+function compareOrders(left: OrderSortRow, right: OrderSortRow, sortBy: OrderSearchInput['sortBy']): number {
+  if (sortBy === 'id') {
+    return left.id - right.id;
+  }
+  if (sortBy === 'pharmacy') {
+    return left.pharmacy.name.localeCompare(right.pharmacy.name, 'ar');
+  }
+  if (sortBy === 'createdAt') {
+    return left.createdAt.getTime() - right.createdAt.getTime();
+  }
+  if (sortBy === 'invoiceCount') {
+    return left.invoices.length - right.invoices.length;
+  }
+  return orderStatusRank(left) - orderStatusRank(right);
+}
+
+function orderStatusRank(order: OrderSortRow): number {
+  const status = deriveOrderStatus(order.invoices.map((invoice) => invoice.status as InvoiceStatus), order.assignment !== null);
+  return ORDER_STATUS_RANK[status];
 }
 
 function createdRange(createdFrom?: Date, createdTo?: Date): { createdAt?: { gte?: Date; lte?: Date } } {

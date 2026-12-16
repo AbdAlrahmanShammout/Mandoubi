@@ -4,6 +4,7 @@ import { getInvoice, markAllNotificationsRead, markNotificationRead, searchNotif
 import { describeAdminError } from '@/api/admin-api-error';
 import type { NotificationKind, NotificationReadFilter, NotificationRecord } from '@/api/api-types';
 import { Pagination } from '@/catalog/list-controls';
+import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { Icon } from '@/components/icon';
@@ -27,13 +28,20 @@ export function NotificationListPage(): ReactElement {
   const [read, setRead] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const offset = (page - 1) * pageSize;
+  const changeSort = (next: ColumnSort): void => {
+    setSort(next);
+    setPage(1);
+  };
   const { data, errorMessage, isLoading, reload } = useLoad(
-    `notifications-${kind}-${read}-${offset}-${pageSize}`,
+    `notifications-${kind}-${read}-${offset}-${pageSize}-${sort?.sortBy ?? ''}-${sort?.sortDirection ?? ''}`,
     () => searchNotifications({
       kind: kind === 'ALL' ? undefined : kind as NotificationKind,
       read: read === 'ALL' ? undefined : read as NotificationReadFilter,
+      sortBy: sort?.sortBy,
+      sortDirection: sort?.sortDirection,
       limit: pageSize,
       offset,
     }),
@@ -75,10 +83,10 @@ export function NotificationListPage(): ReactElement {
         <table className="orders-table">
           <thead>
             <tr>
-              <th>الإشعار</th>
-              <th>النوع</th>
-              <th>الوقت</th>
-              <th className="cell-center">الحالة</th>
+              <SortHeader label="الإشعار" column="title" sort={sort} onSort={changeSort} />
+              <SortHeader label="النوع" column="kind" sort={sort} onSort={changeSort} />
+              <SortHeader label="الوقت" column="createdAt" sort={sort} onSort={changeSort} firstDirection="desc" />
+              <SortHeader label="الحالة" column="read" sort={sort} onSort={changeSort} align="center" />
               <th className="cell-center">فتح</th>
             </tr>
           </thead>

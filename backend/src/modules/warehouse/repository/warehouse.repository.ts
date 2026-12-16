@@ -7,6 +7,8 @@ import { WarehouseEntity } from '@/modules/warehouse/entity/warehouse.entity';
  */
 export interface WarehouseSearchInput {
   readonly search?: string;
+  readonly sortBy?: 'name' | 'address' | 'productCount';
+  readonly sortDirection?: 'asc' | 'desc';
   readonly limit: number;
   readonly offset: number;
 }

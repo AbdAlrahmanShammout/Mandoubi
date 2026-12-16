@@ -435,35 +435,106 @@ class _CatalogPager extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final int limit = page.limit <= 0 ? 1 : page.limit;
+    final int pageCount = page.total == 0 ? 1 : (page.total + limit - 1) ~/ limit;
+    final int current = (page.offset ~/ limit) + 1;
+    final List<int?> tokens = _pageTokens(current, pageCount);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
         children: [
-          TextButton(
-            onPressed: page.hasPrevious
-                ? () => onPage(
-                    page.offset > page.limit ? page.offset - page.limit : 0,
-                  )
-                : null,
-            child: const Text('السابق', style: AppTypeScale.captionStyle),
-          ),
           Text(
-            '${page.offset + 1}',
-            style: AppTypeScale.captionStyle.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            'عدد الصفحات: $pageCount',
+            style: AppTypeScale.captionStyle.copyWith(color: AppColors.textSecondary),
           ),
-          TextButton(
-            onPressed: page.hasNext
-                ? () => onPage(page.offset + page.limit)
-                : null,
-            child: const Text('التالي', style: AppTypeScale.captionStyle),
+          const SizedBox(height: 6),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              TextButton(
+                onPressed: current > 1 ? () => onPage((current - 2) * limit) : null,
+                child: const Text('السابق', style: AppTypeScale.captionStyle),
+              ),
+              for (var index = 0; index < tokens.length; index++)
+                _pageToken(tokens[index], current, limit),
+              TextButton(
+                onPressed: current < pageCount ? () => onPage(current * limit) : null,
+                child: const Text('التالي', style: AppTypeScale.captionStyle),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+
+  Widget _pageToken(int? token, int current, int limit) {
+    if (token == null) {
+      return const SizedBox(
+        width: 22,
+        child: Text('…', textAlign: TextAlign.center, style: AppTypeScale.captionStyle),
+      );
+    }
+    final bool isCurrent = token == current;
+    return Material(
+      color: isCurrent ? AppColors.primary : AppColors.surface,
+      child: InkWell(
+        onTap: isCurrent ? null : () => onPage((token - 1) * limit),
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Center(
+            child: Text(
+              '$token',
+              style: AppTypeScale.captionStyle.copyWith(
+                color: isCurrent ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A window of eight pages, then an ellipsis, then the last page.
+List<int?> _pageTokens(int page, int pageCount) {
+  const int window = 8;
+  if (pageCount <= window + 1) {
+    return [for (var number = 1; number <= pageCount; number++) number];
+  }
+  var start = page - 3;
+  var end = start + window - 1;
+  if (start < 1) {
+    start = 1;
+    end = window;
+  }
+  if (end > pageCount) {
+    end = pageCount;
+    start = pageCount - window + 1;
+  }
+  if (start <= 3) {
+    start = 1;
+  }
+  if (end >= pageCount - 2) {
+    end = pageCount;
+  }
+  final List<int?> tokens = <int?>[];
+  if (start > 1) {
+    tokens.add(1);
+    tokens.add(null);
+  }
+  for (var number = start; number <= end; number++) {
+    tokens.add(number);
+  }
+  if (end < pageCount) {
+    tokens.add(null);
+    tokens.add(pageCount);
+  }
+  return tokens;
 }
 
 class _CatalogDetailBody extends StatelessWidget {

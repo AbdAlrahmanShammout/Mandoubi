@@ -11,9 +11,12 @@ export class ManufacturerResponse extends BaseModelResponse {
   readonly name: string;
   @ApiProperty({ enum: ManufacturerStatus, example: ManufacturerStatus.ACTIVE })
   readonly status: ManufacturerStatus;
+  @ApiProperty({ description: 'Products that belong to this manufacturer', example: 12 })
+  readonly productCount: number;
   constructor(manufacturer: ManufacturerEntity) {
     super(manufacturer);
     this.name = manufacturer.name;
     this.status = manufacturer.status;
+    this.productCount = manufacturer.productCount;
   }
 }

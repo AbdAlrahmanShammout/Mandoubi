@@ -4,6 +4,7 @@ import { searchDrivers, updateDriverStatus } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { DriverRecord } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
@@ -25,14 +26,21 @@ export function DriverListPage(): ReactElement {
   const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * pageSize;
+  const changeSort = (next: ColumnSort): void => {
+    setSort(next);
+    setPage(1);
+  };
   const loaded = useLoad(
-    `drivers-${search}-${status}-${offset}-${pageSize}`,
+    `drivers-${search}-${status}-${offset}-${pageSize}-${sort?.sortBy ?? ''}-${sort?.sortDirection ?? ''}`,
     () => searchDrivers({
       search,
       status: status === 'ALL' ? undefined : status as DriverRecord['status'],
+      sortBy: sort?.sortBy,
+      sortDirection: sort?.sortDirection,
       limit: pageSize,
       offset,
     }),
@@ -92,9 +100,9 @@ export function DriverListPage(): ReactElement {
         <table className="orders-table">
           <thead>
             <tr>
-              <th>السائق</th>
-              <th>الموبايل</th>
-              <th className="cell-center">الحالة</th>
+              <SortHeader label="السائق" column="name" sort={sort} onSort={changeSort} />
+              <SortHeader label="الموبايل" column="mobileNumber" sort={sort} onSort={changeSort} />
+              <SortHeader label="الحالة" column="status" sort={sort} onSort={changeSort} align="center" />
               <th className="cell-center">إجراء</th>
             </tr>
           </thead>

@@ -4,6 +4,7 @@ import { reviewPharmacy, searchPharmacies, updatePharmacyStatus } from '@/api/ad
 import { describeAdminError } from '@/api/admin-api-error';
 import type { PharmacyAccountStatus, PharmacyRecord } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
@@ -41,16 +42,23 @@ export function PharmacyListPage(): ReactElement {
   const [status, setStatus] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const [rejecting, setRejecting] = useState<PharmacyRecord | null>(null);
   const [reason, setReason] = useState('');
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * pageSize;
+  const changeSort = (next: ColumnSort): void => {
+    setSort(next);
+    setPage(1);
+  };
   const loaded = useLoad(
-    `pharmacies-${search}-${status}-${offset}-${pageSize}`,
+    `pharmacies-${search}-${status}-${offset}-${pageSize}-${sort?.sortBy ?? ''}-${sort?.sortDirection ?? ''}`,
     () => searchPharmacies({
       search,
       status: status === 'ALL' ? undefined : status as PharmacyAccountStatus,
+      sortBy: sort?.sortBy,
+      sortDirection: sort?.sortDirection,
       limit: pageSize,
       offset,
     }),
@@ -167,10 +175,10 @@ export function PharmacyListPage(): ReactElement {
         <table className="orders-table">
           <thead>
             <tr>
-              <th>الصيدلية</th>
-              <th>العنوان</th>
-              <th>الموبايل</th>
-              <th className="cell-center">الحالة</th>
+              <SortHeader label="الصيدلية" column="name" sort={sort} onSort={changeSort} />
+              <SortHeader label="العنوان" column="address" sort={sort} onSort={changeSort} />
+              <SortHeader label="الموبايل" column="mobileNumber" sort={sort} onSort={changeSort} />
+              <SortHeader label="الحالة" column="status" sort={sort} onSort={changeSort} align="center" />
               <th className="cell-center">إجراء</th>
             </tr>
           </thead>

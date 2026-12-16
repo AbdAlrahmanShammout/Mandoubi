@@ -68,6 +68,7 @@ function productWith(input: { readonly invoiceCurrency: InvoiceCurrency; readonl
     deletedAt: null,
     name: 'Ibn Al Haytham',
     status: ManufacturerStatus.ACTIVE,
+    productCount: 0,
   });
   product.stocks = [
     new ProductStockEntity({

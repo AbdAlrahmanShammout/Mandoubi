@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactElement } from 'react';
+import { useMemo, useState, type FormEvent, type ReactElement } from 'react';
 import { createArea, deleteArea, listAreas, listGovernorates, renameArea } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { AreaRecord } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
+import { SortHeader, sortNamedCounts, type ColumnSort } from '@/catalog/sort-header';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -17,6 +18,7 @@ export function AreasPage(): ReactElement {
   const [name, setName] = useState('');
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [errorMessage, setErrorMessage] = useState('');
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const [target, setTarget] = useState<AreaRecord | null>(null);
   const [replacementAreaId, setReplacementAreaId] = useState('');
   const areas = useLoad(
@@ -25,7 +27,7 @@ export function AreasPage(): ReactElement {
     describeAdminError,
   );
   const allAreas = useLoad(target ? 'all-areas-for-replacement' : 'all-areas-idle', () => (target ? listAreas() : Promise.resolve([] as AreaRecord[])), describeAdminError);
-  const rows = areas.data ?? [];
+  const rows = useMemo(() => sortNamedCounts(areas.data ?? [], sort), [areas.data, sort]);
   const saveNew = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const trimmed = name.trim();
@@ -125,8 +127,8 @@ export function AreasPage(): ReactElement {
         <table className="orders-table">
           <thead>
             <tr>
-              <th>المنطقة</th>
-              <th className="cell-center">الصيدليات</th>
+              <SortHeader label="المنطقة" column="name" sort={sort} onSort={setSort} />
+              <SortHeader label="الصيدليات" column="pharmacyCount" sort={sort} onSort={setSort} align="center" firstDirection="desc" />
               <th className="cell-center">إجراء</th>
             </tr>
           </thead>

@@ -11,6 +11,8 @@ export interface OrderSearchInput {
   readonly status?: OrderStatus;
   readonly createdFrom?: Date;
   readonly createdTo?: Date;
+  readonly sortBy?: 'id' | 'pharmacy' | 'createdAt' | 'invoiceCount' | 'status';
+  readonly sortDirection?: 'asc' | 'desc';
   readonly limit: number;
   readonly offset: number;
 }

@@ -7,6 +7,7 @@ import { WarehouseZodType } from '@/modules/warehouse/zod/warehouse.zod';
 export class WarehouseEntity extends BaseEntity {
   name!: string;
   address!: string;
+  productCount!: number;
   constructor(data: WarehouseZodType) {
     super();
     Object.assign(this, data);

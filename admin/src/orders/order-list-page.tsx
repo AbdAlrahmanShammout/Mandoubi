@@ -4,6 +4,7 @@ import { searchOrders } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { OrderRecord, OrderStatus } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
 import { Icon } from '@/components/icon';
@@ -34,16 +35,23 @@ export function OrderListPage(): ReactElement {
   const [orderDate, setOrderDate] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const search = useDeferredValue(query).trim();
   const day = localDayRange(orderDate);
   const offset = (page - 1) * pageSize;
+  const changeSort = (next: ColumnSort): void => {
+    setSort(next);
+    setPage(1);
+  };
   const { data, errorMessage, isLoading, reload } = useLoad(
-    `orders-${search}-${status}-${day?.from ?? ''}-${day?.to ?? ''}-${offset}-${pageSize}`,
+    `orders-${search}-${status}-${day?.from ?? ''}-${day?.to ?? ''}-${offset}-${pageSize}-${sort?.sortBy ?? ''}-${sort?.sortDirection ?? ''}`,
     () => searchOrders({
       search,
       status: status === 'ALL' ? undefined : status as OrderStatus,
       createdFrom: day?.from,
       createdTo: day?.to,
+      sortBy: sort?.sortBy,
+      sortDirection: sort?.sortDirection,
       limit: pageSize,
       offset,
     }),
@@ -89,17 +97,17 @@ export function OrderListPage(): ReactElement {
       <div className="catalog-table-card">
         <div className="catalog-table-meta">
           <span>{total} طلباً</span>
-          <small>الأحدث أولاً</small>
+          <small>{sort ? 'النتائج مرتبة حسب العمود المختار' : 'الأحدث أولاً'}</small>
         </div>
         <table className="orders-table">
           <thead>
             <tr>
-              <th className="cell-center">الطلب</th>
-              <th>الصيدلية</th>
-              <th>التاريخ</th>
-              <th className="cell-center">الفواتير</th>
+              <SortHeader label="الطلب" column="id" sort={sort} onSort={changeSort} align="center" firstDirection="desc" />
+              <SortHeader label="الصيدلية" column="pharmacy" sort={sort} onSort={changeSort} />
+              <SortHeader label="التاريخ" column="createdAt" sort={sort} onSort={changeSort} firstDirection="desc" />
+              <SortHeader label="الفواتير" column="invoiceCount" sort={sort} onSort={changeSort} align="center" firstDirection="desc" />
               <th>الإجمالي</th>
-              <th className="cell-center">الحالة</th>
+              <SortHeader label="الحالة" column="status" sort={sort} onSort={changeSort} align="center" />
               <th>حالة كل فاتورة</th>
               <th className="cell-center" />
             </tr>

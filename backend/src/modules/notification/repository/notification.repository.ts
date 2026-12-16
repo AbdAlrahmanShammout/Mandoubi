@@ -26,6 +26,8 @@ export interface NotificationSearchRepoInput {
   readonly audienceId: number | null;
   readonly kind?: NotificationKind;
   readonly read?: NotificationReadFilter;
+  readonly sortBy?: 'title' | 'kind' | 'createdAt' | 'read';
+  readonly sortDirection?: 'asc' | 'desc';
   readonly limit?: number;
   readonly offset?: number;
 }

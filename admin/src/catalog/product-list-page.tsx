@@ -1,9 +1,10 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { searchProducts, updateProduct } from '@/api/admin-api-client';
+import { listManufacturers, listWarehouses, searchProducts, updateProduct } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductAvailability, ProductCategory, ProductRecord, ProductStatus } from '@/api/api-types';
 import { Pagination, ServerSearch } from '@/catalog/list-controls';
+import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { ProductImage } from '@/catalog/product-image';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { categoryLabel } from '@/catalog/catalog-labels';
@@ -12,7 +13,7 @@ import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { SegmentedFilter } from '@/components/segmented-filter';
 import { StatusMenu } from '@/components/status-menu';
-import { formatGroupedDecimal } from '@/format/format-value';
+import { formatGroupedDecimal, formatSypAmount } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
 
 const PRODUCT_STATUS_OPTIONS = [
@@ -41,18 +42,37 @@ export function ProductListPage(): ReactElement {
   const [category, setCategory] = useState('ALL');
   const [availability, setAvailability] = useState('ALL');
   const [status, setStatus] = useState('ALL');
+  const [manufacturerId, setManufacturerId] = useState('');
+  const [warehouseId, setWarehouseId] = useState('');
+  const [availableAbove, setAvailableAbove] = useState('');
+  const [offer, setOffer] = useState('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const [actionError, setActionError] = useState('');
   const search = useDeferredValue(query).trim();
+  const availableText = useDeferredValue(availableAbove).trim();
+  const availableMinimum = readAvailableAbove(availableText);
   const offset = (page - 1) * pageSize;
+  const manufacturers = useLoad('product-filter-manufacturers', listManufacturers, describeAdminError);
+  const warehouses = useLoad('product-filter-warehouses', listWarehouses, describeAdminError);
+  const changeSort = (next: ColumnSort): void => {
+    setSort(next);
+    setPage(1);
+  };
   const { data, errorMessage, isLoading, reload } = useLoad(
-    `products-${search}-${category}-${availability}-${status}-${offset}-${pageSize}`,
+    `products-${search}-${category}-${availability}-${status}-${manufacturerId}-${warehouseId}-${availableMinimum ?? ''}-${offer}-${offset}-${pageSize}-${sort?.sortBy ?? ''}-${sort?.sortDirection ?? ''}`,
     () => searchProducts({
       search,
       category: category === 'ALL' ? undefined : category as ProductCategory,
       availability: availability === 'ALL' ? undefined : availability as ProductAvailability,
       status: status === 'ALL' ? undefined : status as ProductStatus,
+      manufacturerId: manufacturerId === '' ? undefined : Number(manufacturerId),
+      primaryWarehouseId: warehouseId === '' ? undefined : Number(warehouseId),
+      availableAbove: availableMinimum,
+      offer: offer === 'ALL' ? undefined : offer as 'ACTIVE' | 'NONE',
+      sortBy: sort?.sortBy,
+      sortDirection: sort?.sortDirection,
       limit: pageSize,
       offset,
     }),
@@ -60,7 +80,7 @@ export function ProductListPage(): ReactElement {
   );
   const products = data?.items ?? [];
   const total = data?.total ?? 0;
-  const hasFilter = search.length > 0 || category !== 'ALL' || availability !== 'ALL' || status !== 'ALL';
+  const hasFilter = search.length > 0 || category !== 'ALL' || availability !== 'ALL' || status !== 'ALL' || manufacturerId !== '' || warehouseId !== '' || availableText.length > 0 || offer !== 'ALL';
   const changeStatus = (product: ProductRecord, nextStatus: ProductStatus): void => {
     const isDisable = nextStatus === 'DISABLED';
     void confirm({
@@ -121,7 +141,7 @@ export function ProductListPage(): ReactElement {
   };
   return (
     <CatalogPage crumb="الكتالوج / المنتجات" title="المنتجات" description="إدارة المنتجات والأسعار والمخزون في المستودعات." actionLabel="إضافة منتج" actionTo="/products/new">
-      <PageBanner message={errorMessage || actionError} onRetry={reload} />
+      <PageBanner message={errorMessage || manufacturers.errorMessage || warehouses.errorMessage || actionError} onRetry={() => { reload(); manufacturers.reload(); warehouses.reload(); }} />
       <div className="catalog-tools">
         <ServerSearch
           label="بحث المنتجات"
@@ -135,26 +155,64 @@ export function ProductListPage(): ReactElement {
         <SegmentedFilter label="الفئة" value={category} onChange={(value) => { setCategory(value); setPage(1); }} options={[['ALL', 'كل الفئات'], ['NATIONAL_MEDICINE', 'أدوية وطنية'], ['FOREIGN_MEDICINE', 'أدوية أجنبية'], ['ACCESSORY', 'إكسسوارات']]} />
         <SegmentedFilter label="التوفر" value={availability} onChange={(value) => { setAvailability(value); setPage(1); }} options={[['ALL', 'الكل'], ['AVAILABLE', 'متوفر'], ['UNAVAILABLE', 'غير متوفر']]} />
         <SegmentedFilter label="الحالة" value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={[['ALL', 'الكل'], ['ACTIVE', 'فعّال'], ['DISABLED', 'متوقف']]} />
+        <label className="ds-filter filter-select">
+          <small>الشركة المصنعة</small>
+          <select aria-label="الشركة المصنعة" value={manufacturerId} onChange={(event) => { setManufacturerId(event.target.value); setPage(1); }}>
+            <option value="">كل الشركات</option>
+            {(manufacturers.data ?? []).map((manufacturer) => (
+              <option key={manufacturer.id} value={manufacturer.id}>{manufacturer.name}</option>
+            ))}
+          </select>
+          <Icon name="chevron" size={14} />
+        </label>
+        <label className="ds-filter filter-select">
+          <small>المستودع الأساسي</small>
+          <select aria-label="المستودع الأساسي" value={warehouseId} onChange={(event) => { setWarehouseId(event.target.value); setPage(1); }}>
+            <option value="">كل المستودعات</option>
+            {(warehouses.data ?? []).map((warehouse) => (
+              <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>
+            ))}
+          </select>
+          <Icon name="chevron" size={14} />
+        </label>
+        <label className="ds-filter filter-number">
+          <small>المتاح أكثر من</small>
+          <input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            dir="ltr"
+            placeholder="مثال: 10"
+            aria-label="الكمية المتاحة أكثر من"
+            title="يُظهر المنتجات التي تزيد كميتها المتاحة في المستودع الأساسي عن هذا الرقم"
+            value={availableAbove}
+            onChange={(event) => {
+              setAvailableAbove(event.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        <SegmentedFilter label="العرض" value={offer} onChange={(value) => { setOffer(value); setPage(1); }} options={[['ALL', 'الكل'], ['ACTIVE', 'عليها عرض'], ['NONE', 'بدون عرض']]} />
       </div>
       <div className="catalog-table-card">
         <div className="catalog-table-meta">
           <span>{total} منتجاً</span>
-          <small>النتائج مرتبة بحسب آخر تعديل</small>
+          <small>{sort ? 'النتائج مرتبة حسب العمود المختار' : 'النتائج مرتبة بحسب آخر تعديل'}</small>
         </div>
         <table className="orders-table product-list-table">
           <thead>
             <tr>
               <th className="cell-center">الصورة</th>
-              <th>المنتج</th>
-              <th>الباركود</th>
-              <th>الشركة المصنعة</th>
-              <th className="cell-center">الفئة</th>
-              <th className="cell-center">التوفر</th>
-              <th className="cell-center">الحالة</th>
-              <th className="cell-center">عملة الفاتورة</th>
-              <th>المستودع الأساسي</th>
-              <th className="cell-center">المتاح</th>
-              <th className="cell-center">العرض</th>
+              <SortHeader label="المنتج" column="name" sort={sort} onSort={changeSort} />
+              <SortHeader label="الباركود" column="barcode" sort={sort} onSort={changeSort} />
+              <SortHeader label="الشركة المصنعة" column="manufacturer" sort={sort} onSort={changeSort} />
+              <SortHeader label="الفئة" column="category" sort={sort} onSort={changeSort} align="center" />
+              <SortHeader label="التوفر" column="availability" sort={sort} onSort={changeSort} align="center" />
+              <SortHeader label="الحالة" column="status" sort={sort} onSort={changeSort} align="center" />
+              <SortHeader label="السعر" column="pharmacyPrice" sort={sort} onSort={changeSort} firstDirection="desc" />
+              <SortHeader label="المستودع الأساسي" column="warehouse" sort={sort} onSort={changeSort} />
+              <SortHeader label="المتاح" column="availableQuantity" sort={sort} onSort={changeSort} align="center" firstDirection="desc" />
+              <SortHeader label="العرض" column="offer" sort={sort} onSort={changeSort} align="center" />
               <th className="cell-center" />
             </tr>
           </thead>
@@ -197,6 +255,48 @@ export function ProductListPage(): ReactElement {
         />
       </div>
     </CatalogPage>
+  );
+}
+
+function readAvailableAbove(value: string): number | undefined {
+  if (!/^\d+$/.test(value)) {
+    return undefined;
+  }
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : undefined;
+}
+
+function ProductPrices({ product }: { readonly product: ProductRecord }): ReactElement {
+  const usesSyp = product.invoiceCurrency === 'SYP';
+  const unit = usesSyp ? 'ل.س' : '$';
+  const pharmacyAmount = usesSyp ? product.pharmacyPriceSyp : product.pharmacyPriceUsd;
+  const consumerAmount = usesSyp ? product.consumerPriceSyp : product.consumerPriceUsd;
+  return (
+    <div className="price-pair">
+      <PriceLine kind="pharmacy" amount={pharmacyAmount} unit={unit} label="سعر الصيدلية" />
+      <PriceLine kind="consumer" amount={consumerAmount} unit={unit} label="سعر المستهلك" />
+    </div>
+  );
+}
+
+function PriceLine({ kind, amount, unit, label }: {
+  readonly kind: 'pharmacy' | 'consumer';
+  readonly amount: string | null;
+  readonly unit: 'ل.س' | '$';
+  readonly label: string;
+}): ReactElement {
+  const formatted = amount === null ? null : unit === 'ل.س' ? formatSypAmount(amount) : formatGroupedDecimal(amount);
+  return (
+    <span className="price-line" title={label} aria-label={formatted === null ? `${label} غير محدد` : `${label} ${formatted} ${unit}`}>
+      <Icon name={kind === 'pharmacy' ? 'pharmacy' : 'user'} size={13} />
+      {formatted === null ? <b>—</b> : (
+        <span className="price-amount" dir="ltr">
+          {unit === '$' && <small>$</small>}
+          <b>{formatted}</b>
+          {unit === 'ل.س' && <small>ل.س</small>}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -254,8 +354,8 @@ function ProductRow({ product, onOpen, onCategory, onStatus, onAvailability }: {
           }}
         />
       </td>
-      <td className="cell-center">
-        <b>{product.invoiceCurrency === 'SYP' ? 'ل.س' : 'USD'}</b>
+      <td>
+        <ProductPrices product={product} />
       </td>
       <td>{primary?.warehouseName ?? '—'}</td>
       <td className="numeric-cell cell-center">

@@ -18,6 +18,8 @@ export interface DriverSearchInput {
   readonly search?: string;
   readonly status?: AccountStatus;
   readonly ledger?: DriverLedgerFilter;
+  readonly sortBy?: 'name' | 'mobileNumber' | 'status';
+  readonly sortDirection?: 'asc' | 'desc';
   readonly limit: number;
   readonly offset: number;
 }

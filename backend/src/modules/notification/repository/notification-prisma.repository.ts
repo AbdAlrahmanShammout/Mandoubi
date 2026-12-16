@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { Page, normalizePage } from '@/common/paging/page';
+import { readSortDirection } from '@/common/paging/read-sort-direction';
 import { resolvePrismaClient } from '@/providers/database/prisma/prisma-client.resolver';
 import { PrismaProviderService } from '@/providers/database/prisma/prisma-provider.service';
 import { NotificationEntity } from '@/modules/notification/entity/notification.entity';
@@ -29,7 +30,7 @@ export class NotificationPrismaRepository extends NotificationRepository {
     const where = inboxWhere(input);
     const [total, results] = await Promise.all([
       this.prisma.notification.count({ where }),
-      this.prisma.notification.findMany({ where, orderBy: { id: 'desc' }, skip: page.offset, take: page.limit }),
+      this.prisma.notification.findMany({ where, orderBy: notificationOrderBy(input), skip: page.offset, take: page.limit }),
     ]);
     return { items: results.map((result) => toEntity(result)), total, limit: page.limit, offset: page.offset };
   }
@@ -52,6 +53,23 @@ export class NotificationPrismaRepository extends NotificationRepository {
     const updated = await this.prisma.notification.updateMany({ where: { audience, audienceId, readAt: null }, data: { readAt: new Date() } });
     return updated.count;
   }
+}
+
+function notificationOrderBy(input: NotificationSearchRepoInput): Prisma.NotificationOrderByWithRelationInput[] {
+  const direction = input.sortBy ? readSortDirection(input.sortDirection, 'asc') : 'desc';
+  if (input.sortBy === 'title') {
+    return [{ title: direction }, { id: 'desc' }];
+  }
+  if (input.sortBy === 'kind') {
+    return [{ kind: direction }, { id: 'desc' }];
+  }
+  if (input.sortBy === 'createdAt') {
+    return [{ createdAt: direction }, { id: 'desc' }];
+  }
+  if (input.sortBy === 'read') {
+    return [{ readAt: { sort: direction, nulls: direction === 'asc' ? 'first' : 'last' } }, { id: 'desc' }];
+  }
+  return [{ id: 'desc' }];
 }
 
 function inboxWhere(input: NotificationSearchRepoInput): Prisma.NotificationWhereInput {

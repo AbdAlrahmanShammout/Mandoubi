@@ -2,6 +2,7 @@ import { useDeferredValue, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { PharmacyAccountStatus } from '@/api/api-types';
+import { PageNumbers } from '@/catalog/page-numbers';
 import { ServerSearch } from '@/catalog/list-controls';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
@@ -175,16 +176,9 @@ function DirectoryPager({ page, total, onPageChange }: { readonly page: number; 
   return (
     <div className="account-pager">
       <span>
-        عرض {start}–{end} من {total}
+        عرض {start}–{end} من {total} · عدد الصفحات: {pageCount}
       </span>
-      <div>
-        <button type="button" className="ds-btn ds-secondary" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-          السابق
-        </button>
-        <button type="button" className="ds-btn ds-secondary" disabled={page >= pageCount} onClick={() => onPageChange(page + 1)}>
-          التالي
-        </button>
-      </div>
+      <PageNumbers page={page} pageCount={pageCount} onPageChange={onPageChange} />
     </div>
   );
 }

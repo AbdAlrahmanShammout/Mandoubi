@@ -42,6 +42,8 @@ export class NotificationAdminController {
       audienceId: null,
       kind: query.kind,
       read: query.read,
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
       limit: query.limit,
       offset: query.offset,
     });

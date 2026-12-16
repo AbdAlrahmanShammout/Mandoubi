@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactElement } from 'react';
+import { useMemo, useState, type FormEvent, type ReactElement } from 'react';
 import { createGovernorate, deleteGovernorate, listAreas, listGovernorates, renameGovernorate } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { AreaRecord, GovernorateRecord } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
+import { SortHeader, sortNamedCounts, type ColumnSort } from '@/catalog/sort-header';
 import { useConfirm } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -16,6 +17,7 @@ export function GovernoratesPage(): ReactElement {
   const [name, setName] = useState('');
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [errorMessage, setErrorMessage] = useState('');
+  const [sort, setSort] = useState<ColumnSort | null>(null);
   const [target, setTarget] = useState<GovernorateRecord | null>(null);
   const [replacementGovernorateId, setReplacementGovernorateId] = useState('');
   const [replacementAreaId, setReplacementAreaId] = useState('');
@@ -24,7 +26,7 @@ export function GovernoratesPage(): ReactElement {
     () => (replacementGovernorateId ? listAreas(Number(replacementGovernorateId)) : Promise.resolve([] as AreaRecord[])),
     describeAdminError,
   );
-  const rows = governorates.data ?? [];
+  const rows = useMemo(() => sortNamedCounts(governorates.data ?? [], sort), [governorates.data, sort]);
   const saveNew = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const trimmed = name.trim();
@@ -109,8 +111,8 @@ export function GovernoratesPage(): ReactElement {
         <table className="orders-table">
           <thead>
             <tr>
-              <th>المحافظة</th>
-              <th className="cell-center">الصيدليات</th>
+              <SortHeader label="المحافظة" column="name" sort={sort} onSort={setSort} />
+              <SortHeader label="الصيدليات" column="pharmacyCount" sort={sort} onSort={setSort} align="center" firstDirection="desc" />
               <th className="cell-center">إجراء</th>
             </tr>
           </thead>
