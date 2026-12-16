@@ -180,6 +180,24 @@ export function listProducts(): Promise<ProductRecord[]> {
   return collectPages((offset) => searchProducts({ limit: FULL_PAGE_LIMIT, offset }));
 }
 
+const PRODUCT_ID_LOOKUP_LIMIT = 500;
+
+/**
+ * Loads the given products in one request. Callers use this for the lines on an order.
+ */
+export async function listProductsByIds(ids: readonly number[]): Promise<ProductRecord[]> {
+  if (ids.length === 0) {
+    return [];
+  }
+  const pages: Promise<ProductRecord[]>[] = [];
+  for (let index = 0; index < ids.length; index += PRODUCT_ID_LOOKUP_LIMIT) {
+    const slice = ids.slice(index, index + PRODUCT_ID_LOOKUP_LIMIT);
+    pages.push(request<ProductRecord[]>('/admin/products/by-ids', { method: 'POST', body: { ids: slice } }));
+  }
+  const rows = await Promise.all(pages);
+  return rows.flat();
+}
+
 export function getProduct(id: number): Promise<ProductRecord> {
   return request<ProductRecord>(`/admin/products/${id}`);
 }

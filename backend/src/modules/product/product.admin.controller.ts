@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { PageResponse } from '@/common/paging/page.response';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { LoggedInUser } from '@/common/decorators/requests/logged-in-user.decorator';
@@ -6,6 +6,7 @@ import { Roles } from '@/common/decorators/route/roles.decorator';
 import { RolesGuard } from '@/common/guards/roles.guard';
 import { Principal } from '@/common/auth/principal.interface';
 import { ChangePrimaryWarehouseRequestDto } from '@/modules/product/dto/request/change-primary-warehouse-request.dto';
+import { ListProductsByIdsRequestDto } from '@/modules/product/dto/request/list-products-by-ids-request.dto';
 import { ListProductsQueryDto } from '@/modules/product/dto/request/list-products-query.dto';
 import { CreateProductRequestDto } from '@/modules/product/dto/request/create-product-request.dto';
 import { ReplaceProductStocksRequestDto } from '@/modules/product/dto/request/replace-product-stocks-request.dto';
@@ -43,6 +44,16 @@ export class ProductAdminController {
   async list(@Query() query: ListProductsQueryDto): Promise<PageResponse<ProductResponse>> {
     const page = await this.productService.searchProducts(query);
     return new PageResponse(page.items.map((product) => new ProductResponse(product)), page.total, page.limit, page.offset);
+  }
+  /**
+   * Loads the products on one order without paging through the catalog.
+   */
+  @Post('by-ids')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Read products by id' })
+  async listByIds(@Body() body: ListProductsByIdsRequestDto): Promise<ProductResponse[]> {
+    const products = await this.productService.listProductsByIds(body.ids);
+    return products.map((product) => new ProductResponse(product));
   }
   /**
    * Reads one product and its warehouse quantities.

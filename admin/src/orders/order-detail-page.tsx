@@ -1,6 +1,6 @@
 import { Fragment, useMemo, type ReactElement } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getOrder, listProducts, listRejectionReasons, listWarehouses } from '@/api/admin-api-client';
+import { getOrder, getProduct, listProductsByIds, listRejectionReasons } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { OrderRecord, ProductRecord, RejectionReasonRecord, WarehouseRecord } from '@/api/api-types';
 import { PageBanner, useLoad } from '@/catalog/page-state';
@@ -188,10 +188,20 @@ function selectInvoice(order: OrderRecord | null, invoiceId: number | null): Ord
 
 async function loadOrderReview(orderId: number): Promise<OrderReviewData> {
   const order = await getOrder(orderId);
-  const [warehouses, products, reasons] = await Promise.all([
-    listWarehouses().catch(() => [] as WarehouseRecord[]),
-    listProducts().catch(() => [] as ProductRecord[]),
+  const [products, reasons] = await Promise.all([
+    loadOrderProducts(order),
     listRejectionReasons().catch(() => [] as RejectionReasonRecord[]),
   ]);
-  return { order, warehouses, products, reasons };
+  return { order, warehouses: [], products, reasons };
+}
+
+function loadOrderProducts(order: OrderRecord): Promise<ProductRecord[]> {
+  const productIds = [...new Set(order.invoices.flatMap((invoice) => invoice.items.map((item) => item.productId)))];
+  return listProductsByIds(productIds).catch(() => loadProductsOneByOne(productIds));
+}
+
+function loadProductsOneByOne(productIds: readonly number[]): Promise<ProductRecord[]> {
+  return Promise.all(productIds.map((productId) => getProduct(productId).catch(() => null))).then((products) => (
+    products.filter((product): product is ProductRecord => product !== null)
+  ));
 }
