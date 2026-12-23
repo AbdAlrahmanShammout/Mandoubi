@@ -160,7 +160,7 @@ class _InvoiceEditor extends StatelessWidget {
     if (minimum == null || state.invoice.clearsMinimum(minimum)) {
       return null;
     }
-    return InvoiceLabels.belowMinimum(minimum.minimumSyp, minimum.minimumUsd);
+    return InvoiceLabels.belowMinimum(state.invoice.unclearedCategories(minimum));
   }
 
   void _change(

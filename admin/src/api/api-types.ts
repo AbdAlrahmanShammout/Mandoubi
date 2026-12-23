@@ -177,10 +177,15 @@ export interface ExchangeRateRecord {
   readonly updatedAt: string;
 }
 
-export interface OrderMinimumRecord {
+export interface OrderMinimumItemRecord {
+  readonly category: ProductCategory;
   readonly minimumSyp: string;
   readonly minimumUsd: string;
   readonly updatedAt: string | null;
+}
+
+export interface OrderMinimumRecord {
+  readonly items: readonly OrderMinimumItemRecord[];
 }
 
 export interface NotificationRecord {

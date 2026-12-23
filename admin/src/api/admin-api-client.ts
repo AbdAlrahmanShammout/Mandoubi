@@ -2,6 +2,7 @@ import type {
   AdminUser,
   ExchangeRateRecord,
   OrderMinimumRecord,
+  ProductCategory,
   ManufacturerRecord,
   NotificationListQuery,
   NotificationRecord,
@@ -226,7 +227,9 @@ export function getOrderMinimum(): Promise<OrderMinimumRecord> {
   return request<OrderMinimumRecord>('/admin/order-minimum');
 }
 
-export function replaceOrderMinimum(input: { readonly minimumSyp: string; readonly minimumUsd: string }): Promise<OrderMinimumRecord> {
+export function replaceOrderMinimum(input: {
+  readonly items: readonly { readonly category: ProductCategory; readonly minimumSyp: string; readonly minimumUsd: string }[];
+}): Promise<OrderMinimumRecord> {
   return request<OrderMinimumRecord>('/admin/order-minimum', { method: 'PUT', body: input });
 }
 

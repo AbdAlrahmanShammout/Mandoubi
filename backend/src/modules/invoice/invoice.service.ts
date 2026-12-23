@@ -17,6 +17,7 @@ import { NotificationKind } from '@/modules/notification/enum/notification-kind.
 import { invoiceApprovedCopy, invoiceRejectedCopy } from '@/modules/notification/helpers/notification-copy';
 import { NotificationService } from '@/modules/notification/notification.service';
 import { ProductEntity } from '@/modules/product/entity/product.entity';
+import { readPharmacyAvailableQuantity } from '@/modules/product/helpers/pharmacy-product-view.helper';
 import { ProductService } from '@/modules/product/product.service';
 import { RejectionReasonService } from '@/modules/rejection-reason/rejection-reason.service';
 
@@ -146,7 +147,7 @@ export class InvoiceService {
     const page = normalizePage(limit, offset);
     const ranked = rankRequestedProducts(await this.invoiceRepository.listRequestedTotals(pharmacyId));
     const products = await this.productService.listProductsByIds(ranked.map((row) => row.productId));
-    const present = keepExistingProducts(ranked, products);
+    const present = keepExistingProducts(ranked, products).filter((row) => readPharmacyAvailableQuantity(row.product) > 0);
     return { items: present.slice(page.offset, page.offset + page.limit), total: present.length, limit: page.limit, offset: page.offset };
   }
   /**

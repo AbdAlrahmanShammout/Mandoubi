@@ -198,7 +198,7 @@ export function ProductFormPage(): ReactElement {
           <SectionTitle index="02" title="بيانات المنتج" note="الهوية والتصنيف وحالة العرض" />
           <div className="fields-grid">
             <Field label="اسم المنتج" required error={fieldErrors.name}><input value={current.name} onChange={(event) => update({ name: event.target.value })} /></Field>
-            <Field label="الباركود" required error={fieldErrors.barcode}><input value={current.barcode} onChange={(event) => update({ barcode: event.target.value })} dir="ltr" /></Field>
+            <Field label="الباركود" error={fieldErrors.barcode}><input value={current.barcode} onChange={(event) => update({ barcode: event.target.value })} dir="ltr" /></Field>
             <Field label="الشركة المصنعة" required error={fieldErrors.manufacturerId}>
               <select value={current.manufacturerId} onChange={(event) => update({ manufacturerId: event.target.value })}>
                 <option value="">اختر شركة</option>
@@ -447,7 +447,7 @@ function toDraft(product: ProductRecord | null): ProductDraft {
 function buildProduct(draft: ProductDraft, isCreate: boolean): { readonly input: ProductWriteInput; readonly stocks: readonly ProductStockInput[] } | { readonly errors: Readonly<Record<string, string>> } {
   const errors: Record<string, string> = {};
   if (draft.name.trim().length < 2) errors.name = 'الاسم مطلوب.';
-  if (draft.barcode.trim().length < 4) errors.barcode = 'الباركود مطلوب.';
+  if (draft.barcode.trim().length > 64) errors.barcode = 'الباركود أطول من المسموح.';
   if (!draft.manufacturerId) errors.manufacturerId = 'اختر شركة مصنّعة.';
   if (draft.activeIngredient.trim().length < 2) errors.activeIngredient = 'المادة الفعالة مطلوبة.';
   const usdRequired = draft.invoiceCurrency === 'USD' || draft.calculateSypFromRate;

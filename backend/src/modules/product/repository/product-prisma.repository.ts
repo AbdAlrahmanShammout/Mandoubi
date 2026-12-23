@@ -71,6 +71,14 @@ export class ProductPrismaRepository extends ProductRepository {
     const result = await this.prisma.product.findFirst({ where: { id, deletedAt: null }, include: productDetailsInclude });
     return result ? ProductMapper.toEntity(result) : null;
   }
+  /** Loads one product by barcode. Empty barcodes are ignored because several products may have none. */
+  async findByBarcode(barcode: string): Promise<ProductEntity | null> {
+    if (barcode.length === 0) {
+      return null;
+    }
+    const result = await this.prisma.product.findFirst({ where: { barcode, deletedAt: null }, include: productDetailsInclude });
+    return result ? ProductMapper.toEntity(result) : null;
+  }
   /** Lists products that have not been removed, oldest first. */
   async list(): Promise<ProductEntity[]> {
     const results = await this.prisma.product.findMany({
@@ -115,9 +123,9 @@ export class ProductPrismaRepository extends ProductRepository {
     `);
     return { AND: [where, { id: { in: rows.map((row) => row.id) } }] };
   }
-  /** Searches name and barcode, keeps active products, and sorts by name before paging. */
+  /** Searches name and barcode, keeps active products with stock, and sorts by name before paging. */
   async searchCatalog(input: PharmacyCatalogSearchInput): Promise<{ readonly items: readonly ProductEntity[]; readonly total: number }> {
-    const where = pharmacyCatalogWhere(input);
+    const where = await this.narrowByAvailableQuantity(pharmacyCatalogWhere(input), 0);
     const [results, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,

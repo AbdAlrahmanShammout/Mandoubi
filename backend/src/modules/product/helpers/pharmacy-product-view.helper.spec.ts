@@ -4,7 +4,7 @@ import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
-import { toPharmacyProductView } from '@/modules/product/helpers/pharmacy-product-view.helper';
+import { readPharmacyAvailableQuantity, toPharmacyProductView } from '@/modules/product/helpers/pharmacy-product-view.helper';
 import { ManufacturerEntity } from '@/modules/manufacturer/entity/manufacturer.entity';
 import { ManufacturerStatus } from '@/modules/manufacturer/enum/manufacturer-status.enum';
 import { ProductStockEntity } from '@/modules/product/entity/product-stock.entity';
@@ -29,6 +29,7 @@ describe('pharmacy product view', () => {
   it('hides a negative available quantity', () => {
     const product = productWith({ invoiceCurrency: InvoiceCurrency.SYP, quantity: 1, reservedQuantity: 4, lowQuantityThreshold: 0 });
     expect(toPharmacyProductView(product).availableQuantity).toBe(0);
+    expect(readPharmacyAvailableQuantity(product)).toBe(0);
   });
 });
 

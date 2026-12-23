@@ -24,7 +24,7 @@ export interface ProductSearchInput {
 }
 
 /**
- * Pharmacy catalog search. Disabled products stay out of the page.
+ * Pharmacy catalog search. Disabled products and products with no available quantity stay out of the page.
  */
 export interface PharmacyCatalogSearchInput {
   readonly search?: string;
@@ -41,11 +41,13 @@ export abstract class ProductRepository {
   abstract create(input: CreateProductRepoInput, context?: TransactionContext): Promise<ProductEntity>;
   /** Loads one product by id, or null when it is missing. */
   abstract findById(id: number): Promise<ProductEntity | null>;
+  /** Loads one product by barcode, or null when the barcode is unused. Empty barcodes are ignored. */
+  abstract findByBarcode(barcode: string): Promise<ProductEntity | null>;
   /** Lists products that have not been removed. */
   abstract list(): Promise<ProductEntity[]>;
   /** Returns one page of products matching the search and filters, plus the full match count. */
   abstract search(input: ProductSearchInput): Promise<{ readonly items: readonly ProductEntity[]; readonly total: number }>;
-  /** Returns one page of active products for the pharmacy catalog, sorted by name. */
+  /** Returns one page of active in-stock products for the pharmacy catalog, sorted by name. */
   abstract searchCatalog(input: PharmacyCatalogSearchInput): Promise<{ readonly items: readonly ProductEntity[]; readonly total: number }>;
   /** Loads products that have not been removed. Missing ids are omitted. */
   abstract listByIds(ids: readonly number[]): Promise<ProductEntity[]>;

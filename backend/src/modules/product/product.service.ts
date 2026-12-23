@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { TransactionRunner } from '@/common/base/transaction-runner';
+import { ConflictException } from '@/common/exceptions/conflict.exception';
 import { InvalidStateException } from '@/common/exceptions/invalid-state.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { AuditAction } from '@/modules/audit/enum/audit-action.enum';
@@ -17,6 +18,7 @@ import { ProductStockEntity } from '@/modules/product/entity/product-stock.entit
 import { InvoiceCurrency } from '@/modules/product/enum/invoice-currency.enum';
 import { ProductAvailability } from '@/modules/product/enum/product-availability.enum';
 import { ProductStatus } from '@/modules/product/enum/product-status.enum';
+import { normalizeProductBarcode } from '@/modules/product/helpers/normalize-product-barcode.helper';
 import { ProductStockSelection, assertOrderLimits, normalizeProductStocks } from '@/modules/product/helpers/normalize-product-stocks.helper';
 import { preserveReservedStock } from '@/modules/product/helpers/preserve-reserved-stock.helper';
 import { OfferSelection, resolveProductOffer } from '@/modules/product/helpers/product-offer.helper';
@@ -45,7 +47,8 @@ interface OfferRequest {
   readonly offerEndsAt?: string;
 }
 
-interface CreateProductServiceInput extends Omit<CreateProductRepoInput, 'stocks' | 'availability' | 'status' | 'imageUrl' | keyof ResolvedProductPrices | keyof OfferSelection>, PriceSelection, OfferRequest {
+interface CreateProductServiceInput extends Omit<CreateProductRepoInput, 'barcode' | 'stocks' | 'availability' | 'status' | 'imageUrl' | keyof ResolvedProductPrices | keyof OfferSelection>, PriceSelection, OfferRequest {
+  readonly barcode?: string;
   readonly imageUrl?: string | null;
   readonly availability?: ProductAvailability;
   readonly status?: ProductStatus;
@@ -76,11 +79,13 @@ export class ProductService {
     const stocks = normalizeProductStocks(input.stocks);
     await this.assertManufacturerActive(input.manufacturerId);
     await this.assertWarehousesExist(stocks);
+    const barcode = normalizeProductBarcode(input.barcode);
+    await this.assertBarcodeAvailable(barcode);
     const prices = await this.resolvePrices(input);
     const offer = resolveProductOffer(this.readOffer(input));
     return this.productRepository.create({
       name: input.name,
-      barcode: input.barcode,
+      barcode,
       manufacturerId: input.manufacturerId,
       activeIngredient: input.activeIngredient,
       imageUrl: input.imageUrl ?? null,
@@ -120,7 +125,7 @@ export class ProductService {
     return { ...result, ...page };
   }
   /**
-   * Searches the pharmacy catalog. Disabled products are omitted and the page is sorted by name.
+   * Searches the pharmacy catalog. Disabled products and products with no available quantity are omitted, and the page is sorted by name.
    */
   async searchCatalog(input: Omit<PharmacyCatalogSearchInput, 'limit' | 'offset'> & { readonly limit?: number; readonly offset?: number }): Promise<Page<ProductEntity>> {
     const page = normalizePage(input.limit, input.offset);
@@ -145,6 +150,10 @@ export class ProductService {
     if (input.manufacturerId !== undefined) {
       await this.assertManufacturerActive(input.manufacturerId);
     }
+    const barcode = input.barcode === undefined ? undefined : normalizeProductBarcode(input.barcode);
+    if (barcode !== undefined && barcode !== current.barcode) {
+      await this.assertBarcodeAvailable(barcode, current.id);
+    }
     const prices = await this.resolvePrices(input, current);
     const offer = resolveProductOffer(this.readOffer(input), current);
     const { offerActive, offerPaidUnits, offerFreeUnits, offerStartsAt, offerEndsAt, ...productFields } = input;
@@ -153,7 +162,7 @@ export class ProductService {
     void offerFreeUnits;
     void offerStartsAt;
     void offerEndsAt;
-    const product = await this.productRepository.update({ ...productFields, ...prices, ...offer });
+    const product = await this.productRepository.update({ ...productFields, ...(barcode !== undefined ? { barcode } : {}), ...prices, ...offer });
     if (!product) {
       throw new ResourceNotFoundException('Product', input.id);
     }
@@ -319,6 +328,18 @@ export class ProductService {
   }
   private async assertWarehousesExist(stocks: readonly ProductStockSelection[]): Promise<void> {
     await Promise.all(stocks.map(async (stock) => this.warehouseService.getWarehouseById(stock.warehouseId)));
+  }
+  /**
+   * Rejects a barcode that another product already uses. Empty barcodes are allowed on many products.
+   */
+  private async assertBarcodeAvailable(barcode: string, productId?: number): Promise<void> {
+    if (barcode.length === 0) {
+      return;
+    }
+    const existing = await this.productRepository.findByBarcode(barcode);
+    if (existing !== null && existing.id !== productId) {
+      throw new ConflictException({ message: 'A product with this barcode already exists', code: 'BARCODE_IN_USE' });
+    }
   }
 }
 

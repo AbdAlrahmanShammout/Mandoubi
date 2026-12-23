@@ -3905,6 +3905,65 @@
 .rate-form > button {
   margin-top: 14px;
 }
+.minimum-board {
+  margin: 20px 22px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.minimum-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.minimum-card header {
+  margin-bottom: 16px;
+}
+.minimum-card header span {
+  display: block;
+  color: var(--muted, #6b7c74);
+  font-size: 12px;
+}
+.minimum-card header strong {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 18px;
+}
+.minimum-card header i {
+  margin: 0 8px;
+  font-style: normal;
+  color: #75968a;
+}
+.minimum-card .field,
+.minimum-card .currency-input,
+.minimum-card input {
+  max-width: 100%;
+  min-width: 0;
+}
+.minimum-card .field {
+  margin-top: 10px;
+}
+.minimum-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.minimum-actions p {
+  margin: 0;
+  color: #6b7c74;
+}
+@media (max-width: 1100px) {
+  .minimum-board {
+    grid-template-columns: 1fr;
+  }
+  .minimum-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 .first-rate-state {
   grid-column: 1 / -1;
   padding: 16px;

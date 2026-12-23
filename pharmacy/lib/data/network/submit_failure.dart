@@ -9,6 +9,7 @@ const Set<String> _fixedEnglishMessages = {
   'This product cannot be ordered',
   'The paid quantity is outside the order limits',
   'The order total is below the minimum',
+  'An invoice total is below the minimum',
 };
 
 /// Keeps the pharmacy-api submit code, in Arabic, unless the message names more.
@@ -50,7 +51,7 @@ String? _arabicFor(String? code) {
     'RESOURCE_NOT_FOUND' => 'أحد المنتجات لم يعد موجوداً',
     'BAD_USER_INPUT' => 'تحقق من بنود الفاتورة',
     'ORDER_BELOW_MINIMUM' =>
-      'لا يمكن إرسال الطلب قبل أن تتجاوز قيمته الحد بالليرة أو الحد بالدولار',
+      'لا يمكن إرسال الطلب قبل أن تتجاوز كل فاتورة حدها بالليرة أو بالدولار',
     _ => null,
   };
 }

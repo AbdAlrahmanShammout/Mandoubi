@@ -16,10 +16,9 @@ export class UpdateProductRequestDto {
   @MinLength(2)
   @MaxLength(160)
   name?: string;
-  @ApiPropertyOptional({ description: 'Product barcode', example: '6281000000001' })
+  @ApiPropertyOptional({ description: 'Product barcode. Empty clears it.', example: '6281000000001' })
   @IsOptional()
   @IsString()
-  @MinLength(4)
   @MaxLength(64)
   barcode?: string;
   @ApiPropertyOptional({ description: 'Selected manufacturer', example: 1 })

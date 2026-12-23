@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_enums.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
+import 'package:pharmacy/domain/entities/invoice/category_order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/invoice_money_total.dart';
 import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/money_amount.dart';
@@ -58,12 +59,18 @@ class WorkingInvoice {
     ];
   }
 
-  /// True when the pound total is above its floor or the dollar total is above its floor.
+  /// True when every category invoice clears its own floors.
   bool clearsMinimum(OrderMinimum minimum) {
-    final String sypTotal = _currencyTotal(InvoiceCurrency.syp);
-    final String usdTotal = _currencyTotal(InvoiceCurrency.usd);
-    return MoneyAmount.isGreaterThan(sypTotal, minimum.minimumSyp) ||
-        MoneyAmount.isGreaterThan(usdTotal, minimum.minimumUsd);
+    return unclearedCategories(minimum).isEmpty;
+  }
+
+  /// Categories whose invoice is still at or under its floors.
+  List<ProductCategory> unclearedCategories(OrderMinimum minimum) {
+    return [
+      for (final WorkingInvoiceGroup group in groups)
+        if (!_groupClears(group, minimum.forCategory(group.category)))
+          group.category,
+    ];
   }
 
   /// One total per currency present. Currencies are never added together.
@@ -181,6 +188,26 @@ class WorkingInvoice {
   String _currencyTotal(InvoiceCurrency currency) {
     return MoneyAmount.sum([
       for (final WorkingInvoiceLine line in lines)
+        if (line.product.invoiceCurrency == currency) line.lineAmount,
+    ]);
+  }
+
+  static bool _groupClears(
+    WorkingInvoiceGroup group,
+    CategoryOrderMinimum minimum,
+  ) {
+    final String sypTotal = _groupCurrencyTotal(group, InvoiceCurrency.syp);
+    final String usdTotal = _groupCurrencyTotal(group, InvoiceCurrency.usd);
+    return MoneyAmount.isGreaterThan(sypTotal, minimum.minimumSyp) ||
+        MoneyAmount.isGreaterThan(usdTotal, minimum.minimumUsd);
+  }
+
+  static String _groupCurrencyTotal(
+    WorkingInvoiceGroup group,
+    InvoiceCurrency currency,
+  ) {
+    return MoneyAmount.sum([
+      for (final WorkingInvoiceLine line in group.lines)
         if (line.product.invoiceCurrency == currency) line.lineAmount,
     ]);
   }

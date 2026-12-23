@@ -46,7 +46,7 @@ class SignInForm extends StatelessWidget {
                         padding: EdgeInsets.fromLTRB(24, 24, 24, 0),
                         child: ShellBrand(
                           onDark: true,
-                          caption: 'تطبيق المندوب',
+                          caption: 'تطبيق السائق',
                         ),
                       ),
                       Expanded(
@@ -56,7 +56,7 @@ class SignInForm extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'منصة التوصيل',
+                                'مندوبي التوصيل',
                                 style: AppTypeScale.labelStyle.copyWith(
                                   color: AppColors.mint,
                                   fontWeight: FontWeight.w700,

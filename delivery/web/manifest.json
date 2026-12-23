@@ -1,11 +1,11 @@
 {
-    "name": "المندوب",
-    "short_name": "المندوب",
+    "name": "مندوبي التوصيل",
+    "short_name": "مندوبي التوصيل",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#10241D",
     "theme_color": "#207554",
-    "description": "تطبيق المندوب من مندوبي",
+    "description": "تطبيق السائق من مندوبي",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

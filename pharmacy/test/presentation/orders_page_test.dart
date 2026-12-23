@@ -318,8 +318,6 @@ class _EmptyInvoiceRepository implements InvoiceRepository {
 
   @override
   Future<Either<Failure, OrderMinimum>> readMinimum() async {
-    return const Right(
-      OrderMinimum(minimumSyp: '0.00', minimumUsd: '0.00'),
-    );
+    return Right(OrderMinimum.open());
   }
 }

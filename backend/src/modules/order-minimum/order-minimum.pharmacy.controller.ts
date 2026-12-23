@@ -9,7 +9,7 @@ import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 
 /**
- * The minimum order value shown before a pharmacy sends an order.
+ * The category invoice minimums shown before a pharmacy sends an order.
  */
 @ApiTags('Pharmacy order minimum')
 @ApiBearerAuth()
@@ -19,12 +19,12 @@ import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 export class OrderMinimumPharmacyController {
   constructor(private readonly orderMinimumService: OrderMinimumService) {}
   /**
-   * Reads the floors the signed-in pharmacy must clear.
+   * Reads the floors each invoice of the signed-in pharmacy must clear.
    */
   @Get()
-  @ApiOperation({ summary: 'Read the order minimum' })
+  @ApiOperation({ summary: 'Read the invoice minimums' })
   async getMinimum(): Promise<OrderMinimumResponse> {
-    const minimum = await this.orderMinimumService.getOrderMinimum();
-    return new OrderMinimumResponse(minimum);
+    const minimums = await this.orderMinimumService.listOrderMinimums();
+    return new OrderMinimumResponse(minimums);
   }
 }

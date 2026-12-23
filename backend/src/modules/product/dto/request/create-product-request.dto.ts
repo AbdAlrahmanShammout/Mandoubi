@@ -15,11 +15,11 @@ export class CreateProductRequestDto {
   @MinLength(2)
   @MaxLength(160)
   name!: string;
-  @ApiProperty({ description: 'Product barcode', example: '6281000000001' })
+  @ApiPropertyOptional({ description: 'Product barcode. Empty when the product has none.', example: '6281000000001' })
+  @IsOptional()
   @IsString()
-  @MinLength(4)
   @MaxLength(64)
-  barcode!: string;
+  barcode?: string;
   @ApiProperty({ description: 'Selected manufacturer', example: 1 })
   @IsInt()
   @Min(1)

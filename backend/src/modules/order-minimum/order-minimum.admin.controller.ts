@@ -9,7 +9,7 @@ import { AccountRole } from '@/modules/user/enum/account-role.enum';
 import { JwtAuthGuard } from '@/modules/user/guards/jwt-auth.guard';
 
 /**
- * The minimum order value managed from the admin dashboard.
+ * The category invoice minimums managed from the admin dashboard.
  */
 @ApiTags('Admin order minimum')
 @ApiBearerAuth()
@@ -22,18 +22,18 @@ export class OrderMinimumAdminController {
    * Reads the current floors. Unset floors are zero.
    */
   @Get()
-  @ApiOperation({ summary: 'Read the order minimum' })
+  @ApiOperation({ summary: 'Read the invoice minimums' })
   async getMinimum(): Promise<OrderMinimumResponse> {
-    const minimum = await this.orderMinimumService.getOrderMinimum();
-    return new OrderMinimumResponse(minimum);
+    const minimums = await this.orderMinimumService.listOrderMinimums();
+    return new OrderMinimumResponse(minimums);
   }
   /**
-   * Replaces both currency floors.
+   * Replaces the floors of every category.
    */
   @Put()
-  @ApiOperation({ summary: 'Replace the order minimum' })
+  @ApiOperation({ summary: 'Replace the invoice minimums' })
   async replace(@Body() body: ReplaceOrderMinimumRequestDto): Promise<OrderMinimumResponse> {
-    const minimum = await this.orderMinimumService.replaceOrderMinimum(body);
-    return new OrderMinimumResponse(minimum);
+    const minimums = await this.orderMinimumService.replaceOrderMinimums(body);
+    return new OrderMinimumResponse(minimums);
   }
 }

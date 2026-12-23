@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_enums.dart';
 import 'package:pharmacy/domain/entities/catalog/catalog_product.dart';
+import 'package:pharmacy/domain/entities/invoice/category_order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/money_amount.dart';
 import 'package:pharmacy/domain/entities/invoice/order_minimum.dart';
 import 'package:pharmacy/domain/entities/invoice/working_invoice.dart';
@@ -11,16 +12,29 @@ import 'package:pharmacy/domain/failure/failure.dart';
 void main() {
   final DateTime now = DateTime.utc(2026, 11, 13);
 
-  test('an order clears when either currency total is above its floor', () {
+  test('an invoice clears when either currency total is above its category floor', () {
     final WorkingInvoice syp = _right(
       const WorkingInvoice.empty().addProduct(
         _product(pharmacyUnitPrice: '150000.00'),
       ),
     );
-    const OrderMinimum floors = OrderMinimum(
-      minimumSyp: '100000.00',
-      minimumUsd: '10.00',
-    );
+    final OrderMinimum floors = OrderMinimum([
+      const CategoryOrderMinimum(
+        category: ProductCategory.nationalMedicine,
+        minimumSyp: '100000.00',
+        minimumUsd: '10.00',
+      ),
+      const CategoryOrderMinimum(
+        category: ProductCategory.foreignMedicine,
+        minimumSyp: '100000.00',
+        minimumUsd: '10.00',
+      ),
+      const CategoryOrderMinimum(
+        category: ProductCategory.accessory,
+        minimumSyp: '50000.00',
+        minimumUsd: '5.00',
+      ),
+    ]);
     expect(syp.clearsMinimum(floors), isTrue);
     final WorkingInvoice exact = _right(
       const WorkingInvoice.empty().addProduct(
@@ -37,6 +51,36 @@ void main() {
       ),
     );
     expect(dollars.clearsMinimum(floors), isTrue);
+  });
+
+  test('an order stays blocked when one category invoice is under its floor', () {
+    final WorkingInvoice mixed = _right(
+      _right(
+        const WorkingInvoice.empty().addProduct(
+          _product(pharmacyUnitPrice: '150000.00'),
+        ),
+      ).addProduct(
+        _product(
+          id: 2,
+          category: ProductCategory.accessory,
+          pharmacyUnitPrice: '1000.00',
+        ),
+      ),
+    );
+    final OrderMinimum floors = OrderMinimum([
+      const CategoryOrderMinimum(
+        category: ProductCategory.nationalMedicine,
+        minimumSyp: '100000.00',
+        minimumUsd: '10.00',
+      ),
+      const CategoryOrderMinimum(
+        category: ProductCategory.accessory,
+        minimumSyp: '50000.00',
+        minimumUsd: '5.00',
+      ),
+    ]);
+    expect(mixed.clearsMinimum(floors), isFalse);
+    expect(mixed.unclearedCategories(floors), [ProductCategory.accessory]);
   });
 
   test('money rounds half up and keeps two fraction digits', () {

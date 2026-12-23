@@ -1,11 +1,12 @@
+import { SaveOrderMinimumRepoInput } from '@/modules/order-minimum/defs/order-minimum-repository.defs';
 import { OrderMinimumEntity } from '@/modules/order-minimum/entity/order-minimum.entity';
 
 /**
- * Persistence contract for the single order minimum.
+ * Persistence contract for the category invoice minimums.
  */
 export abstract class OrderMinimumRepository {
-  /** Loads the saved minimum, or null when an administrator has not set one. */
-  abstract findCurrent(): Promise<OrderMinimumEntity | null>;
-  /** Inserts or replaces the single minimum. */
-  abstract save(input: { readonly minimumSyp: string; readonly minimumUsd: string }): Promise<OrderMinimumEntity>;
+  /** Loads every saved category minimum. */
+  abstract findAll(): Promise<OrderMinimumEntity[]>;
+  /** Inserts or replaces every category minimum. */
+  abstract saveAll(items: readonly SaveOrderMinimumRepoInput[]): Promise<OrderMinimumEntity[]>;
 }

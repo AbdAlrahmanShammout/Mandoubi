@@ -10,7 +10,7 @@ import { orderSubmittedCopy } from '@/modules/notification/helpers/notification-
 import { NotificationService } from '@/modules/notification/notification.service';
 import { OrderMinimumService } from '@/modules/order-minimum/order-minimum.service';
 import { OrderEntity } from '@/modules/order/entity/order.entity';
-import { orderMeetsMinimum, sumPreparedTotals } from '@/modules/order/helpers/order-meets-minimum.helper';
+import { invoicesMeetMinimum } from '@/modules/order/helpers/order-meets-minimum.helper';
 import { OrderLineInput, OrderableProduct, PreparedInvoice, prepareOrderInvoices } from '@/modules/order/helpers/prepare-order-invoices.helper';
 import { OrderRepository, OrderSearchInput } from '@/modules/order/repository/order.repository';
 import { ProductEntity } from '@/modules/product/entity/product.entity';
@@ -62,14 +62,13 @@ export class OrderService {
     return this.getOrderById(orderId);
   }
   /**
-   * Rejects a submission that does not exceed the Syrian-pound floor or the dollar floor.
+   * Rejects a submission when any category invoice stays at or under its own floors.
    */
   private async assertMinimum(prepared: readonly PreparedInvoice[]): Promise<void> {
-    const totals = sumPreparedTotals(prepared);
-    const minimum = await this.orderMinimumService.getOrderMinimum();
-    const meets = orderMeetsMinimum({ sypTotal: totals.sypTotal, usdTotal: totals.usdTotal, minimumSyp: minimum.minimumSyp, minimumUsd: minimum.minimumUsd });
+    const minimums = await this.orderMinimumService.listOrderMinimums();
+    const meets = invoicesMeetMinimum({ invoices: prepared, minimums });
     if (!meets) {
-      throw new InvalidStateException({ message: 'The order total is below the minimum', code: 'ORDER_BELOW_MINIMUM' });
+      throw new InvalidStateException({ message: 'An invoice total is below the minimum', code: 'ORDER_BELOW_MINIMUM' });
     }
   }
   /**

@@ -38,7 +38,7 @@ export function toPharmacyProductView(product: ProductEntity): PharmacyProductVi
   if (!product.manufacturer) {
     throw new InternalException('The product manufacturer was not loaded');
   }
-  const availableQuantity = readAvailableQuantity(product);
+  const availableQuantity = readPharmacyAvailableQuantity(product);
   const usesUsd = product.invoiceCurrency === InvoiceCurrency.USD;
   const pharmacyUnitPrice = usesUsd ? product.pharmacyPriceUsd : product.pharmacyPriceSyp;
   const consumerUnitPrice = usesUsd ? product.consumerPriceUsd : product.consumerPriceSyp;
@@ -69,7 +69,10 @@ export function toPharmacyProductView(product: ProductEntity): PharmacyProductVi
   };
 }
 
-function readAvailableQuantity(product: ProductEntity): number {
+/**
+ * Primary-warehouse quantity still free to order. Missing stock counts as zero.
+ */
+export function readPharmacyAvailableQuantity(product: ProductEntity): number {
   const primary = product.stocks?.find((stock) => stock.isPrimary);
   if (!primary) {
     return 0;

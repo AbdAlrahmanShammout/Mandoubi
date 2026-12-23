@@ -1109,7 +1109,8 @@ a.icon-action {
 }
 
 .admin-app .exchange-layout,
-.admin-app .entity-form-layout {
+.admin-app .entity-form-layout,
+.admin-app .minimum-board {
   margin: 20px 28px;
   gap: 16px;
 }
@@ -1864,6 +1865,7 @@ a.icon-action {
   .ds-banner,
   .selectable-invoices,
   .rate-card,
+  .minimum-card,
   .confirm-state
 ) {
   overflow: hidden;

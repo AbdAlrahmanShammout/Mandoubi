@@ -172,13 +172,13 @@ model ExchangeRate {
   @@map("exchange_rates")
 }
 
-/// The single minimum order value. The row id is fixed at 1.
+/// One minimum per invoice category.
 model OrderMinimum {
-  id          Int      @id
-  minimumSyp  Decimal  @map("minimum_syp") @db.Decimal(18, 2)
-  minimumUsd  Decimal  @map("minimum_usd") @db.Decimal(18, 2)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  category    ProductCategory @id
+  minimumSyp  Decimal         @map("minimum_syp") @db.Decimal(18, 2)
+  minimumUsd  Decimal         @map("minimum_usd") @db.Decimal(18, 2)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
 
   @@map("order_minimums")
 }
@@ -211,7 +211,7 @@ model Warehouse {
 model Product {
   id                   Int                 @id @default(autoincrement())
   name                 String
-  barcode              String              @unique
+  barcode              String
   manufacturerId       Int                 @map("manufacturer_id")
   manufacturer         Manufacturer        @relation(fields: [manufacturerId], references: [id])
   activeIngredient     String              @map("active_ingredient")
@@ -239,6 +239,7 @@ model Product {
   stocks               ProductStock[]
   invoiceItems         InvoiceItem[]
 
+  @@index([barcode])
   @@map("products")
 }
 

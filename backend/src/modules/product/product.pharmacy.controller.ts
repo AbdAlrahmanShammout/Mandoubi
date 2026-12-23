@@ -33,7 +33,7 @@ export class ProductPharmacyController {
     private readonly userService: UserService,
   ) {}
   /**
-   * Searches active products and returns one page.
+   * Searches active in-stock products and returns one page.
    */
   @Get()
   @ApiOperation({ summary: 'Search the pharmacy catalog' })

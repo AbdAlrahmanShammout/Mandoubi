@@ -1,9 +1,11 @@
 import { OrderMinimumZodType } from '@/modules/order-minimum/zod/order-minimum.zod';
+import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 
 /**
- * Minimum order value. A pharmacy may send an order when either currency is above its floor.
+ * Minimum value of one category invoice. The invoice may be sent when either currency is above its floor.
  */
 export class OrderMinimumEntity {
+  category!: ProductCategory;
   minimumSyp!: string;
   minimumUsd!: string;
   updatedAt!: Date | null;

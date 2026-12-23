@@ -19,6 +19,7 @@ describe('Pharmacy catalog, statement, and invoice read', () => {
   let dollarProductId = 0;
   let unavailableProductId = 0;
   let disabledProductId = 0;
+  let emptyProductId = 0;
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`.slice(-8);
   beforeAll(async () => {
     app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
@@ -89,6 +90,16 @@ describe('Pharmacy catalog, statement, and invoice read', () => {
       invoiceCurrency: 'SYP',
       quantity: 8,
     }));
+    emptyProductId = await createProduct(baseUrl, adminToken, productBody({
+      name: `E Catalog ${suffix}`,
+      barcode: `E${suffix}`,
+      manufacturerId,
+      warehouseId,
+      otherWarehouseId,
+      category: ProductCategory.NATIONAL_MEDICINE,
+      invoiceCurrency: 'SYP',
+      quantity: 0,
+    }));
     const unavailable = await request(baseUrl, `/admin/products/${unavailableProductId}`, {
       method: 'PATCH',
       token: adminToken,
@@ -139,7 +150,7 @@ describe('Pharmacy catalog, statement, and invoice read', () => {
   afterAll(async () => {
     await app.close();
   });
-  it('pages the catalog by name and barcode, and hides disabled products', async () => {
+  it('pages the catalog by name and barcode, and hides disabled and empty products', async () => {
     const page = await request(baseUrl, `/pharmacy/products?search=${encodeURIComponent(suffix)}&limit=1`, { token: pharmacyToken });
     expect(page.status).toBe(200);
     expect(readNumber(page.body, 'total')).toBe(3);
@@ -165,6 +176,12 @@ describe('Pharmacy catalog, statement, and invoice read', () => {
     expect(readString(hidden.body, 'status')).toBe(ProductStatus.DISABLED);
     const unavailable = await request(baseUrl, `/pharmacy/products/${unavailableProductId}`, { token: pharmacyToken });
     expect(readString(unavailable.body, 'availability')).toBe(ProductAvailability.UNAVAILABLE);
+    const empty = await request(baseUrl, `/pharmacy/products?search=${encodeURIComponent(`E${suffix}`)}`, { token: pharmacyToken });
+    expect(readNumber(empty.body, 'total')).toBe(0);
+    expect(readArray(empty.body, 'items')).toEqual([]);
+    const emptyDetail = await request(baseUrl, `/pharmacy/products/${emptyProductId}`, { token: pharmacyToken });
+    expect(emptyDetail.status).toBe(200);
+    expect(readNumber(emptyDetail.body, 'availableQuantity')).toBe(0);
     const denied = await request(baseUrl, '/pharmacy/products', { token: adminToken });
     expect(denied.status).toBe(401);
   });

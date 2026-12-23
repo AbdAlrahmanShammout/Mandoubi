@@ -8,12 +8,11 @@ import { PrismaClient, ProductCategory, type Prisma } from '@prisma/client';
  * Column map:
  * - الاسم الكامل → product name
  * - التركيب → active ingredient (empty becomes "غير محدد")
- * - بار كود → barcode. Empty values become 000-{MatID}, or 000-L{line} when MatID is empty.
- *   The barcode column is unique, so a repeated barcode gets -2, -3, and so on.
- * - نوع الغرض → category
+ * - باركود / بار كود → barcode. A missing barcode stays empty. The file value is kept even when it repeats.
+ * - التصنيف / نوع الغرض → category
  * - السعر للصيدلي الجديد → pharmacy price in Syrian pounds
  * - السعر للعموم الجديد → consumer price in Syrian pounds (empty becomes 0.00)
- * - الشركة المصنعة / المعمل → manufacturer (empty becomes "غير محدد")
+ * - المعمل / الشركة المصنعة / المعمل → manufacturer (empty becomes "غير محدد")
  *
  * Order limits are fixed: minimum 1, maximum 20, low-quantity alert 5.
  * Each product gets one primary stock row. The quantity defaults to 0 because this file has no quantity column.
@@ -32,22 +31,26 @@ const DEFAULT_STOCK_QUANTITY = 0;
 const DEFAULT_WAREHOUSE_NAME = 'مستودع حمص الرئيسي';
 const DEFAULT_WAREHOUSE_ADDRESS = 'المستودع الرئيسي';
 const MISSING_TEXT = 'غير محدد';
-const EMPTY_BARCODE_PREFIX = '000';
 const INSERT_BATCH_SIZE = 500;
-const LOOKUP_BATCH_SIZE = 2000;
-const MONEY_PATTERN = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
-const COLUMN_CATEGORY = 'نوع الغرض';
-const COLUMN_MANUFACTURER = 'الشركة المصنعة / المعمل';
-const COLUMN_MATERIAL_ID = 'MatID';
-const COLUMN_BARCODE = 'بار كود';
-const COLUMN_NAME = 'الاسم الكامل';
-const COLUMN_INGREDIENT = 'التركيب';
-const COLUMN_PHARMACY_PRICE = 'السعر للصيدلي الجديد';
-const COLUMN_CONSUMER_PRICE = 'السعر للعموم الجديد';
+const MONEY_PATTERN = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
+const COLUMN_CATEGORY = ['التصنيف', 'نوع الغرض'] as const;
+const COLUMN_MANUFACTURER = ['المعمل', 'الشركة المصنعة / المعمل'] as const;
+const COLUMN_MATERIAL_ID = ['MatID'] as const;
+const COLUMN_BARCODE = ['باركود', 'بار كود'] as const;
+const COLUMN_NAME = ['الاسم الكامل'] as const;
+const COLUMN_INGREDIENT = ['التركيب'] as const;
+const COLUMN_PHARMACY_PRICE = ['السعر للصيدلي الجديد'] as const;
+const COLUMN_CONSUMER_PRICE = ['السعر للعموم الجديد'] as const;
 
 const CATEGORY_BY_LABEL: Readonly<Record<string, ProductCategory>> = {
+  'وطني': ProductCategory.NATIONAL_MEDICINE,
+  'وطنية': ProductCategory.NATIONAL_MEDICINE,
   'ادوية وطنية': ProductCategory.NATIONAL_MEDICINE,
   'أدوية وطنية': ProductCategory.NATIONAL_MEDICINE,
+  'اجنبي': ProductCategory.FOREIGN_MEDICINE,
+  'أجنبي': ProductCategory.FOREIGN_MEDICINE,
+  'اجنبية': ProductCategory.FOREIGN_MEDICINE,
+  'أجنبية': ProductCategory.FOREIGN_MEDICINE,
   'ادوية اجنبية': ProductCategory.FOREIGN_MEDICINE,
   'أدوية أجنبية': ProductCategory.FOREIGN_MEDICINE,
   'ادوية أجنبية': ProductCategory.FOREIGN_MEDICINE,
@@ -88,8 +91,8 @@ interface CatalogProduct extends SourceRow {
 interface ImportReport {
   readonly rows: number;
   readonly manufacturers: number;
-  readonly placeholderBarcodes: number;
-  readonly disambiguatedBarcodes: number;
+  readonly emptyBarcodes: number;
+  readonly repeatedBarcodes: number;
   readonly filledIngredients: number;
   readonly filledConsumerPrices: number;
   readonly filledManufacturers: number;
@@ -243,7 +246,7 @@ function parseCsv(contents: string): string[][] {
  * Maps one CSV record onto catalog fields.
  */
 function readSourceRow(header: ReadonlyMap<string, number>, cells: readonly string[], lineNumber: number): SourceRow {
-  const readCell = (column: string): string => (cells[header.get(column) ?? -1] ?? '').trim();
+  const readCell = (columns: readonly string[]): string => (cells[headerIndex(header, columns)] ?? '').trim();
   const categoryLabel = readCell(COLUMN_CATEGORY);
   const category = CATEGORY_BY_LABEL[categoryLabel];
   if (category === undefined) {
@@ -256,21 +259,35 @@ function readSourceRow(header: ReadonlyMap<string, number>, cells: readonly stri
   const ingredient = readCell(COLUMN_INGREDIENT);
   const manufacturer = readCell(COLUMN_MANUFACTURER);
   const consumerPrice = readCell(COLUMN_CONSUMER_PRICE);
+  const rawBarcode = readCell(COLUMN_BARCODE);
   return {
     lineNumber,
     name,
     activeIngredient: ingredient.length === 0 ? MISSING_TEXT : ingredient,
-    rawBarcode: readCell(COLUMN_BARCODE),
+    rawBarcode,
     materialId: readCell(COLUMN_MATERIAL_ID),
     manufacturerName: manufacturer.length === 0 ? MISSING_TEXT : manufacturer,
-    pharmacyPriceSyp: formatMoney(readCell(COLUMN_PHARMACY_PRICE), lineNumber, COLUMN_PHARMACY_PRICE),
-    consumerPriceSyp: formatMoney(consumerPrice, lineNumber, COLUMN_CONSUMER_PRICE),
+    pharmacyPriceSyp: formatMoney(readCell(COLUMN_PHARMACY_PRICE), lineNumber, COLUMN_PHARMACY_PRICE[0]),
+    consumerPriceSyp: formatMoney(consumerPrice, lineNumber, COLUMN_CONSUMER_PRICE[0]),
     category,
-    usedPlaceholderBarcode: readCell(COLUMN_BARCODE).length === 0,
+    usedPlaceholderBarcode: rawBarcode.length === 0,
     filledIngredient: ingredient.length === 0,
     filledConsumerPrice: consumerPrice.length === 0,
     filledManufacturer: manufacturer.length === 0,
   };
+}
+
+/**
+ * Finds the first matching header name.
+ */
+function headerIndex(header: ReadonlyMap<string, number>, columns: readonly string[]): number {
+  for (const column of columns) {
+    const index = header.get(column);
+    if (index !== undefined) {
+      return index;
+    }
+  }
+  return -1;
 }
 
 /**
@@ -284,39 +301,14 @@ function formatMoney(raw: string, lineNumber: number, column: string): string {
   if (!MONEY_PATTERN.test(normalized)) {
     throw new Error(`Line ${lineNumber}: ${column} has an invalid price "${raw}"`);
   }
-  const [whole, fraction = ''] = normalized.split('.');
-  return `${whole}.${fraction.padEnd(2, '0')}`;
+  return Number(normalized).toFixed(2);
 }
 
 /**
- * Builds a stable unique barcode. Empty barcodes stay recognizable because they start with 000.
+ * Keeps the barcode from the file. A missing barcode stays empty.
  */
 function assignBarcodes(rows: readonly SourceRow[]): CatalogProduct[] {
-  const used = new Set<string>();
-  return rows.map((row) => {
-    const base = buildBarcodeBase(row);
-    let barcode = base;
-    let suffix = 2;
-    while (used.has(barcode)) {
-      barcode = `${base}-${suffix}`;
-      suffix += 1;
-    }
-    used.add(barcode);
-    return { ...row, barcode };
-  });
-}
-
-/**
- * Chooses the barcode before duplicate suffixes are applied.
- */
-function buildBarcodeBase(row: SourceRow): string {
-  if (row.rawBarcode.length > 0) {
-    return row.rawBarcode;
-  }
-  if (row.materialId.length > 0) {
-    return `${EMPTY_BARCODE_PREFIX}-${row.materialId}`;
-  }
-  return `${EMPTY_BARCODE_PREFIX}-L${row.lineNumber}`;
+  return rows.map((row) => ({ ...row, barcode: row.rawBarcode }));
 }
 
 /**
@@ -341,8 +333,8 @@ function readCatalog(filePath: string): CatalogProduct[] {
  * Stops before import when a required column was renamed.
  */
 function assertColumns(header: ReadonlyMap<string, number>): void {
-  const required = [COLUMN_CATEGORY, COLUMN_MANUFACTURER, COLUMN_MATERIAL_ID, COLUMN_BARCODE, COLUMN_NAME, COLUMN_INGREDIENT, COLUMN_PHARMACY_PRICE, COLUMN_CONSUMER_PRICE];
-  const missing = required.filter((column) => !header.has(column));
+  const required = [COLUMN_CATEGORY, COLUMN_MANUFACTURER, COLUMN_BARCODE, COLUMN_NAME, COLUMN_INGREDIENT, COLUMN_PHARMACY_PRICE, COLUMN_CONSUMER_PRICE];
+  const missing = required.filter((columns) => headerIndex(header, columns) < 0).map((columns) => columns[0]);
   if (missing.length > 0) {
     throw new Error(`Missing columns: ${missing.join(', ')}`);
   }
@@ -378,12 +370,12 @@ async function loadManufacturerIds(prisma: PrismaClient, names: readonly string[
 }
 
 /**
- * Inserts products in batches and skips barcodes that already exist.
+ * Inserts products in batches.
  */
 async function insertProducts(prisma: PrismaClient, products: readonly CatalogProduct[], manufacturerIds: ReadonlyMap<string, number>): Promise<number> {
   const before = await prisma.product.count();
   for (const batch of chunkItems(products, INSERT_BATCH_SIZE)) {
-    await prisma.product.createMany({ data: batch.map((product) => toProductData(product, manufacturerIds)), skipDuplicates: true });
+    await prisma.product.createMany({ data: batch.map((product) => toProductData(product, manufacturerIds)) });
   }
   const after = await prisma.product.count();
   return after - before;
@@ -440,12 +432,14 @@ async function resolveWarehouse(prisma: PrismaClient, options: ImportOptions): P
 /**
  * Adds a primary stock row for imported products that do not have one yet.
  */
-async function insertMissingStocks(prisma: PrismaClient, products: readonly CatalogProduct[], warehouseId: number, quantity: number): Promise<number> {
-  const productIds = await loadProductIds(prisma, products.map((product) => product.barcode));
-  const stockedIds = await loadPrimaryStockIds(prisma, [...productIds.values()]);
-  const missing = [...productIds.values()].filter((productId) => !stockedIds.has(productId));
+async function insertMissingStocks(prisma: PrismaClient, _products: readonly CatalogProduct[], warehouseId: number, quantity: number): Promise<number> {
+  const missing = await prisma.product.findMany({
+    where: { deletedAt: null, stocks: { none: { isPrimary: true } } },
+    select: { id: true },
+    orderBy: { id: 'asc' },
+  });
   let inserted = 0;
-  for (const batch of chunkItems(missing, INSERT_BATCH_SIZE)) {
+  for (const batch of chunkItems(missing.map((product) => product.id), INSERT_BATCH_SIZE)) {
     const created = await prisma.productStock.createMany({
       data: batch.map((productId) => ({ productId, warehouseId, quantity, reservedQuantity: 0, isPrimary: true })),
       skipDuplicates: true,
@@ -453,37 +447,6 @@ async function insertMissingStocks(prisma: PrismaClient, products: readonly Cata
     inserted += created.count;
   }
   return inserted;
-}
-
-/**
- * Loads product ids for the barcodes in this file.
- */
-async function loadProductIds(prisma: PrismaClient, barcodes: readonly string[]): Promise<ReadonlyMap<string, number>> {
-  const ids = new Map<string, number>();
-  for (const batch of chunkItems(barcodes, LOOKUP_BATCH_SIZE)) {
-    const found = await prisma.product.findMany({ where: { barcode: { in: batch } }, select: { id: true, barcode: true } });
-    for (const product of found) {
-      ids.set(product.barcode, product.id);
-    }
-  }
-  return ids;
-}
-
-/**
- * Loads products that already have a primary warehouse row.
- */
-async function loadPrimaryStockIds(prisma: PrismaClient, productIds: readonly number[]): Promise<ReadonlySet<number>> {
-  const stocked = new Set<number>();
-  for (const batch of chunkItems(productIds, LOOKUP_BATCH_SIZE)) {
-    const stocks = await prisma.productStock.findMany({
-      where: { isPrimary: true, productId: { in: batch } },
-      select: { productId: true },
-    });
-    for (const stock of stocks) {
-      stocked.add(stock.productId);
-    }
-  }
-  return stocked;
 }
 
 /**
@@ -502,25 +465,39 @@ function chunkItems<T>(items: readonly T[], size: number): T[][] {
  */
 async function importCatalog(prisma: PrismaClient, options: ImportOptions): Promise<ImportReport> {
   const products = readCatalog(options.filePath);
-  const placeholderBarcodes = products.filter((product) => product.usedPlaceholderBarcode).length;
-  const disambiguatedBarcodes = products.filter((product) => product.barcode !== buildBarcodeBase(product)).length;
+  const emptyBarcodes = products.filter((product) => product.barcode.length === 0).length;
+  const repeatedBarcodes = countRepeatedBarcodes(products);
   if (options.dryRun) {
-    return buildReport(products, options.warehouseName, { manufacturers: 0, productsInserted: 0, stocksInserted: 0, placeholderBarcodes, disambiguatedBarcodes, dryRun: true });
+    return buildReport(products, options.warehouseName, { manufacturers: 0, productsInserted: 0, stocksInserted: 0, emptyBarcodes, repeatedBarcodes, dryRun: true });
   }
   const manufacturers = await ensureManufacturers(prisma, products.map((product) => product.manufacturerName));
   const manufacturerIds = await loadManufacturerIds(prisma, products.map((product) => product.manufacturerName));
   const productsInserted = await insertProducts(prisma, products, manufacturerIds);
   const warehouseId = await resolveWarehouse(prisma, options);
   const stocksInserted = await insertMissingStocks(prisma, products, warehouseId, options.stockQuantity);
-  return buildReport(products, options.warehouseName, { manufacturers, productsInserted, stocksInserted, placeholderBarcodes, disambiguatedBarcodes, dryRun: false });
+  return buildReport(products, options.warehouseName, { manufacturers, productsInserted, stocksInserted, emptyBarcodes, repeatedBarcodes, dryRun: false });
+}
+
+/**
+ * Counts barcode values that appear on more than one row. Empty barcodes are ignored.
+ */
+function countRepeatedBarcodes(products: readonly CatalogProduct[]): number {
+  const counts = new Map<string, number>();
+  for (const product of products) {
+    if (product.barcode.length === 0) {
+      continue;
+    }
+    counts.set(product.barcode, (counts.get(product.barcode) ?? 0) + 1);
+  }
+  return [...counts.values()].filter((count) => count > 1).length;
 }
 
 interface WriteCounts {
   readonly manufacturers: number;
   readonly productsInserted: number;
   readonly stocksInserted: number;
-  readonly placeholderBarcodes: number;
-  readonly disambiguatedBarcodes: number;
+  readonly emptyBarcodes: number;
+  readonly repeatedBarcodes: number;
   readonly dryRun: boolean;
 }
 
@@ -531,8 +508,8 @@ function buildReport(products: readonly CatalogProduct[], warehouseName: string,
   return {
     rows: products.length,
     manufacturers: counts.manufacturers,
-    placeholderBarcodes: counts.placeholderBarcodes,
-    disambiguatedBarcodes: counts.disambiguatedBarcodes,
+    emptyBarcodes: counts.emptyBarcodes,
+    repeatedBarcodes: counts.repeatedBarcodes,
     filledIngredients: products.filter((product) => product.filledIngredient).length,
     filledConsumerPrices: products.filter((product) => product.filledConsumerPrice).length,
     filledManufacturers: products.filter((product) => product.filledManufacturer).length,

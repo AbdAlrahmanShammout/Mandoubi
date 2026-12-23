@@ -37,7 +37,7 @@ class DeliveryApp extends StatelessWidget {
     return BlocProvider<AuthBloc>.value(
       value: authBloc,
       child: MaterialApp(
-        title: 'المندوب',
+        title: 'مندوبي التوصيل',
         debugShowCheckedModeBanner: false,
         locale: const Locale('ar'),
         supportedLocales: const [Locale('ar')],
