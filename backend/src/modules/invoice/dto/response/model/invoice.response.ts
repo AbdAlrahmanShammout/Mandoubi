@@ -24,6 +24,10 @@ export class InvoiceResponse extends BaseModelResponse {
   readonly rejectionReasonLabel: string | null;
   @ApiProperty({ example: 'The pharmacy asked for a later delivery', nullable: true })
   readonly customReason: string | null;
+  @ApiProperty({ example: 'الكمية المتاحة أقل من المطلوب', nullable: true })
+  readonly notes: string | null;
+  @ApiProperty({ example: false })
+  readonly isModified: boolean;
   @ApiProperty({ type: MoneyTotalResponse, isArray: true })
   readonly totals: MoneyTotalResponse[];
   @ApiProperty({ type: InvoiceItemResponse, isArray: true })
@@ -37,6 +41,8 @@ export class InvoiceResponse extends BaseModelResponse {
     this.rejectionReasonId = invoice.rejectionReasonId;
     this.rejectionReasonLabel = invoice.rejectionReasonLabel;
     this.customReason = invoice.customReason;
+    this.notes = invoice.notes;
+    this.isModified = invoice.isModified;
     this.items = items.map((item) => new InvoiceItemResponse(item));
     this.totals = invoiceTotals(items).map((total) => new MoneyTotalResponse(total));
   }

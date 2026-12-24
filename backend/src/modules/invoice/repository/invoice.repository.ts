@@ -14,6 +14,26 @@ export interface RejectInvoiceRepoInput {
 }
 
 /**
+ * Notes stored when a pending invoice is approved.
+ */
+export interface ApproveInvoiceRepoInput {
+  readonly id: number;
+  readonly notes: string | null;
+}
+
+/**
+ * Recalculated quantities written on one pending invoice line.
+ */
+export interface UpdateInvoiceItemRepoInput {
+  readonly invoiceId: number;
+  readonly itemId: number;
+  readonly paidQuantity: number;
+  readonly freeQuantity: number;
+  readonly totalQuantity: number;
+  readonly lineAmount: string;
+}
+
+/**
  * Persistence contract for category invoices.
  */
 export abstract class InvoiceRepository {
@@ -26,7 +46,13 @@ export abstract class InvoiceRepository {
   /** Sums paid quantity per product for one pharmacy, including rejected invoices. */
   abstract listRequestedTotals(pharmacyId: number): Promise<RequestedProductTotal[]>;
   /** Moves a pending invoice to approved. Returns false when it is not pending. */
-  abstract markApproved(id: number, context: TransactionContext): Promise<boolean>;
+  abstract markApproved(input: ApproveInvoiceRepoInput, context: TransactionContext): Promise<boolean>;
+  /** Rewrites quantities on one line of a pending invoice. Returns false when the line is missing. */
+  abstract updateItem(input: UpdateInvoiceItemRepoInput, context: TransactionContext): Promise<boolean>;
+  /** Removes one line from a pending invoice. Returns false when the line is missing. */
+  abstract deleteItem(invoiceId: number, itemId: number, context: TransactionContext): Promise<boolean>;
+  /** Records that a pending invoice was changed during review. Returns false when it is not pending. */
+  abstract markModified(id: number, context: TransactionContext): Promise<boolean>;
   /** Moves a pending invoice to rejected. Returns false when it is not pending. */
   abstract markRejected(input: RejectInvoiceRepoInput, context: TransactionContext): Promise<boolean>;
   /** Moves an approved invoice to assigned. Returns false when it is not approved. */

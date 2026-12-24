@@ -161,6 +161,13 @@ export function Icon({ name, size = 18 }: IconProps): ReactElement {
         <path d="M8 3v6h8V3M8 21v-7h8v7" />
       </>
     ),
+    trash: (
+      <>
+        <path d="M4 7h16" />
+        <path d="M9 7V4h6v3" />
+        <path d="M7 7v13h10V7" />
+      </>
+    ),
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

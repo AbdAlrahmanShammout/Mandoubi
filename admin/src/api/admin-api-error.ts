@@ -83,6 +83,15 @@ export function describeAdminError(error: unknown): string {
   if (error.code === 'INSUFFICIENT_STOCK') {
     return 'الكمية المتاحة في المستودع المسجّل على الفاتورة لا تكفي للموافقة.';
   }
+  if (error.code === 'INVOICE_NOTES_REQUIRED') {
+    return 'اكتب الملاحظات لأن الفاتورة عُدّلت قبل الموافقة.';
+  }
+  if (error.code === 'INVOICE_LAST_ITEM') {
+    return 'لا يمكن حذف آخر عنصر في الفاتورة. ارفض الفاتورة إذا لزم الأمر.';
+  }
+  if (error.code === 'INVOICE_NOT_PENDING') {
+    return 'يمكن تعديل الفاتورة فقط وهي قيد المراجعة.';
+  }
   if (error.code === 'REJECTION_REASON_INACTIVE') {
     return 'سبب الرفض المختار متوقف. اختر سبباً فعّالاً أو ارفض بدون سبب.';
   }

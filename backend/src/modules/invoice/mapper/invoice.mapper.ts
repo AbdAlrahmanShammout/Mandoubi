@@ -23,6 +23,8 @@ export class InvoiceMapper {
       status: payload.status as InvoiceStatus,
       rejectionReasonId: payload.rejectionReasonId,
       customReason: payload.customReason,
+      notes: payload.notes,
+      isModified: payload.isModified,
       createdAt: payload.createdAt,
       updatedAt: payload.updatedAt,
       deletedAt: null,

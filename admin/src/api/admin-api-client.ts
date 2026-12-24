@@ -22,6 +22,7 @@ import type {
   DriverReportRow,
   DriverSettlementInput,
   DriverSettlementRecord,
+  ApproveInvoiceInput,
   InvoiceRecord,
   OrderRecord,
   OrderListQuery,
@@ -37,6 +38,7 @@ import type {
   ProductReport,
   RejectInvoiceInput,
   RejectionReasonRecord,
+  UpdateInvoiceItemInput,
   ProductStockInput,
   ProductWriteInput,
   SignInResponse,
@@ -272,10 +274,24 @@ export function getInvoice(id: number): Promise<InvoiceRecord> {
 }
 
 /**
+ * Changes the paid quantity on one pending invoice line.
+ */
+export function updateInvoiceItem(invoiceId: number, itemId: number, input: UpdateInvoiceItemInput): Promise<InvoiceRecord> {
+  return request<InvoiceRecord>(`/admin/invoices/${invoiceId}/items/${itemId}`, { method: 'PATCH', body: input });
+}
+
+/**
+ * Removes one line from a pending invoice.
+ */
+export function removeInvoiceItem(invoiceId: number, itemId: number): Promise<InvoiceRecord> {
+  return request<InvoiceRecord>(`/admin/invoices/${invoiceId}/items/${itemId}`, { method: 'DELETE' });
+}
+
+/**
  * Approves one pending invoice and reserves stock at the warehouses stored on its lines.
  */
-export function approveInvoice(id: number): Promise<InvoiceRecord> {
-  return request<InvoiceRecord>(`/admin/invoices/${id}/approve`, { method: 'POST' });
+export function approveInvoice(id: number, input: ApproveInvoiceInput = {}): Promise<InvoiceRecord> {
+  return request<InvoiceRecord>(`/admin/invoices/${id}/approve`, { method: 'POST', body: input });
 }
 
 /**

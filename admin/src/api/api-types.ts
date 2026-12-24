@@ -260,6 +260,8 @@ export interface InvoiceRecord {
   readonly rejectionReasonId: number | null;
   readonly rejectionReasonLabel: string | null;
   readonly customReason: string | null;
+  readonly notes: string | null;
+  readonly isModified: boolean;
   readonly totals: readonly MoneyTotal[];
   readonly items: readonly InvoiceItemRecord[];
   readonly createdAt: string;
@@ -289,6 +291,14 @@ export interface RejectionReasonRecord {
 export interface RejectInvoiceInput {
   readonly rejectionReasonId?: number;
   readonly customReason?: string;
+}
+
+export interface ApproveInvoiceInput {
+  readonly notes?: string;
+}
+
+export interface UpdateInvoiceItemInput {
+  readonly paidQuantity: number;
 }
 
 export type PharmacyAccountStatus = 'ACTIVE' | 'DISABLED' | 'PENDING' | 'REJECTED';

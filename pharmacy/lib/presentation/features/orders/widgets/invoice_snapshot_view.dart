@@ -47,6 +47,10 @@ class InvoiceSnapshotView extends StatelessWidget {
           const SizedBox(height: 12),
           _RejectionNote(invoice: invoice),
         ],
+        if (invoice.hasAcceptanceNote) ...[
+          const SizedBox(height: 12),
+          _AcceptanceNote(notes: invoice.notes!.trim()),
+        ],
         const SizedBox(height: 18),
         const Text('البنود', style: AppTypeScale.sectionTitleStyle),
         const SizedBox(height: 10),
@@ -262,6 +266,42 @@ class _RejectionNote extends StatelessWidget {
       return null;
     }
     return value.trim();
+  }
+}
+
+class _AcceptanceNote extends StatelessWidget {
+  const _AcceptanceNote({required this.notes});
+
+  final String notes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.inset),
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.info_outline, size: 16, color: AppColors.primary),
+              SizedBox(width: 6),
+              Text('الملاحظات', style: AppTypeScale.labelStyle),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            notes,
+            key: const Key('invoice-notes'),
+            style: AppTypeScale.bodyStyle,
+          ),
+        ],
+      ),
+    );
   }
 }
 

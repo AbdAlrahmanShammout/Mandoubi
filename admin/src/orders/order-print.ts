@@ -33,6 +33,7 @@ th, td { border: 1px solid #adadad; padding: 5px 7px; text-align: right; font-si
 th { background: #efefef; font-size: 10px; }
 td.cell-number { text-align: center; }
 tfoot td { font-weight: 700; background: #f7f7f7; }
+.invoice-notes { margin-top: 8px; border: 1px solid #c9c9c9; padding: 6px 8px; font-size: 11px; }
 .order-total { margin-top: 14px; border: 1px solid #141414; padding: 8px 10px; display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
 .signatures { display: flex; justify-content: space-between; gap: 40px; margin-top: 48px; }
 .signatures span { flex: 1; border-top: 1px solid #141414; padding-top: 6px; text-align: center; font-size: 11px; color: #333; }
@@ -102,6 +103,7 @@ function buildInvoiceBlock(invoice: InvoiceRecord): string {
       <tr><td colspan="7">إجمالي الفاتورة</td><td>${buildMoneyList(invoice.totals)}</td></tr>
     </tfoot>
   </table>
+  ${invoice.notes ? `<p class="invoice-notes">الملاحظات: ${escapeHtml(invoice.notes)}</p>` : ''}
 </section>`;
 }
 

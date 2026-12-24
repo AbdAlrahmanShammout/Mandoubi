@@ -12,6 +12,8 @@ export const InvoiceZodSchema = BaseZodSchema.extend({
   status: z.nativeEnum(InvoiceStatus),
   rejectionReasonId: z.number().nullable(),
   customReason: z.string().nullable(),
+  notes: z.string().nullable(),
+  isModified: z.boolean(),
 });
 
 export type InvoiceZodType = z.infer<typeof InvoiceZodSchema>;

@@ -592,6 +592,7 @@ List<PharmacyInvoice> _invoices(
             reviewed && group.category == ProductCategory.foreignMedicine
             ? 'اتصل لاحقاً'
             : null,
+        notes: null,
         totals: _groupTotals(group),
         items: [
           for (final WorkingInvoiceLine line in group.lines)

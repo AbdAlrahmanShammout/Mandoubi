@@ -83,6 +83,7 @@ class PharmacyInvoiceDto {
     required this.rejectionReasonId,
     required this.rejectionReasonLabel,
     required this.customReason,
+    required this.notes,
     required this.totals,
     required this.items,
     required this.createdAt,
@@ -96,6 +97,7 @@ class PharmacyInvoiceDto {
   final int? rejectionReasonId;
   final String? rejectionReasonLabel;
   final String? customReason;
+  final String? notes;
   final List<MoneyTotalDto> totals;
   final List<PharmacyInvoiceItemDto> items;
   final DateTime createdAt;
@@ -115,6 +117,7 @@ class PharmacyInvoiceDto {
       status: status,
       rejectionReasonLabel: rejectionReasonLabel,
       customReason: customReason,
+      notes: notes,
       totals: [for (final MoneyTotalDto total in totals) total.toEntity()],
       items: [for (final PharmacyInvoiceItemDto item in items) item.toEntity()],
       createdAt: createdAt,

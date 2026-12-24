@@ -11,6 +11,7 @@ class PharmacyInvoice {
     required this.status,
     required this.rejectionReasonLabel,
     required this.customReason,
+    required this.notes,
     required this.totals,
     required this.items,
     required this.createdAt,
@@ -22,12 +23,17 @@ class PharmacyInvoice {
   final String status;
   final String? rejectionReasonLabel;
   final String? customReason;
+  final String? notes;
   final List<InvoiceMoneyTotal> totals;
   final List<PharmacyInvoiceItem> items;
   final DateTime createdAt;
 
   bool get hasRejectionNote {
     return _hasText(rejectionReasonLabel) || _hasText(customReason);
+  }
+
+  bool get hasAcceptanceNote {
+    return status != 'PENDING' && status != 'REJECTED' && _hasText(notes);
   }
 
   static bool _hasText(String? value) {

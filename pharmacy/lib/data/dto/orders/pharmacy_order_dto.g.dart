@@ -57,6 +57,7 @@ PharmacyInvoiceDto _$PharmacyInvoiceDtoFromJson(Map<String, dynamic> json) =>
       rejectionReasonId: (json['rejectionReasonId'] as num?)?.toInt(),
       rejectionReasonLabel: json['rejectionReasonLabel'] as String?,
       customReason: json['customReason'] as String?,
+      notes: json['notes'] as String?,
       totals: (json['totals'] as List<dynamic>)
           .map((e) => MoneyTotalDto.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -78,6 +79,7 @@ Map<String, dynamic> _$PharmacyInvoiceDtoToJson(PharmacyInvoiceDto instance) =>
       'rejectionReasonId': instance.rejectionReasonId,
       'rejectionReasonLabel': instance.rejectionReasonLabel,
       'customReason': instance.customReason,
+      'notes': instance.notes,
       'totals': instance.totals,
       'items': instance.items,
       'createdAt': instance.createdAt.toIso8601String(),

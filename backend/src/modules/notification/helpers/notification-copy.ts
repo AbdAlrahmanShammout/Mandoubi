@@ -19,7 +19,10 @@ export function orderSubmittedCopy(orderId: number): NotificationCopy {
 /**
  * Copy for an invoice the administration approved.
  */
-export function invoiceApprovedCopy(invoiceId: number): NotificationCopy {
+export function invoiceApprovedCopy(invoiceId: number, notes?: string | null): NotificationCopy {
+  if (notes) {
+    return { title: 'تمت الموافقة على الفاتورة', body: `تمت الموافقة على الفاتورة ${invoiceId}. الملاحظات: ${notes}` };
+  }
   return { title: 'تمت الموافقة على الفاتورة', body: `تمت الموافقة على الفاتورة ${invoiceId}` };
 }
 

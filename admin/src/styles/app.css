@@ -2397,3 +2397,57 @@ a.status-switch {
   background: #fff;
   color: #207554;
 }
+
+.admin-app .invoice-qty-input {
+  width: 72px;
+  height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.admin-app .invoice-line-delete {
+  color: #a7413a;
+}
+
+.admin-app .invoice-notes-readonly {
+  margin: 0 12px 12px;
+  border: 1px solid #b7dbc9;
+  background: #eff9f4;
+  color: #276747;
+  padding: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.admin-app .invoice-notes-readonly small {
+  display: block;
+  font-size: 13px;
+}
+
+.admin-app .invoice-notes-readonly p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.admin-app .invoice-notes-dialog form {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.admin-app .invoice-notes-dialog textarea {
+  min-height: 96px;
+  width: 100%;
+}
+
+.admin-app .invoice-notes-dialog form > div {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}

@@ -318,6 +318,8 @@ model Invoice {
   rejectionReasonId  Int?             @map("rejection_reason_id")
   rejectionReason    RejectionReason? @relation(fields: [rejectionReasonId], references: [id], onDelete: Restrict)
   customReason       String?              @map("custom_reason") @db.VarChar(500)
+  notes              String?          @db.VarChar(500)
+  isModified         Boolean          @default(false) @map("is_modified")
   items              InvoiceItem[]
   events             DeliveryEvent[]
   allocations        PaymentAllocation[]

@@ -81,6 +81,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('accepted invoice shows the review notes', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final PharmacyOrder accepted = _order(
+      id: 5,
+      status: 'READY',
+      invoices: [
+        _invoice(
+          id: 12,
+          status: 'APPROVED',
+          notes: 'الكمية المتاحة أقل من المطلوب',
+        ),
+      ],
+    );
+    final OrdersBloc bloc = _ordersBloc(
+      _MemoryOrderRepository(orders: [accepted], detail: accepted),
+    )..add(const OrdersStarted());
+    addTearDown(bloc.close);
+    await tester.pumpWidget(_ordersApp(bloc));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order-row-5')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('order-invoice-12')));
+    await tester.pumpAndSettle();
+    expect(find.text('الملاحظات'), findsOneWidget);
+    expect(find.text('الكمية المتاحة أقل من المطلوب'), findsOneWidget);
+    expect(find.byKey(const Key('invoice-notes')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('home shows the server ranking and the newest orders first', (
     tester,
   ) async {
@@ -200,6 +230,7 @@ PharmacyInvoice _invoice({
   String status = 'PENDING',
   String? reason,
   String? note,
+  String? notes,
 }) {
   return PharmacyInvoice(
     id: id,
@@ -208,6 +239,7 @@ PharmacyInvoice _invoice({
     status: status,
     rejectionReasonLabel: reason,
     customReason: note,
+    notes: notes,
     totals: const [
       InvoiceMoneyTotal(currency: InvoiceCurrency.syp, amount: '60000.00'),
     ],

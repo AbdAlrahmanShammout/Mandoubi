@@ -14,6 +14,8 @@ export class InvoiceEntity extends BaseEntity {
   rejectionReasonId!: number | null;
   rejectionReasonLabel!: string | null;
   customReason!: string | null;
+  notes!: string | null;
+  isModified!: boolean;
   items?: InvoiceItemEntity[];
   constructor(data: InvoiceZodType) {
     super();

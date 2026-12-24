@@ -7,7 +7,7 @@ import { CreateInvoiceRepoInput, PreparedInvoiceItem } from '@/modules/invoice/d
 import { InvoiceEntity } from '@/modules/invoice/entity/invoice.entity';
 import { InvoiceStatus } from '@/modules/invoice/enum/invoice-status.enum';
 import { InvoiceMapper } from '@/modules/invoice/mapper/invoice.mapper';
-import { InvoiceRepository, RejectInvoiceRepoInput } from '@/modules/invoice/repository/invoice.repository';
+import { ApproveInvoiceRepoInput, InvoiceRepository, RejectInvoiceRepoInput, UpdateInvoiceItemRepoInput } from '@/modules/invoice/repository/invoice.repository';
 import { RequestedProductTotal } from '@/modules/invoice/helpers/rank-requested-products.helper';
 import { invoiceDetailsInclude } from '@/modules/invoice/types/invoice-details.include';
 
@@ -54,9 +54,30 @@ export class InvoicePrismaRepository extends InvoiceRepository {
     return rows.map((row) => ({ productId: row.productId, requestedQuantity: row._sum.paidQuantity ?? 0 }));
   }
   /** Approves a pending invoice without changing stock itself. */
-  async markApproved(id: number, context: TransactionContext): Promise<boolean> {
+  async markApproved(input: ApproveInvoiceRepoInput, context: TransactionContext): Promise<boolean> {
     const client = resolvePrismaClient(this.prisma, context);
-    const updated = await client.invoice.updateMany({ where: { id, status: 'PENDING' }, data: { status: 'APPROVED' } });
+    const updated = await client.invoice.updateMany({ where: { id: input.id, status: 'PENDING' }, data: { status: 'APPROVED', notes: input.notes } });
+    return updated.count === 1;
+  }
+  /** Rewrites quantities on one line. The caller already confirmed the invoice is pending. */
+  async updateItem(input: UpdateInvoiceItemRepoInput, context: TransactionContext): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const updated = await client.invoiceItem.updateMany({
+      where: { id: input.itemId, invoiceId: input.invoiceId },
+      data: { paidQuantity: input.paidQuantity, freeQuantity: input.freeQuantity, totalQuantity: input.totalQuantity, lineAmount: input.lineAmount },
+    });
+    return updated.count === 1;
+  }
+  /** Removes one line. The caller already confirmed the invoice is pending. */
+  async deleteItem(invoiceId: number, itemId: number, context: TransactionContext): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const deleted = await client.invoiceItem.deleteMany({ where: { id: itemId, invoiceId } });
+    return deleted.count === 1;
+  }
+  /** Marks a pending invoice as changed during review. */
+  async markModified(id: number, context: TransactionContext): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const updated = await client.invoice.updateMany({ where: { id, status: 'PENDING' }, data: { isModified: true } });
     return updated.count === 1;
   }
   /** Rejects a pending invoice and stores the optional reasons. */
