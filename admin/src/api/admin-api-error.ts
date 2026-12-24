@@ -81,7 +81,7 @@ export function describeAdminError(error: unknown): string {
     return 'حد الطلب يجب أن يكون صفراً أو أكبر، وبحد أقصى خانتين عشريتين.';
   }
   if (error.code === 'INSUFFICIENT_STOCK') {
-    return 'الكمية المتاحة في المستودع المسجّل على الفاتورة لا تكفي للموافقة.';
+    return 'الكمية المتاحة في المستودع المسجّل لا تكفي.';
   }
   if (error.code === 'INVOICE_NOTES_REQUIRED') {
     return 'اكتب الملاحظات لأن الفاتورة عُدّلت قبل الموافقة.';

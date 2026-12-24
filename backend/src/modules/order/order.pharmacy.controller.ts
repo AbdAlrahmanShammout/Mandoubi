@@ -28,7 +28,7 @@ export class OrderPharmacyController {
     private readonly userService: UserService,
   ) {}
   /**
-   * Submits one order. The server splits it into one invoice per category.
+   * Submits one order, splits it into one invoice per category, and reserves the quantity.
    */
   @Post()
   @ApiOperation({ summary: 'Submit an order' })

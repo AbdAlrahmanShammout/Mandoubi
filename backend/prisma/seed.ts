@@ -135,7 +135,7 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       consumerSyp: '5500.00',
       fromRate: false,
       quantity: 180,
-      reserved: 0,
+      reserved: 5,
       warehouseId: homs,
       offer: { paid: 4, free: 1, startsAt: offerStart, endsAt: offerEnd },
     }),
@@ -168,7 +168,7 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       consumerSyp: '8500.00',
       fromRate: false,
       quantity: 55,
-      reserved: 0,
+      reserved: 2,
       warehouseId: homs,
     }),
     omeprazole: await product(tx, {
@@ -250,7 +250,7 @@ async function seedCatalog(tx: Prisma.TransactionClient, adminId: number, passwo
       consumerSyp: '165000.00',
       fromRate: true,
       quantity: 18,
-      reserved: 0,
+      reserved: 2,
       warehouseId: homs,
     }),
     losartan: await product(tx, {

@@ -50,7 +50,7 @@ export class InvoiceAdminController {
     return new InvoiceResponse(invoice);
   }
   /**
-   * Approves one invoice and reserves its quantity from the warehouses stored on it.
+   * Approves one invoice. Quantity was reserved when the pharmacy submitted the order.
    */
   @Post(':id/approve')
   @HttpCode(HttpStatus.OK)
@@ -60,7 +60,7 @@ export class InvoiceAdminController {
     return new InvoiceResponse(invoice);
   }
   /**
-   * Rejects one pending invoice without changing stock.
+   * Rejects one pending invoice and releases the quantity reserved at submission.
    */
   @Post(':id/reject')
   @HttpCode(HttpStatus.OK)

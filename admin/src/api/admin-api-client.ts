@@ -288,7 +288,7 @@ export function removeInvoiceItem(invoiceId: number, itemId: number): Promise<In
 }
 
 /**
- * Approves one pending invoice and reserves stock at the warehouses stored on its lines.
+ * Approves one pending invoice. Stock was reserved when the pharmacy submitted the order.
  */
 export function approveInvoice(id: number, input: ApproveInvoiceInput = {}): Promise<InvoiceRecord> {
   return request<InvoiceRecord>(`/admin/invoices/${id}/approve`, { method: 'POST', body: input });

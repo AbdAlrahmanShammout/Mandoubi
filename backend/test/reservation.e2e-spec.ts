@@ -7,7 +7,7 @@ import { AppModule } from '@/app.module';
 import { ProductCategory } from '@/modules/product/enum/product-category.enum';
 import { loadPharmacyPlace, pharmacyAccountBody, syrianMobile } from './support/pharmacy-account';
 
-describe('Invoice approval and stock reservation', () => {
+describe('Order submission and stock reservation', () => {
   let app: NestExpressApplication;
   let baseUrl = '';
   let adminToken = '';
@@ -78,7 +78,7 @@ describe('Invoice approval and stock reservation', () => {
   afterAll(async () => {
     await app.close();
   });
-  it('reserves the recorded warehouse on approval and leaves stock unchanged on rejection', async () => {
+  it('reserves the recorded warehouse on submission and releases it on rejection', async () => {
     const first = await request(baseUrl, '/pharmacy/orders', {
       method: 'POST',
       token: pharmacyToken,
@@ -90,31 +90,33 @@ describe('Invoice approval and stock reservation', () => {
       },
     });
     expect(first.status).toBe(201);
+    const reservedOnSubmit = await request(baseUrl, `/admin/products/${nationalProductId}`, { token: adminToken });
+    expect(readNumber(findStock(reservedOnSubmit.body, primaryWarehouseId), 'reservedQuantity')).toBe(10);
+    expect(readNumber(findStock(reservedOnSubmit.body, primaryWarehouseId), 'availableQuantity')).toBe(0);
     const second = await request(baseUrl, '/pharmacy/orders', {
       method: 'POST',
       token: pharmacyToken,
       body: { items: [{ productId: nationalProductId, paidQuantity: 4 }] },
     });
-    expect(second.status).toBe(201);
+    expect(second.status).toBe(400);
+    expect(readString(second.body, 'code')).toBe('INSUFFICIENT_STOCK');
     const nationalInvoice = findInvoice(first.body, ProductCategory.NATIONAL_MEDICINE);
     const foreignInvoice = findInvoice(first.body, ProductCategory.FOREIGN_MEDICINE);
-    const secondInvoice = findInvoice(second.body, ProductCategory.NATIONAL_MEDICINE);
     const approved = await request(baseUrl, `/admin/invoices/${readNumber(nationalInvoice, 'id')}/approve`, { method: 'POST', token: adminToken, body: {} });
     expect(approved.status).toBe(200);
     expect(readString(approved.body, 'status')).toBe('APPROVED');
+    const afterApprove = await request(baseUrl, `/admin/products/${nationalProductId}`, { token: adminToken });
+    expect(readNumber(findStock(afterApprove.body, primaryWarehouseId), 'reservedQuantity')).toBe(10);
     const repeated = await request(baseUrl, `/admin/invoices/${readNumber(nationalInvoice, 'id')}/approve`, { method: 'POST', token: adminToken, body: {} });
     expect(repeated.status).toBe(400);
     expect(readString(repeated.body, 'code')).toBe('INVOICE_NOT_PENDING');
-    const blocked = await request(baseUrl, `/admin/invoices/${readNumber(secondInvoice, 'id')}/approve`, { method: 'POST', token: adminToken, body: {} });
-    expect(blocked.status).toBe(400);
-    expect(readString(blocked.body, 'code')).toBe('INSUFFICIENT_STOCK');
     const reason = await request(baseUrl, '/admin/rejection-reasons', {
       method: 'POST',
       token: adminToken,
       body: { label: `Out of stock ${suffix}` },
     });
     expect(reason.status).toBe(201);
-    const rejected = await request(baseUrl, `/admin/invoices/${readNumber(secondInvoice, 'id')}/reject`, {
+    const rejected = await request(baseUrl, `/admin/invoices/${readNumber(foreignInvoice, 'id')}/reject`, {
       method: 'POST',
       token: adminToken,
       body: { rejectionReasonId: readNumber(reason.body, 'id'), customReason: 'Call tomorrow' },
@@ -123,9 +125,8 @@ describe('Invoice approval and stock reservation', () => {
     expect(readString(rejected.body, 'status')).toBe('REJECTED');
     expect(readString(rejected.body, 'rejectionReasonLabel')).toBe(`Out of stock ${suffix}`);
     expect(readString(rejected.body, 'customReason')).toBe('Call tomorrow');
-    const untouched = await request(baseUrl, `/admin/invoices/${readNumber(foreignInvoice, 'id')}/reject`, { method: 'POST', token: adminToken, body: {} });
-    expect(untouched.status).toBe(200);
-    expect(readNullable(untouched.body, 'rejectionReasonId')).toBeNull();
+    const foreignAfterReject = await request(baseUrl, `/admin/products/${foreignProductId}`, { token: adminToken });
+    expect(readNumber(findStock(foreignAfterReject.body, primaryWarehouseId), 'reservedQuantity')).toBe(0);
     const order = await request(baseUrl, `/pharmacy/orders/${readNumber(first.body, 'id')}`, { token: pharmacyToken });
     expect(readString(order.body, 'status')).toBe('READY');
     const product = await request(baseUrl, `/admin/products/${nationalProductId}`, { token: adminToken });

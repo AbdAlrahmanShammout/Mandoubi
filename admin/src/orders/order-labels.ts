@@ -72,7 +72,7 @@ export function buildRejectInput(reasonId: string, note: string): RejectInvoiceI
  * Current available quantity at the warehouse stored on the invoice line.
  * A later change of the product primary warehouse is ignored.
  */
-export function readLineAvailability(item: InvoiceItemRecord, products: readonly ProductRecord[], warehouses: readonly WarehouseRecord[]): LineAvailability {
+export function readLineAvailability(item: InvoiceItemRecord, products: readonly ProductRecord[], warehouses: readonly WarehouseRecord[], invoiceStatus?: InvoiceRecord['status']): LineAvailability {
   const product = products.find((entry) => entry.id === item.productId);
   const stock = product?.stocks.find((entry) => entry.warehouseId === item.primaryWarehouseId);
   const warehouse = warehouses.find((entry) => entry.id === item.primaryWarehouseId);
@@ -80,6 +80,10 @@ export function readLineAvailability(item: InvoiceItemRecord, products: readonly
   return {
     warehouseName: stock?.warehouseName ?? warehouse?.name ?? `#${item.primaryWarehouseId}`,
     availableQuantity,
-    isShort: availableQuantity !== null && availableQuantity < item.totalQuantity,
+    isShort: availableQuantity !== null && availableQuantity < item.totalQuantity && !holdsReservation(invoiceStatus),
   };
+}
+
+function holdsReservation(status?: InvoiceRecord['status']): boolean {
+  return status === 'PENDING' || status === 'APPROVED' || status === 'ASSIGNED' || status === 'OUT_FOR_DELIVERY' || status === 'NOT_DELIVERED';
 }

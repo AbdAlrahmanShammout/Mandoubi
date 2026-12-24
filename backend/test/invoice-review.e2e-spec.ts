@@ -14,6 +14,7 @@ describe('Invoice review edits and approval notes', () => {
   let pharmacyToken = '';
   let firstProductId = 0;
   let secondProductId = 0;
+  let warehouseId = 0;
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`.slice(-8);
   beforeAll(async () => {
     app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
@@ -31,7 +32,7 @@ describe('Invoice review edits and approval notes', () => {
       token: adminToken,
       body: { name: `Review Warehouse ${suffix}`, address: 'Industrial Zone' },
     });
-    const warehouseId = readNumber(warehouse.body, 'id');
+    warehouseId = readNumber(warehouse.body, 'id');
     const manufacturer = await request(baseUrl, '/admin/manufacturers', {
       method: 'POST',
       token: adminToken,
@@ -94,6 +95,8 @@ describe('Invoice review edits and approval notes', () => {
     }
     expect(invoice.isModified).toBe(false);
     expect(readNullable(invoice, 'notes')).toBeNull();
+    expect(await readReserved(firstProductId)).toBe(10);
+    expect(await readReserved(secondProductId)).toBe(2);
     const changed = await request(baseUrl, `/admin/invoices/${invoiceId}/items/${readNumber(offered, 'id')}`, {
       method: 'PATCH',
       token: adminToken,
@@ -109,12 +112,14 @@ describe('Invoice review edits and approval notes', () => {
     expect(readNumber(changedItem, 'freeQuantity')).toBe(1);
     expect(readNumber(changedItem, 'totalQuantity')).toBe(5);
     expect(readString(changedItem, 'lineAmount')).toBe('60000.00');
+    expect(await readReserved(firstProductId)).toBe(5);
     const removed = await request(baseUrl, `/admin/invoices/${invoiceId}/items/${readNumber(plain, 'id')}`, {
       method: 'DELETE',
       token: adminToken,
     });
     expect(removed.status).toBe(200);
     expect(readArray(removed.body, 'items')).toHaveLength(1);
+    expect(await readReserved(secondProductId)).toBe(0);
     const lastItem = await request(baseUrl, `/admin/invoices/${invoiceId}/items/${readNumber(changedItem, 'id')}`, {
       method: 'DELETE',
       token: adminToken,
@@ -132,6 +137,7 @@ describe('Invoice review edits and approval notes', () => {
     expect(approved.status).toBe(200);
     expect(readString(approved.body, 'status')).toBe('APPROVED');
     expect(readString(approved.body, 'notes')).toBe('الكمية المتاحة أقل من المطلوب');
+    expect(await readReserved(firstProductId)).toBe(5);
     const pharmacyInvoice = await request(baseUrl, `/pharmacy/invoices/${invoiceId}`, { token: pharmacyToken });
     expect(pharmacyInvoice.status).toBe(200);
     expect(readString(pharmacyInvoice.body, 'notes')).toBe('الكمية المتاحة أقل من المطلوب');
@@ -156,7 +162,12 @@ describe('Invoice review edits and approval notes', () => {
     expect(readString(approved.body, 'status')).toBe('APPROVED');
     expect(readNullable(approved.body, 'notes')).toBeNull();
     expect(approved.body && isRecord(approved.body) ? approved.body.isModified : null).toBe(false);
+    expect(await readReserved(secondProductId)).toBe(2);
   });
+  async function readReserved(productId: number): Promise<number> {
+    const product = await request(baseUrl, `/admin/products/${productId}`, { token: adminToken });
+    return readNumber(findStock(product.body, warehouseId), 'reservedQuantity');
+  }
 });
 
 function productBody(manufacturerId: number, warehouseId: number, barcode: string, offerActive: boolean): object {
@@ -220,6 +231,14 @@ function readNullable(body: unknown, key: string): unknown {
     throw new Error(`The response did not include ${key}`);
   }
   return body[key];
+}
+
+function findStock(body: unknown, stockWarehouseId: number): Record<string, unknown> {
+  const stock = readArray(body, 'stocks').find((item) => item.warehouseId === stockWarehouseId);
+  if (!stock) {
+    throw new Error(`The warehouse ${stockWarehouseId} stock was missing`);
+  }
+  return stock;
 }
 
 function readArray(body: unknown, key: string): Record<string, unknown>[] {

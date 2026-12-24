@@ -38,7 +38,7 @@ export class OrderService {
     private readonly transactionRunner: TransactionRunner,
   ) {}
   /**
-   * Creates one order and one invoice per category present in the lines.
+   * Creates one order, one invoice per category, and reserves each invoice quantity.
    */
   async submitOrder(input: SubmitOrderInput): Promise<OrderEntity> {
     const products = await this.loadProducts(input.items);

@@ -61,10 +61,12 @@ export class InvoiceService {
     private readonly transactionRunner: TransactionRunner,
   ) {}
   /**
-   * Stores one category invoice and the prices captured at submission.
+   * Stores one category invoice, then reserves its snapshotted quantities.
    */
-  async createInvoice(input: CreateInvoiceRepoInput, context?: TransactionContext): Promise<InvoiceEntity> {
-    return this.invoiceRepository.create(input, context);
+  async createInvoice(input: CreateInvoiceRepoInput, context: TransactionContext): Promise<InvoiceEntity> {
+    const invoice = await this.invoiceRepository.create(input, context);
+    await this.reserveItems(requireItems(invoice), context);
+    return invoice;
   }
   /**
    * Loads one invoice and its snapshotted lines.
@@ -96,6 +98,7 @@ export class InvoiceService {
       if (!updated) {
         throw new ResourceNotFoundException('Invoice item', input.itemId);
       }
+      await this.adjustReservation(item, recalculated.totalQuantity, context);
       await this.requireModified(input.invoiceId, context);
       return this.requireInvoice(input.invoiceId, context);
     });
@@ -106,7 +109,7 @@ export class InvoiceService {
   async removeInvoiceItem(invoiceId: number, itemId: number): Promise<InvoiceEntity> {
     return this.transactionRunner.run(async (context) => {
       const invoice = await this.requirePendingInvoice(invoiceId, context);
-      requireItem(invoice, itemId);
+      const item = requireItem(invoice, itemId);
       if (requireItems(invoice).length === 1) {
         throw new InvalidStateException({ message: 'The last invoice line cannot be removed', code: 'INVOICE_LAST_ITEM' });
       }
@@ -114,12 +117,13 @@ export class InvoiceService {
       if (!deleted) {
         throw new ResourceNotFoundException('Invoice item', itemId);
       }
+      await this.releaseItems([item], context);
       await this.requireModified(invoiceId, context);
       return this.requireInvoice(invoiceId, context);
     });
   }
   /**
-   * Approves one pending invoice and reserves its quantity from the recorded warehouses.
+   * Approves one pending invoice. Quantity was reserved when the order was submitted.
    */
   async approveInvoice(id: number, input: ApproveInvoiceInput, actorUserId: number): Promise<InvoiceEntity> {
     return this.transactionRunner.run(async (context) => {
@@ -133,7 +137,6 @@ export class InvoiceService {
       if (!approved) {
         throw new InvalidStateException({ message: 'Only a pending invoice can be approved', code: 'INVOICE_NOT_PENDING' });
       }
-      await this.reserveItems(requireItems(invoice), context);
       await this.recordStatus(actorUserId, id, InvoiceStatus.PENDING, InvoiceStatus.APPROVED, context);
       const approvedCopy = invoiceApprovedCopy(id, notes);
       await this.notifyPharmacy(id, NotificationKind.INVOICE_APPROVED, approvedCopy.title, approvedCopy.body, context);
@@ -141,17 +144,18 @@ export class InvoiceService {
     });
   }
   /**
-   * Rejects one pending invoice. Stock is left unchanged.
+   * Rejects one pending invoice and releases the quantity reserved at submission.
    */
   async rejectInvoice(id: number, input: RejectInvoiceInput, actorUserId: number): Promise<InvoiceEntity> {
     const rejectionReasonId = await this.readReasonId(input.rejectionReasonId);
     const customReason = readCustomReason(input.customReason);
     return this.transactionRunner.run(async (context) => {
+      const pending = await this.requireInvoice(id, context);
       const rejected = await this.invoiceRepository.markRejected({ id, rejectionReasonId, customReason }, context);
       if (!rejected) {
-        await this.requireInvoice(id, context);
         throw new InvalidStateException({ message: 'Only a pending invoice can be rejected', code: 'INVOICE_NOT_PENDING' });
       }
+      await this.releaseItems(requireItems(pending), context);
       await this.recordStatus(actorUserId, id, InvoiceStatus.PENDING, InvoiceStatus.REJECTED, context);
       const rejectedCopy = invoiceRejectedCopy(id);
       await this.notifyPharmacy(id, NotificationKind.INVOICE_REJECTED, rejectedCopy.title, rejectedCopy.body, context);
@@ -299,6 +303,21 @@ export class InvoiceService {
   private async reserveItems(items: readonly InvoiceItemEntity[], context: TransactionContext): Promise<void> {
     for (const item of items) {
       await this.productService.reserveRecordedStock({ productId: item.productId, warehouseId: item.primaryWarehouseId, quantity: item.totalQuantity }, context);
+    }
+  }
+  private async releaseItems(items: readonly InvoiceItemEntity[], context: TransactionContext): Promise<void> {
+    for (const item of items) {
+      await this.productService.releaseRecordedStock({ productId: item.productId, warehouseId: item.primaryWarehouseId, quantity: item.totalQuantity }, context);
+    }
+  }
+  private async adjustReservation(item: InvoiceItemEntity, nextTotalQuantity: number, context: TransactionContext): Promise<void> {
+    const difference = nextTotalQuantity - item.totalQuantity;
+    if (difference > 0) {
+      await this.productService.reserveRecordedStock({ productId: item.productId, warehouseId: item.primaryWarehouseId, quantity: difference }, context);
+      return;
+    }
+    if (difference < 0) {
+      await this.productService.releaseRecordedStock({ productId: item.productId, warehouseId: item.primaryWarehouseId, quantity: -difference }, context);
     }
   }
 }

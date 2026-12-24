@@ -42,7 +42,7 @@ export function InvoiceReview({ order, invoice, products, warehouses, reasons, o
   const [isSaving, setIsSaving] = useState(false);
   const [statusLabel, tone] = invoiceStatusLabel(current.status);
   const activeReasons = reasons.filter((reason) => reason.status === 'ACTIVE');
-  const lines = current.items.map((item) => ({ item, availability: readLineAvailability(item, products, warehouses) }));
+  const lines = current.items.map((item) => ({ item, availability: readLineAvailability(item, products, warehouses, current.status) }));
   const shortCount = lines.filter((line) => line.availability.isShort).length;
   const canEdit = current.status === 'PENDING';
   const refresh = (next?: InvoiceRecord): void => {
@@ -135,7 +135,7 @@ export function InvoiceReview({ order, invoice, products, warehouses, reasons, o
     }
     const accepted = await confirm({
       title: 'الموافقة على الفاتورة؟',
-      body: shortCount > 0 ? 'بعض الأسطر كميتها أكبر من المتاح في المستودع المسجّل على الفاتورة. الموافقة تحجز الكمية وقد يرفضها الخادم.' : 'ستُحجز كمية كل سطر من المستودع المسجّل على الفاتورة.',
+      body: 'الكمية محجوزة منذ إرسال الطلب. الموافقة تعتمد الفاتورة دون حجز جديد.',
       confirmLabel: 'موافقة',
     });
     if (!accepted) {
@@ -302,7 +302,7 @@ export function InvoiceReview({ order, invoice, products, warehouses, reasons, o
           <div className="phase-action-heading">
             <div>
               <b>قرار المراجعة</b>
-              <small>{shortCount > 0 ? `${shortCount} أسطر لا يكفي فيها المتاح في المستودع المسجّل.` : 'الموافقة تحجز الكمية من المستودع المسجّل على كل سطر.'}</small>
+              <small>{shortCount > 0 ? `${shortCount} أسطر لا يكفي فيها المتاح في المستودع المسجّل.` : 'الكمية محجوزة منذ إرسال الطلب. الموافقة لا تحجز مرة ثانية.'}</small>
             </div>
             <button type="button" className="approve" disabled={isSaving} onClick={() => void approve()}>
               <Icon name="check" size={18} /> موافقة
@@ -326,7 +326,7 @@ export function InvoiceReview({ order, invoice, products, warehouses, reasons, o
               ملاحظة
               <textarea value={note} maxLength={CUSTOM_REASON_MAX_LENGTH} placeholder="اختياري، حتى 500 حرف" onChange={(event) => setNote(event.target.value)} />
             </label>
-            <small>يمكن الرفض بسبب جاهز، أو بملاحظة، أو بدون سبب. السبب والنص معاً مقبولان أيضاً.</small>
+            <small>الرفض يحرّر الكمية المحجوزة. يمكن الرفض بسبب جاهز، أو بملاحظة، أو بدون سبب.</small>
             <button type="submit" className="reject" disabled={isSaving}>
               رفض الفاتورة
             </button>
