@@ -1,10 +1,12 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { searchWarehouses } from '@/api/admin-api-client';
+import { deleteWarehouse, searchWarehouses } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
+import type { WarehouseRecord } from '@/api/api-types';
 import { DEFAULT_PAGE_SIZE, Pagination, ServerSearch } from '@/catalog/list-controls';
 import { SortHeader, type ColumnSort } from '@/catalog/sort-header';
 import { PageBanner, useLoad } from '@/catalog/page-state';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Icon } from '@/components/icon';
 import { formatGroupedDecimal } from '@/format/format-value';
 import { CatalogPage } from '@/shell/catalog-page';
@@ -14,10 +16,12 @@ import { CatalogPage } from '@/shell/catalog-page';
  */
 export function WarehouseListPage(): ReactElement {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sort, setSort] = useState<ColumnSort | null>(null);
+  const [actionError, setActionError] = useState('');
   const search = useDeferredValue(query).trim();
   const offset = (page - 1) * pageSize;
   const changeSort = (next: ColumnSort): void => {
@@ -32,9 +36,28 @@ export function WarehouseListPage(): ReactElement {
   const warehouses = data?.items ?? [];
   const total = data?.total ?? 0;
   const hasFilter = search.length > 0;
+  const removeWarehouse = (warehouse: WarehouseRecord): void => {
+    void confirm({
+      title: `حذف ${warehouse.name}؟`,
+      body: 'يُحذف المستودع إذا لم يكن فيه منتجات ولم يرتبط بأي فاتورة.',
+      confirmLabel: 'حذف',
+      danger: true,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await deleteWarehouse(warehouse.id);
+        setActionError('');
+        reload();
+      } catch (error) {
+        setActionError(describeAdminError(error));
+      }
+    });
+  };
   return (
     <CatalogPage crumb="الكتالوج / المستودعات" title="المستودعات" description="إدارة مواقع التخزين وعناوينها." actionLabel="إضافة مستودع" actionTo="/warehouses/new">
-      <PageBanner message={errorMessage} onRetry={reload} />
+      <PageBanner message={errorMessage || actionError} onRetry={reload} />
       <div className="catalog-tools single-search">
         <ServerSearch
           label="بحث المستودعات"
@@ -67,9 +90,14 @@ export function WarehouseListPage(): ReactElement {
                   <b>{formatGroupedDecimal(warehouse.productCount ?? 0)}</b>
                 </td>
                 <td className="cell-center">
-                  <button type="button" className="icon-action" aria-label="فتح المستودع" onClick={() => navigate(`/warehouses/${warehouse.id}`)}>
-                    <Icon name="arrow" />
-                  </button>
+                  <span className="row-actions">
+                    <button type="button" className="icon-action" aria-label="فتح المستودع" onClick={() => navigate(`/warehouses/${warehouse.id}`)}>
+                      <Icon name="arrow" />
+                    </button>
+                    <button type="button" className="icon-action danger-action" aria-label={`حذف ${warehouse.name}`} onClick={() => removeWarehouse(warehouse)}>
+                      <Icon name="trash" />
+                    </button>
+                  </span>
                 </td>
               </tr>
             ))}

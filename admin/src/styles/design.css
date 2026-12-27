@@ -3636,6 +3636,15 @@
   height: 34px;
   font-size: 8px;
 }
+.catalog-product-form .product-description-field {
+  grid-column: 1 / -1;
+}
+.catalog-product-form .product-description-field textarea {
+  min-height: 120px;
+  padding: 8px;
+  resize: vertical;
+  line-height: 1.5;
+}
 .catalog-uploader {
   min-height: 118px;
 }

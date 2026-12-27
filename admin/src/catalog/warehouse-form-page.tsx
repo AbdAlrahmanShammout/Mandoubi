@@ -1,9 +1,10 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { createWarehouse, getWarehouse, listWarehouseProducts, updateWarehouse } from '@/api/admin-api-client';
+import { createWarehouse, deleteWarehouse, getWarehouse, listWarehouseProducts, updateWarehouse } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import { SectionTitle } from '@/components/section-title';
@@ -16,6 +17,7 @@ import { CatalogPage } from '@/shell/catalog-page';
 export function WarehouseFormPage(): ReactElement {
   const params = useParams();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const isCreate = params.warehouseId === undefined;
   const warehouseId = Number(params.warehouseId);
   const warehouse = useLoad(isCreate ? 'new-warehouse' : `warehouse-${warehouseId}`, () => (isCreate ? Promise.resolve(null) : getWarehouse(warehouseId)), describeAdminError);
@@ -41,6 +43,24 @@ export function WarehouseFormPage(): ReactElement {
       .catch((error: unknown) => setErrorMessage(describeAdminError(error)))
       .finally(() => setIsSaving(false));
   };
+  const removeWarehouse = (): void => {
+    void confirm({
+      title: `حذف ${currentName || 'المستودع'}؟`,
+      body: 'يُحذف المستودع إذا لم يكن فيه منتجات ولم يرتبط بأي فاتورة.',
+      confirmLabel: 'حذف',
+      danger: true,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await deleteWarehouse(warehouseId);
+        navigate('/warehouses');
+      } catch (error) {
+        setErrorMessage(describeAdminError(error));
+      }
+    });
+  };
   return (
     <CatalogPage crumb="الكتالوج / المستودعات" title={isCreate ? 'إضافة مستودع' : currentName || 'المستودع'} description="إنشاء المستودع وتعديل بياناته وعرض منتجاته." actionTo="/warehouses" actionKind="back">
       <PageBanner message={warehouse.errorMessage || products.errorMessage || errorMessage} onRetry={warehouse.reload} />
@@ -63,8 +83,13 @@ export function WarehouseFormPage(): ReactElement {
             <button type="submit" className="ds-btn ds-primary" disabled={isSaving}>
               حفظ المستودع
             </button>
+            {!isCreate && (
+              <button type="button" className="ds-btn ds-danger" disabled={isSaving} onClick={removeWarehouse}>
+                حذف المستودع
+              </button>
+            )}
           </div>
-          <p>لا تتوفر إجراءات تعطيل أو حذف للمستودع.</p>
+          <p>يمكن حذف المستودع إذا لم يكن فيه منتجات ولم يرتبط بأي فاتورة.</p>
         </form>
         {!isCreate && (
           <section className="catalog-table-card entity-products">

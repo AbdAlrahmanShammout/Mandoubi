@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { createManufacturer, getManufacturer, renameManufacturer, updateManufacturerStatus } from '@/api/admin-api-client';
+import { createManufacturer, deleteManufacturer, getManufacturer, renameManufacturer, updateManufacturerStatus } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { Badge } from '@/components/badge';
@@ -60,6 +60,24 @@ export function ManufacturerFormPage(): ReactElement {
       }
     });
   };
+  const removeManufacturer = (): void => {
+    void confirm({
+      title: `حذف ${currentName || 'الشركة'}؟`,
+      body: 'تُحذف الشركة إذا لم يكن لها أي منتج.',
+      confirmLabel: 'حذف',
+      danger: true,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await deleteManufacturer(manufacturerId);
+        navigate('/manufacturers');
+      } catch (error) {
+        setErrorMessage(describeAdminError(error));
+      }
+    });
+  };
   return (
     <CatalogPage crumb="الكتالوج / الشركات المصنعة" title={isCreate ? 'إضافة شركة' : currentName || 'الشركة المصنعة'} description="إنشاء الشركة أو تعديل اسمها وحالتها." actionTo="/manufacturers" actionKind="back">
       <PageBanner message={loaded.errorMessage || errorMessage} onRetry={loaded.reload} />
@@ -86,8 +104,13 @@ export function ManufacturerFormPage(): ReactElement {
           <button type="submit" className="ds-btn ds-primary" disabled={isSaving}>
             {isCreate ? 'حفظ الشركة' : 'حفظ الاسم'}
           </button>
+          {!isCreate && (
+            <button type="button" className="ds-btn ds-danger" disabled={isSaving} onClick={removeManufacturer}>
+              حذف الشركة
+            </button>
+          )}
         </div>
-        <p>إيقاف الشركة يمنع اختيارها لمنتج جديد. لا يوجد إجراء حذف.</p>
+        <p>إيقاف الشركة يمنع اختيارها لمنتج جديد. يمكن حذفها إذا لم يكن لها أي منتج.</p>
       </form>
     </CatalogPage>
   );

@@ -26,6 +26,7 @@ export class ProductMapper {
       barcode: payload.barcode,
       manufacturerId: payload.manufacturerId,
       activeIngredient: payload.activeIngredient,
+      description: payload.description,
       imageUrl: payload.imageUrl,
       minimumOrderQuantity: payload.minimumOrderQuantity,
       maximumOrderQuantity: payload.maximumOrderQuantity,

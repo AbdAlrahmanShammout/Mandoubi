@@ -13,6 +13,7 @@ export interface PharmacyProductView {
   readonly barcode: string;
   readonly manufacturerName: string;
   readonly activeIngredient: string;
+  readonly description: string;
   readonly imageUrl: string | null;
   readonly category: ProductCategory;
   readonly availability: ProductAvailability;
@@ -50,6 +51,7 @@ export function toPharmacyProductView(product: ProductEntity): PharmacyProductVi
     barcode: product.barcode,
     manufacturerName: product.manufacturer.name,
     activeIngredient: product.activeIngredient,
+    description: product.description,
     imageUrl: product.imageUrl,
     category: product.category,
     availability: product.availability,

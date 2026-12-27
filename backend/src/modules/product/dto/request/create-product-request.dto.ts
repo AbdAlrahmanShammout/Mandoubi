@@ -29,6 +29,11 @@ export class CreateProductRequestDto {
   @MinLength(2)
   @MaxLength(200)
   activeIngredient!: string;
+  @ApiPropertyOptional({ description: 'Product description. Empty when none is supplied.', example: 'الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  description?: string;
   @ApiPropertyOptional({ description: 'Product image address', example: 'https://cdn.example.com/paracetamol.png' })
   @IsOptional()
   @IsString()

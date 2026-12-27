@@ -122,6 +122,11 @@ export class ProductStockPrismaRepository extends ProductStockRepository {
     `;
     return updated === 1;
   }
+  /** Removes every warehouse link of one product. */
+  async deleteByProductId(productId: number, context?: TransactionContext): Promise<void> {
+    const client = resolvePrismaClient(this.prisma, context);
+    await client.productStock.deleteMany({ where: { productId } });
+  }
   /** Adds physical quantity returned from the warehouse stored on the invoice. */
   async restock(input: ReserveProductStockRepoInput, context?: TransactionContext): Promise<boolean> {
     const client = resolvePrismaClient(this.prisma, context);

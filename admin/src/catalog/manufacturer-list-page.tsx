@@ -1,6 +1,6 @@
 import { useDeferredValue, useState, type ReactElement } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { searchManufacturers, updateManufacturerStatus } from '@/api/admin-api-client';
+import { deleteManufacturer, searchManufacturers, updateManufacturerStatus } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ManufacturerRecord } from '@/api/api-types';
 import { DEFAULT_PAGE_SIZE, Pagination, ServerSearch } from '@/catalog/list-controls';
@@ -71,6 +71,25 @@ export function ManufacturerListPage(): ReactElement {
       }
     });
   };
+  const removeManufacturer = (manufacturer: ManufacturerRecord): void => {
+    void confirm({
+      title: `حذف ${manufacturer.name}؟`,
+      body: 'تُحذف الشركة إذا لم يكن لها أي منتج.',
+      confirmLabel: 'حذف',
+      danger: true,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await deleteManufacturer(manufacturer.id);
+        setActionError('');
+        reload();
+      } catch (error) {
+        setActionError(describeAdminError(error));
+      }
+    });
+  };
   return (
     <CatalogPage crumb="الكتالوج / الشركات المصنعة" title="الشركات المصنعة" description="الأسماء المتاحة لاختيارها في بيانات المنتجات." actionLabel="إضافة شركة" actionTo="/manufacturers/new">
       <PageBanner message={errorMessage || actionError} onRetry={reload} />
@@ -129,9 +148,14 @@ export function ManufacturerListPage(): ReactElement {
                   />
                 </td>
                 <td className="cell-center">
-                  <button type="button" className="icon-action" aria-label="فتح الشركة" onClick={() => navigate(`/manufacturers/${manufacturer.id}`)}>
-                    <Icon name="arrow" />
-                  </button>
+                  <span className="row-actions">
+                    <button type="button" className="icon-action" aria-label="فتح الشركة" onClick={() => navigate(`/manufacturers/${manufacturer.id}`)}>
+                      <Icon name="arrow" />
+                    </button>
+                    <button type="button" className="icon-action danger-action" aria-label={`حذف ${manufacturer.name}`} onClick={() => removeManufacturer(manufacturer)}>
+                      <Icon name="trash" />
+                    </button>
+                  </span>
                 </td>
               </tr>
             ))}

@@ -43,6 +43,7 @@ function productWith(input: { readonly invoiceCurrency: InvoiceCurrency; readonl
     barcode: '6281000000001',
     manufacturerId: 3,
     activeIngredient: 'Paracetamol',
+    description: 'الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص',
     imageUrl: null,
     minimumOrderQuantity: 1,
     maximumOrderQuantity: 20,

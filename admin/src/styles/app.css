@@ -812,6 +812,18 @@ a.icon-action {
   font-size: 15px;
 }
 
+.admin-app .catalog-product-form .product-description-field {
+  grid-column: 1 / -1;
+}
+
+.admin-app .catalog-product-form .product-description-field textarea {
+  height: auto;
+  min-height: 168px;
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
 .admin-app .form-intro p,
 .admin-app .secure-note,
 .admin-app .mini-label {
@@ -2410,6 +2422,21 @@ a.status-switch {
 
 .admin-app .invoice-line-delete {
   color: #a7413a;
+}
+
+.admin-app .row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.admin-app .icon-action.danger-action {
+  color: #a7413a;
+}
+
+.admin-app .icon-action.danger-action svg {
+  transform: none;
 }
 
 .admin-app .invoice-notes-readonly {

@@ -32,6 +32,11 @@ export class UpdateProductRequestDto {
   @MinLength(2)
   @MaxLength(200)
   activeIngredient?: string;
+  @ApiPropertyOptional({ description: 'Product description. Empty clears it.', example: 'الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  description?: string;
   @ApiPropertyOptional({ description: 'Product image address. Null clears it.', example: 'https://cdn.example.com/paracetamol.png', nullable: true })
   @IsOptional()
   @ValidateIf((_, value: unknown) => value !== null)

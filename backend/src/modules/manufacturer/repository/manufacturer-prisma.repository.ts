@@ -122,6 +122,17 @@ export class ManufacturerPrismaRepository extends ManufacturerRepository {
     const productCount = await this.countProducts([result.id]);
     return ManufacturerMapper.toEntity(result, productCount.get(result.id) ?? 0);
   }
+  /** Counts products that still belong to this manufacturer. */
+  async countLinkedProducts(manufacturerId: number, context?: TransactionContext): Promise<number> {
+    const client = resolvePrismaClient(this.prisma, context);
+    return client.product.count({ where: { manufacturerId } });
+  }
+  /** Removes one manufacturer that has not been removed. */
+  async delete(id: number, context?: TransactionContext): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const deleted = await client.manufacturer.deleteMany({ where: { id, deletedAt: null } });
+    return deleted.count === 1;
+  }
   /**
    * Loads the requested manufacturers and keeps the id order from the count query.
    */

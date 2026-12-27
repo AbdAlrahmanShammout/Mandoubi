@@ -53,6 +53,18 @@ export function describeAdminError(error: unknown): string {
   if (error.code === 'MANUFACTURER_INACTIVE') {
     return 'الشركة المصنعة متوقفة ولا يمكن اختيارها.';
   }
+  if (error.code === 'PRODUCT_HAS_INVOICES') {
+    return 'يوجد فواتير لهذا المنتج، لا يمكن حذفه.';
+  }
+  if (error.code === 'MANUFACTURER_HAS_PRODUCTS') {
+    return 'يوجد منتجات لهذه الشركة المصنعة، لا يمكن حذفها.';
+  }
+  if (error.code === 'WAREHOUSE_HAS_PRODUCTS') {
+    return 'يوجد منتجات في هذا المستودع، لا يمكن حذفه.';
+  }
+  if (error.code === 'WAREHOUSE_HAS_INVOICES') {
+    return 'يوجد فواتير مرتبطة بهذا المستودع، لا يمكن حذفه.';
+  }
   if (error.code === 'RESERVED_STOCK_LOCKED') {
     return 'الكمية الفعلية لا يمكن أن تكون أقل من الكمية المحجوزة.';
   }

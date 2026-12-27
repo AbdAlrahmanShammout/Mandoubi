@@ -8,6 +8,7 @@ class CatalogProduct {
     required this.barcode,
     required this.manufacturerName,
     required this.activeIngredient,
+    this.description = '',
     required this.imageUrl,
     required this.category,
     required this.availability,
@@ -31,6 +32,7 @@ class CatalogProduct {
   final String barcode;
   final String manufacturerName;
   final String activeIngredient;
+  final String description;
   final String? imageUrl;
   final ProductCategory category;
   final ProductAvailability availability;

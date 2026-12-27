@@ -215,6 +215,7 @@ model Product {
   manufacturerId       Int                 @map("manufacturer_id")
   manufacturer         Manufacturer        @relation(fields: [manufacturerId], references: [id])
   activeIngredient     String              @map("active_ingredient")
+  description          String              @default("") @db.Text
   imageUrl             String?             @map("image_url")
   minimumOrderQuantity Int                 @map("minimum_order_quantity")
   maximumOrderQuantity Int                 @map("maximum_order_quantity")

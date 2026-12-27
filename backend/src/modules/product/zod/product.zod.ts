@@ -13,6 +13,7 @@ export const ProductZodSchema = BaseZodSchema.extend({
   barcode: z.string(),
   manufacturerId: z.number(),
   activeIngredient: z.string(),
+  description: z.string(),
   imageUrl: z.string().nullable(),
   minimumOrderQuantity: z.number(),
   maximumOrderQuantity: z.number(),

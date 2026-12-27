@@ -69,6 +69,21 @@ class CatalogProductDetail extends StatelessWidget {
             color: AppColors.textSecondary,
           ),
         ),
+        if (product.description.trim().isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpacing.inset),
+            decoration: PharmacySurfaces.card(),
+            child: Text(
+              product.description,
+              style: AppTypeScale.bodyStyle.copyWith(
+                color: AppColors.textSecondary,
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(AppSpacing.inset),

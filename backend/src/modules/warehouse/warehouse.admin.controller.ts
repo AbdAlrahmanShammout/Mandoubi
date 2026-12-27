@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '@/common/decorators/route/roles.decorator';
 import { RolesGuard } from '@/common/guards/roles.guard';
@@ -71,5 +71,14 @@ export class WarehouseAdminController {
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateWarehouseRequestDto): Promise<WarehouseResponse> {
     const warehouse = await this.warehouseService.updateWarehouse({ id, ...body });
     return new WarehouseResponse(warehouse);
+  }
+  /**
+   * Deletes a warehouse that has no stored products and no invoice lines.
+   */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete a warehouse' })
+  async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.warehouseService.deleteWarehouse(id);
   }
 }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { InvalidStateException } from '@/common/exceptions/invalid-state.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { Page, normalizePage } from '@/common/paging/page';
 import { UpdateManufacturerRepoInput, UpdateManufacturerStatusRepoInput } from '@/modules/manufacturer/defs/manufacturer-repository.defs';
@@ -61,5 +62,19 @@ export class ManufacturerService {
       throw new ResourceNotFoundException('Manufacturer', input.id);
     }
     return manufacturer;
+  }
+  /**
+   * Deletes a manufacturer that has no products.
+   */
+  async deleteManufacturer(id: number): Promise<void> {
+    await this.getManufacturerById(id);
+    const productCount = await this.manufacturerRepository.countLinkedProducts(id);
+    if (productCount > 0) {
+      throw new InvalidStateException({ message: 'This manufacturer has products and cannot be deleted', code: 'MANUFACTURER_HAS_PRODUCTS' });
+    }
+    const deleted = await this.manufacturerRepository.delete(id);
+    if (!deleted) {
+      throw new ResourceNotFoundException('Manufacturer', id);
+    }
   }
 }

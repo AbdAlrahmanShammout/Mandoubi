@@ -31,6 +31,66 @@
         ]
       }
     },
+    "/admin/auth/refresh": {
+      "post": {
+        "operationId": "AdminAuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Refresh an administrator session",
+        "tags": [
+          "Admin auth"
+        ]
+      }
+    },
+    "/admin/auth/sign-out": {
+      "post": {
+        "operationId": "AdminAuthController_signOut",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out this administrator browser",
+        "tags": [
+          "Admin auth"
+        ]
+      }
+    },
     "/admin/auth/me": {
       "get": {
         "operationId": "AdminAuthController_getMe",
@@ -48,6 +108,170 @@
         "summary": "Read the signed-in administrator",
         "tags": [
           "Admin auth"
+        ]
+      }
+    },
+    "/admin/areas": {
+      "get": {
+        "operationId": "AreaAdminController_listAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List areas",
+        "tags": [
+          "Admin areas"
+        ]
+      }
+    },
+    "/admin/governorates/{governorateId}/areas": {
+      "get": {
+        "operationId": "AreaAdminController_listByGovernorate",
+        "parameters": [
+          {
+            "name": "governorateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List areas in a governorate",
+        "tags": [
+          "Admin areas"
+        ]
+      },
+      "post": {
+        "operationId": "AreaAdminController_create",
+        "parameters": [
+          {
+            "name": "governorateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaNameRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an area",
+        "tags": [
+          "Admin areas"
+        ]
+      }
+    },
+    "/admin/areas/{id}": {
+      "patch": {
+        "operationId": "AreaAdminController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaNameRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename an area",
+        "tags": [
+          "Admin areas"
+        ]
+      }
+    },
+    "/admin/areas/{id}/deletion": {
+      "post": {
+        "operationId": "AreaAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAreaRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an area",
+        "tags": [
+          "Admin areas"
         ]
       }
     },
@@ -116,7 +340,7 @@
             "bearer": []
           }
         ],
-        "summary": "Assign an invoice to a driver",
+        "summary": "Assign an order to a driver",
         "tags": [
           "Admin deliveries"
         ]
@@ -150,6 +374,116 @@
         "tags": [
           "Admin drivers"
         ]
+      },
+      "get": {
+        "operationId": "DriverAdminController_search",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "DISABLED",
+                "PENDING",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "ledger",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HOLDS",
+                "WITHOUT_TRIPS"
+              ]
+            }
+          },
+          {
+            "name": "activity",
+            "required": false,
+            "in": "query",
+            "description": "Include trip counts and both-currency cash totals for each row.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "mobileNumber",
+                "status"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search driver accounts",
+        "tags": [
+          "Admin drivers"
+        ]
       }
     },
     "/admin/drivers/{id}": {
@@ -176,6 +510,43 @@
           }
         ],
         "summary": "Read a driver account",
+        "tags": [
+          "Admin drivers"
+        ]
+      },
+      "patch": {
+        "operationId": "DriverAdminController_updateProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDriverProfileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a driver profile",
         "tags": [
           "Admin drivers"
         ]
@@ -327,6 +698,132 @@
         ]
       }
     },
+    "/admin/governorates": {
+      "post": {
+        "operationId": "GovernorateAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernorateNameRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a governorate",
+        "tags": [
+          "Admin governorates"
+        ]
+      },
+      "get": {
+        "operationId": "GovernorateAdminController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List governorates",
+        "tags": [
+          "Admin governorates"
+        ]
+      }
+    },
+    "/admin/governorates/{id}": {
+      "patch": {
+        "operationId": "GovernorateAdminController_rename",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernorateNameRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Rename a governorate",
+        "tags": [
+          "Admin governorates"
+        ]
+      }
+    },
+    "/admin/governorates/{id}/deletion": {
+      "post": {
+        "operationId": "GovernorateAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteGovernorateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a governorate",
+        "tags": [
+          "Admin governorates"
+        ]
+      }
+    },
     "/admin/invoices/{id}": {
       "get": {
         "operationId": "InvoiceAdminController_getInvoice",
@@ -356,6 +853,88 @@
         ]
       }
     },
+    "/admin/invoices/{id}/items/{itemId}": {
+      "patch": {
+        "operationId": "InvoiceAdminController_updateItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInvoiceItemRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a pending invoice line quantity",
+        "tags": [
+          "Admin invoices"
+        ]
+      },
+      "delete": {
+        "operationId": "InvoiceAdminController_removeItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a pending invoice line",
+        "tags": [
+          "Admin invoices"
+        ]
+      }
+    },
     "/admin/invoices/{id}/approve": {
       "post": {
         "operationId": "InvoiceAdminController_approve",
@@ -369,6 +948,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveInvoiceRequestDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -455,7 +1044,76 @@
       },
       "get": {
         "operationId": "ManufacturerAdminController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "DISABLED"
+              ]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "productCount",
+                "status"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -466,7 +1124,7 @@
             "bearer": []
           }
         ],
-        "summary": "List manufacturers",
+        "summary": "Search manufacturers",
         "tags": [
           "Admin manufacturers"
         ]
@@ -536,6 +1194,33 @@
         "tags": [
           "Admin manufacturers"
         ]
+      },
+      "delete": {
+        "operationId": "ManufacturerAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a manufacturer",
+        "tags": [
+          "Admin manufacturers"
+        ]
       }
     },
     "/admin/manufacturers/{id}/status": {
@@ -577,9 +1262,9 @@
         ]
       }
     },
-    "/admin/notifications": {
+    "/admin/notifications/unread-count": {
       "get": {
-        "operationId": "NotificationAdminController_list",
+        "operationId": "NotificationAdminController_countUnread",
         "parameters": [],
         "responses": {
           "200": {
@@ -591,7 +1276,134 @@
             "bearer": []
           }
         ],
+        "summary": "Count unread admin notifications",
+        "tags": [
+          "Admin notifications"
+        ]
+      }
+    },
+    "/admin/notifications": {
+      "get": {
+        "operationId": "NotificationAdminController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ORDER_SUBMITTED",
+                "INVOICE_APPROVED",
+                "INVOICE_REJECTED",
+                "INVOICE_ASSIGNED",
+                "DELIVERY_UPDATED",
+                "PAYMENT_RECORDED",
+                "AMOUNT_DUE"
+              ]
+            }
+          },
+          {
+            "name": "read",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "READ",
+                "UNREAD"
+              ]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "kind",
+                "createdAt",
+                "read"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "List admin notifications",
+        "tags": [
+          "Admin notifications"
+        ]
+      }
+    },
+    "/admin/notifications/read": {
+      "post": {
+        "operationId": "NotificationAdminController_markAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark every admin notification as read",
         "tags": [
           "Admin notifications"
         ]
@@ -629,7 +1441,102 @@
     "/admin/orders": {
       "get": {
         "operationId": "OrderAdminController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "REJECTED",
+                "READY",
+                "ASSIGNED",
+                "COMPLETED",
+                "INCOMPLETE"
+              ]
+            }
+          },
+          {
+            "name": "createdFrom",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive start of the order day",
+            "schema": {
+              "example": "2026-11-07T21:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdTo",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive end of the order day",
+            "schema": {
+              "example": "2026-11-08T20:59:59.999Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "id",
+                "pharmacy",
+                "createdAt",
+                "invoiceCount",
+                "status"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -640,7 +1547,7 @@
             "bearer": []
           }
         ],
-        "summary": "List orders for review",
+        "summary": "Search orders for review",
         "tags": [
           "Admin orders"
         ]
@@ -672,6 +1579,54 @@
         "summary": "Read an order for review",
         "tags": [
           "Admin orders"
+        ]
+      }
+    },
+    "/admin/order-minimum": {
+      "get": {
+        "operationId": "OrderMinimumAdminController_getMinimum",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read the invoice minimums",
+        "tags": [
+          "Admin order minimum"
+        ]
+      },
+      "put": {
+        "operationId": "OrderMinimumAdminController_replace",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceOrderMinimumRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the invoice minimums",
+        "tags": [
+          "Admin order minimum"
         ]
       }
     },
@@ -733,6 +1688,117 @@
         "tags": [
           "Admin pharmacies"
         ]
+      },
+      "get": {
+        "operationId": "PharmacyAdminController_search",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "DISABLED",
+                "PENDING",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "ledger",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OWES",
+                "WITHOUT_ORDERS"
+              ]
+            }
+          },
+          {
+            "name": "activity",
+            "required": false,
+            "in": "query",
+            "description": "Include order counts and both-currency balances for each row.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "address",
+                "mobileNumber",
+                "status"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search pharmacy accounts",
+        "tags": [
+          "Admin pharmacies"
+        ]
       }
     },
     "/admin/pharmacies/{id}": {
@@ -759,6 +1825,82 @@
           }
         ],
         "summary": "Read a pharmacy account",
+        "tags": [
+          "Admin pharmacies"
+        ]
+      },
+      "patch": {
+        "operationId": "PharmacyAdminController_updateProfile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePharmacyProfileRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a pharmacy profile",
+        "tags": [
+          "Admin pharmacies"
+        ]
+      }
+    },
+    "/admin/pharmacies/{id}/review": {
+      "post": {
+        "operationId": "PharmacyAdminController_review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewPharmacyAccountRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Approve or reject a pharmacy application",
         "tags": [
           "Admin pharmacies"
         ]
@@ -863,7 +2005,151 @@
       },
       "get": {
         "operationId": "ProductAdminController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NATIONAL_MEDICINE",
+                "FOREIGN_MEDICINE",
+                "ACCESSORY"
+              ]
+            }
+          },
+          {
+            "name": "availability",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "AVAILABLE",
+                "UNAVAILABLE"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "DISABLED"
+              ]
+            }
+          },
+          {
+            "name": "manufacturerId",
+            "required": false,
+            "in": "query",
+            "description": "Keeps products of one manufacturer.",
+            "schema": {
+              "example": 4,
+              "type": "number"
+            }
+          },
+          {
+            "name": "primaryWarehouseId",
+            "required": false,
+            "in": "query",
+            "description": "Keeps products whose primary warehouse is this one.",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "availableAbove",
+            "required": false,
+            "in": "query",
+            "description": "Keeps products whose available primary-warehouse quantity is greater than this number.",
+            "schema": {
+              "example": 5,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offer",
+            "required": false,
+            "in": "query",
+            "description": "ACTIVE keeps products on offer. NONE keeps products without an offer.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "NONE"
+              ]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "barcode",
+                "manufacturer",
+                "category",
+                "availability",
+                "status",
+                "pharmacyPrice",
+                "warehouse",
+                "availableQuantity",
+                "offer"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -874,7 +2160,37 @@
             "bearer": []
           }
         ],
-        "summary": "List products",
+        "summary": "Search products",
+        "tags": [
+          "Admin products"
+        ]
+      }
+    },
+    "/admin/products/by-ids": {
+      "post": {
+        "operationId": "ProductAdminController_listByIds",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListProductsByIdsRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read products by id",
         "tags": [
           "Admin products"
         ]
@@ -941,6 +2257,33 @@
           }
         ],
         "summary": "Update a product",
+        "tags": [
+          "Admin products"
+        ]
+      },
+      "delete": {
+        "operationId": "ProductAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a product",
         "tags": [
           "Admin products"
         ]
@@ -1395,6 +2738,93 @@
         ]
       }
     },
+    "/admin/admins": {
+      "get": {
+        "operationId": "UserAdminController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List administrator accounts",
+        "tags": [
+          "Admin accounts"
+        ]
+      },
+      "post": {
+        "operationId": "UserAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAdminAccountRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an administrator account",
+        "tags": [
+          "Admin accounts"
+        ]
+      }
+    },
+    "/admin/admins/{id}/status": {
+      "patch": {
+        "operationId": "UserAdminController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAdminStatusRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change an administrator account status",
+        "tags": [
+          "Admin accounts"
+        ]
+      }
+    },
     "/admin/warehouses": {
       "post": {
         "operationId": "WarehouseAdminController_create",
@@ -1426,7 +2856,64 @@
       },
       "get": {
         "operationId": "WarehouseAdminController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "address",
+                "productCount"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -1437,7 +2924,7 @@
             "bearer": []
           }
         ],
-        "summary": "List warehouses",
+        "summary": "Search warehouses",
         "tags": [
           "Admin warehouses"
         ]
@@ -1504,6 +2991,33 @@
           }
         ],
         "summary": "Update a warehouse",
+        "tags": [
+          "Admin warehouses"
+        ]
+      },
+      "delete": {
+        "operationId": "WarehouseAdminController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a warehouse",
         "tags": [
           "Admin warehouses"
         ]
@@ -1577,22 +3091,59 @@
           "password"
         ]
       },
+      "RefreshTokenRequestDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque refresh token from the previous sign-in or refresh",
+            "minLength": 20,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "AreaNameRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Area name",
+            "example": "المزة"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "DeleteAreaRequestDto": {
+        "type": "object",
+        "properties": {
+          "replacementAreaId": {
+            "type": "number",
+            "description": "Area that receives the pharmacies",
+            "example": 4
+          }
+        }
+      },
       "AssignDeliveryRequestDto": {
         "type": "object",
         "properties": {
-          "invoiceId": {
+          "orderId": {
             "type": "number",
-            "description": "Approved invoice to assign",
+            "description": "Order to assign after every invoice is approved or rejected",
             "example": 1
           },
           "driverId": {
             "type": "number",
-            "description": "Driver who receives the invoice",
+            "description": "Driver who receives the order",
             "example": 1
           }
         },
         "required": [
-          "invoiceId",
+          "orderId",
           "driverId"
         ]
       },
@@ -1621,6 +3172,31 @@
           "name",
           "mobileNumber",
           "password"
+        ]
+      },
+      "UpdateDriverProfileRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Driver display name",
+            "example": "Ahmad Ali"
+          },
+          "mobileNumber": {
+            "type": "string",
+            "description": "Driver sign-in mobile number",
+            "example": "0999765432"
+          },
+          "password": {
+            "type": "string",
+            "description": "Replacement sign-in password. Omit to keep the current password.",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "name",
+          "mobileNumber"
         ]
       },
       "UpdateDriverStatusRequestDto": {
@@ -1699,6 +3275,57 @@
           "usdToSyp"
         ]
       },
+      "GovernorateNameRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Governorate name",
+            "example": "دمشق"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "DeleteGovernorateRequestDto": {
+        "type": "object",
+        "properties": {
+          "replacementGovernorateId": {
+            "type": "number",
+            "description": "Governorate that receives the pharmacies",
+            "example": 2
+          },
+          "replacementAreaId": {
+            "type": "number",
+            "description": "Area inside the replacement governorate",
+            "example": 4
+          }
+        }
+      },
+      "UpdateInvoiceItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "paidQuantity": {
+            "type": "number",
+            "description": "Paid quantity after review",
+            "example": 6
+          }
+        },
+        "required": [
+          "paidQuantity"
+        ]
+      },
+      "ApproveInvoiceRequestDto": {
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "description": "Reason for changing the invoice before approval",
+            "example": "الكمية المتاحة أقل من المطلوب"
+          }
+        }
+      },
       "RejectInvoiceRequestDto": {
         "type": "object",
         "properties": {
@@ -1755,6 +3382,51 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "ReplaceOrderMinimumItemRequestDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Invoice category these floors belong to",
+            "enum": [
+              "NATIONAL_MEDICINE",
+              "FOREIGN_MEDICINE",
+              "ACCESSORY"
+            ],
+            "example": "NATIONAL_MEDICINE"
+          },
+          "minimumSyp": {
+            "type": "string",
+            "description": "Syrian-pound floor. The invoice may be sent when its pound total is above this.",
+            "example": "100000"
+          },
+          "minimumUsd": {
+            "type": "string",
+            "description": "US-dollar floor. The invoice may be sent when its dollar total is above this.",
+            "example": "10"
+          }
+        },
+        "required": [
+          "category",
+          "minimumSyp",
+          "minimumUsd"
+        ]
+      },
+      "ReplaceOrderMinimumRequestDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "One floor pair for each invoice category",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReplaceOrderMinimumItemRequestDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "RecordReceiptRequestDto": {
@@ -1818,17 +3490,32 @@
           "name": {
             "type": "string",
             "description": "Pharmacy display name",
-            "example": "Al Shifa Pharmacy"
+            "example": "صيدلية الشفاء"
+          },
+          "licenseHolderName": {
+            "type": "string",
+            "description": "Name of the license holder",
+            "example": "أحمد علي"
           },
           "mobileNumber": {
             "type": "string",
             "description": "Pharmacy sign-in mobile number",
             "example": "0999123456"
           },
-          "address": {
+          "governorateId": {
+            "type": "number",
+            "description": "Governorate id",
+            "example": 1
+          },
+          "areaId": {
+            "type": "number",
+            "description": "Area id inside the governorate",
+            "example": 11
+          },
+          "addressDetail": {
             "type": "string",
-            "description": "Delivery address",
-            "example": "Baghdad Street, Damascus"
+            "description": "Street and building detail",
+            "example": "بناء الشام، طابق ٢، شارع بغداد"
           },
           "password": {
             "type": "string",
@@ -1840,9 +3527,82 @@
         },
         "required": [
           "name",
+          "licenseHolderName",
           "mobileNumber",
-          "address",
+          "governorateId",
+          "areaId",
+          "addressDetail",
           "password"
+        ]
+      },
+      "ReviewPharmacyAccountRequestDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "description": "Approve or reject the application",
+            "enum": [
+              "APPROVE",
+              "REJECT"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Required when the decision is REJECT",
+            "example": "الرخصة غير واضحة"
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "UpdatePharmacyProfileRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Pharmacy display name",
+            "example": "صيدلية الشفاء"
+          },
+          "licenseHolderName": {
+            "type": "string",
+            "description": "Name of the license holder",
+            "example": "أحمد علي"
+          },
+          "mobileNumber": {
+            "type": "string",
+            "description": "Pharmacy sign-in mobile number",
+            "example": "0999123456"
+          },
+          "governorateId": {
+            "type": "number",
+            "description": "Governorate id",
+            "example": 1
+          },
+          "areaId": {
+            "type": "number",
+            "description": "Area id inside the governorate",
+            "example": 11
+          },
+          "addressDetail": {
+            "type": "string",
+            "description": "Street and building detail",
+            "example": "بناء الشام، طابق ٢، شارع بغداد"
+          },
+          "password": {
+            "type": "string",
+            "description": "Replacement sign-in password. Omit to keep the current password.",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "name",
+          "licenseHolderName",
+          "mobileNumber",
+          "governorateId",
+          "areaId",
+          "addressDetail"
         ]
       },
       "UpdatePharmacyStatusRequestDto": {
@@ -1896,7 +3656,7 @@
           },
           "barcode": {
             "type": "string",
-            "description": "Product barcode",
+            "description": "Product barcode. Empty when the product has none.",
             "example": "6281000000001"
           },
           "manufacturerId": {
@@ -1908,6 +3668,11 @@
             "type": "string",
             "description": "Active ingredient",
             "example": "Paracetamol"
+          },
+          "description": {
+            "type": "string",
+            "description": "Product description. Empty when none is supplied.",
+            "example": "الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص"
           },
           "imageUrl": {
             "type": "string",
@@ -1930,24 +3695,28 @@
             "example": 5
           },
           "pharmacyPriceUsd": {
-            "type": "string",
-            "description": "Pharmacy selling price in US dollars",
-            "example": "2.50"
+            "type": "object",
+            "description": "Pharmacy selling price in US dollars. Required when the invoice currency is USD, or when Syrian-pound prices are calculated from the rate.",
+            "example": "2.50",
+            "nullable": true
           },
           "pharmacyPriceSyp": {
-            "type": "string",
-            "description": "Pharmacy selling price in Syrian pounds. Required when calculation is off.",
-            "example": "40000"
+            "type": "object",
+            "description": "Pharmacy selling price in Syrian pounds. Required when the invoice currency is SYP and calculation is off.",
+            "example": "40000",
+            "nullable": true
           },
           "consumerPriceUsd": {
-            "type": "string",
-            "description": "Suggested consumer price in US dollars",
-            "example": "3.00"
+            "type": "object",
+            "description": "Suggested consumer price in US dollars. Required when the invoice currency is USD, or when Syrian-pound prices are calculated from the rate.",
+            "example": "3.00",
+            "nullable": true
           },
           "consumerPriceSyp": {
-            "type": "string",
-            "description": "Suggested consumer price in Syrian pounds. Required when calculation is off.",
-            "example": "50000"
+            "type": "object",
+            "description": "Suggested consumer price in Syrian pounds. Required when the invoice currency is SYP and calculation is off.",
+            "example": "50000",
+            "nullable": true
           },
           "calculateSypFromRate": {
             "type": "boolean",
@@ -2008,16 +3777,33 @@
         },
         "required": [
           "name",
-          "barcode",
           "manufacturerId",
           "activeIngredient",
           "minimumOrderQuantity",
           "maximumOrderQuantity",
           "lowQuantityThreshold",
-          "pharmacyPriceUsd",
-          "consumerPriceUsd",
           "category",
           "stocks"
+        ]
+      },
+      "ListProductsByIdsRequestDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "Product ids to load",
+            "example": [
+              1,
+              2
+            ],
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "ids"
         ]
       },
       "UpdateProductRequestDto": {
@@ -2030,7 +3816,7 @@
           },
           "barcode": {
             "type": "string",
-            "description": "Product barcode",
+            "description": "Product barcode. Empty clears it.",
             "example": "6281000000001"
           },
           "manufacturerId": {
@@ -2042,6 +3828,11 @@
             "type": "string",
             "description": "Active ingredient",
             "example": "Paracetamol"
+          },
+          "description": {
+            "type": "string",
+            "description": "Product description. Empty clears it.",
+            "example": "الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص"
           },
           "imageUrl": {
             "type": "object",
@@ -2083,24 +3874,28 @@
             "example": "ACTIVE"
           },
           "pharmacyPriceUsd": {
-            "type": "string",
-            "description": "Pharmacy selling price in US dollars",
-            "example": "2.50"
+            "type": "object",
+            "description": "Pharmacy selling price in US dollars. Null clears it.",
+            "example": "2.50",
+            "nullable": true
           },
           "pharmacyPriceSyp": {
-            "type": "string",
-            "description": "Pharmacy selling price in Syrian pounds",
-            "example": "40000"
+            "type": "object",
+            "description": "Pharmacy selling price in Syrian pounds. Null clears it.",
+            "example": "40000",
+            "nullable": true
           },
           "consumerPriceUsd": {
-            "type": "string",
-            "description": "Suggested consumer price in US dollars",
-            "example": "3.00"
+            "type": "object",
+            "description": "Suggested consumer price in US dollars. Null clears it.",
+            "example": "3.00",
+            "nullable": true
           },
           "consumerPriceSyp": {
-            "type": "string",
-            "description": "Suggested consumer price in Syrian pounds",
-            "example": "50000"
+            "type": "object",
+            "description": "Suggested consumer price in Syrian pounds. Null clears it.",
+            "example": "50000",
+            "nullable": true
           },
           "calculateSypFromRate": {
             "type": "boolean",
@@ -2248,6 +4043,44 @@
         },
         "required": [
           "invoiceId"
+        ]
+      },
+      "CreateAdminAccountRequestDto": {
+        "type": "object",
+        "properties": {
+          "mobileNumber": {
+            "type": "string",
+            "description": "Administrator sign-in mobile number",
+            "example": "0999111222"
+          },
+          "password": {
+            "type": "string",
+            "description": "Initial sign-in password",
+            "example": "replace-with-a-long-password",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "mobileNumber",
+          "password"
+        ]
+      },
+      "UpdateAdminStatusRequestDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Next account status",
+            "enum": [
+              "ACTIVE",
+              "DISABLED"
+            ],
+            "example": "DISABLED"
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "CreateWarehouseRequestDto": {

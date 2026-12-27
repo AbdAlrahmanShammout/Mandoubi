@@ -13,6 +13,7 @@ import { PrismaClient, ProductCategory, type Prisma } from '@prisma/client';
  * - السعر للصيدلي الجديد → pharmacy price in Syrian pounds
  * - السعر للعموم الجديد → consumer price in Syrian pounds (empty becomes 0.00)
  * - المعمل / الشركة المصنعة / المعمل → manufacturer (empty becomes "غير محدد")
+ * - Description is built from the important catalog fields. الرقم and MatID are left out.
  *
  * Order limits are fixed: minimum 1, maximum 20, low-quantity alert 5.
  * Each product gets one primary stock row. The quantity defaults to 0 because this file has no quantity column.
@@ -38,9 +39,14 @@ const COLUMN_MANUFACTURER = ['المعمل', 'الشركة المصنعة / ال
 const COLUMN_MATERIAL_ID = ['MatID'] as const;
 const COLUMN_BARCODE = ['باركود', 'بار كود'] as const;
 const COLUMN_NAME = ['الاسم الكامل'] as const;
+const COLUMN_TRADE_NAME = ['الاسم التجاري'] as const;
 const COLUMN_INGREDIENT = ['التركيب'] as const;
+const COLUMN_STRENGTH = ['العيار'] as const;
+const COLUMN_FORM = ['الشكل الصيدلاني', 'الشكل'] as const;
+const COLUMN_PACK = ['العبوة'] as const;
 const COLUMN_PHARMACY_PRICE = ['السعر للصيدلي الجديد'] as const;
 const COLUMN_CONSUMER_PRICE = ['السعر للعموم الجديد'] as const;
+const DESCRIPTION_MAX_LENGTH = 4000;
 
 const CATEGORY_BY_LABEL: Readonly<Record<string, ProductCategory>> = {
   'وطني': ProductCategory.NATIONAL_MEDICINE,
@@ -72,6 +78,7 @@ interface SourceRow {
   readonly lineNumber: number;
   readonly name: string;
   readonly activeIngredient: string;
+  readonly description: string;
   readonly rawBarcode: string;
   readonly materialId: string;
   readonly manufacturerName: string;
@@ -154,7 +161,7 @@ function resolveBackendRoot(): string {
  */
 function parseOptions(backendRoot: string, argv: readonly string[]): ImportOptions {
   const values = readFlags(argv);
-  const filePath = values.file ?? path.join(backendRoot, '..', 'data', 'دمج_أسعار_المعامل_وكميات_صيدلية_كنانة_النحاس_النهائي-v6.csv');
+  const filePath = values.file ?? path.join(backendRoot, '..', 'data', 'catalog-v7.csv');
   const stockQuantity = Number(values.stock ?? String(DEFAULT_STOCK_QUANTITY));
   if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
     throw new Error('--stock must be a whole number of 0 or more');
@@ -260,21 +267,80 @@ function readSourceRow(header: ReadonlyMap<string, number>, cells: readonly stri
   const manufacturer = readCell(COLUMN_MANUFACTURER);
   const consumerPrice = readCell(COLUMN_CONSUMER_PRICE);
   const rawBarcode = readCell(COLUMN_BARCODE);
+  const pharmacyPriceSyp = formatMoney(readCell(COLUMN_PHARMACY_PRICE), lineNumber, COLUMN_PHARMACY_PRICE[0]);
+  const consumerPriceSyp = formatMoney(consumerPrice, lineNumber, COLUMN_CONSUMER_PRICE[0]);
   return {
     lineNumber,
     name,
     activeIngredient: ingredient.length === 0 ? MISSING_TEXT : ingredient,
+    description: buildDescription({
+      tradeName: readCell(COLUMN_TRADE_NAME),
+      strength: readCell(COLUMN_STRENGTH),
+      composition: ingredient,
+      form: readCell(COLUMN_FORM),
+      fullName: name,
+      manufacturer: manufacturer.length === 0 ? MISSING_TEXT : manufacturer,
+      pack: readCell(COLUMN_PACK),
+      barcode: rawBarcode,
+      category: categoryLabel,
+      pharmacyPriceSyp,
+      consumerPriceSyp,
+    }),
     rawBarcode,
     materialId: readCell(COLUMN_MATERIAL_ID),
     manufacturerName: manufacturer.length === 0 ? MISSING_TEXT : manufacturer,
-    pharmacyPriceSyp: formatMoney(readCell(COLUMN_PHARMACY_PRICE), lineNumber, COLUMN_PHARMACY_PRICE[0]),
-    consumerPriceSyp: formatMoney(consumerPrice, lineNumber, COLUMN_CONSUMER_PRICE[0]),
+    pharmacyPriceSyp,
+    consumerPriceSyp,
     category,
     usedPlaceholderBarcode: rawBarcode.length === 0,
     filledIngredient: ingredient.length === 0,
     filledConsumerPrice: consumerPrice.length === 0,
     filledManufacturer: manufacturer.length === 0,
   };
+}
+
+interface DescriptionFields {
+  readonly tradeName: string;
+  readonly strength: string;
+  readonly composition: string;
+  readonly form: string;
+  readonly fullName: string;
+  readonly manufacturer: string;
+  readonly pack: string;
+  readonly barcode: string;
+  readonly category: string;
+  readonly pharmacyPriceSyp: string;
+  readonly consumerPriceSyp: string;
+}
+
+/**
+ * Builds the stored description from the important catalog fields. الرقم and MatID stay out.
+ */
+function buildDescription(fields: DescriptionFields): string {
+  const lines = [
+    descriptionLine('الاسم التجاري', fields.tradeName),
+    descriptionLine('العيار', fields.strength),
+    descriptionLine('التركيب', fields.composition),
+    descriptionLine('الشكل', fields.form),
+    descriptionLine('الاسم الكامل', fields.fullName),
+    descriptionLine('المعمل', fields.manufacturer),
+    descriptionLine('العبوة', fields.pack),
+    descriptionLine('الباركود', fields.barcode),
+    descriptionLine('التصنيف', fields.category),
+    descriptionLine('السعر للصيدلي', fields.pharmacyPriceSyp),
+    descriptionLine('السعر للعموم', fields.consumerPriceSyp),
+  ].filter((line) => line.length > 0);
+  return lines.join('\n').slice(0, DESCRIPTION_MAX_LENGTH);
+}
+
+/**
+ * Writes one labeled description line when the source value is present.
+ */
+function descriptionLine(label: string, value: string): string {
+  if (value.length === 0) {
+    return '';
+  }
+  return `${label}: ${value}`;
 }
 
 /**
@@ -394,6 +460,7 @@ function toProductData(product: CatalogProduct, manufacturerIds: ReadonlyMap<str
     barcode: product.barcode,
     manufacturerId,
     activeIngredient: product.activeIngredient,
+    description: product.description,
     minimumOrderQuantity: MINIMUM_ORDER_QUANTITY,
     maximumOrderQuantity: MAXIMUM_ORDER_QUANTITY,
     lowQuantityThreshold: LOW_QUANTITY_THRESHOLD,

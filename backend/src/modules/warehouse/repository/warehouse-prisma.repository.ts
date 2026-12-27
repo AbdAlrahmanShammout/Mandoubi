@@ -90,6 +90,22 @@ export class WarehousePrismaRepository extends WarehouseRepository {
       rethrowConflict(error, nameConflict());
     }
   }
+  /** Counts stock rows still stored in this warehouse. */
+  async countStocks(warehouseId: number, context?: TransactionContext): Promise<number> {
+    const client = resolvePrismaClient(this.prisma, context);
+    return client.productStock.count({ where: { warehouseId } });
+  }
+  /** Counts invoice lines that recorded this warehouse. */
+  async countInvoiceItems(warehouseId: number, context?: TransactionContext): Promise<number> {
+    const client = resolvePrismaClient(this.prisma, context);
+    return client.invoiceItem.count({ where: { primaryWarehouseId: warehouseId } });
+  }
+  /** Removes one warehouse that has not been removed. */
+  async delete(id: number, context?: TransactionContext): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const deleted = await client.warehouse.deleteMany({ where: { id, deletedAt: null } });
+    return deleted.count === 1;
+  }
   /**
    * Loads the requested warehouses and keeps the id order from the count query.
    */

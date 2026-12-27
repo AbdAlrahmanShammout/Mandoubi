@@ -47,9 +47,10 @@ interface OfferRequest {
   readonly offerEndsAt?: string;
 }
 
-interface CreateProductServiceInput extends Omit<CreateProductRepoInput, 'barcode' | 'stocks' | 'availability' | 'status' | 'imageUrl' | keyof ResolvedProductPrices | keyof OfferSelection>, PriceSelection, OfferRequest {
+interface CreateProductServiceInput extends Omit<CreateProductRepoInput, 'barcode' | 'stocks' | 'availability' | 'status' | 'imageUrl' | 'description' | keyof ResolvedProductPrices | keyof OfferSelection>, PriceSelection, OfferRequest {
   readonly barcode?: string;
   readonly imageUrl?: string | null;
+  readonly description?: string;
   readonly availability?: ProductAvailability;
   readonly status?: ProductStatus;
   readonly stocks: readonly ProductStockSelection[];
@@ -88,6 +89,7 @@ export class ProductService {
       barcode,
       manufacturerId: input.manufacturerId,
       activeIngredient: input.activeIngredient,
+      description: input.description ?? '',
       imageUrl: input.imageUrl ?? null,
       minimumOrderQuantity: input.minimumOrderQuantity,
       maximumOrderQuantity: input.maximumOrderQuantity,
@@ -267,6 +269,23 @@ export class ProductService {
    */
   async listStockByWarehouseId(warehouseId: number): Promise<ProductStockEntity[]> {
     return this.productStockRepository.listByWarehouseId(warehouseId);
+  }
+  /**
+   * Deletes a product that has never appeared on an invoice.
+   */
+  async deleteProduct(id: number): Promise<void> {
+    await this.getProductById(id);
+    await this.transactionRunner.run(async (context) => {
+      const invoiceCount = await this.productRepository.countInvoiceItems(id, context);
+      if (invoiceCount > 0) {
+        throw new InvalidStateException({ message: 'This product has invoices and cannot be deleted', code: 'PRODUCT_HAS_INVOICES' });
+      }
+      await this.productStockRepository.deleteByProductId(id, context);
+      const deleted = await this.productRepository.delete(id, context);
+      if (!deleted) {
+        throw new ResourceNotFoundException('Product', id);
+      }
+    });
   }
   /**
    * Refreshes Syrian-pound prices for every product whose calculation switch is on.

@@ -90,6 +90,66 @@
         ]
       }
     },
+    "/driver/auth/refresh": {
+      "post": {
+        "operationId": "DriverAuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Refresh a driver session",
+        "tags": [
+          "Driver auth"
+        ]
+      }
+    },
+    "/driver/auth/sign-out": {
+      "post": {
+        "operationId": "DriverAuthController_signOut",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out this driver device",
+        "tags": [
+          "Driver auth"
+        ]
+      }
+    },
     "/driver/auth/me": {
       "get": {
         "operationId": "DriverAuthController_getMe",
@@ -110,9 +170,9 @@
         ]
       }
     },
-    "/driver/notifications": {
+    "/driver/settlement": {
       "get": {
-        "operationId": "NotificationDriverController_list",
+        "operationId": "DriverSettlementDriverController_getOwnPosition",
         "parameters": [],
         "responses": {
           "200": {
@@ -124,7 +184,154 @@
             "bearer": []
           }
         ],
+        "summary": "Read the signed-in driver cash position",
+        "tags": [
+          "Driver settlement"
+        ]
+      }
+    },
+    "/driver/notifications/unread-count": {
+      "get": {
+        "operationId": "NotificationDriverController_countUnread",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Count unread driver notifications",
+        "tags": [
+          "Driver notifications"
+        ]
+      }
+    },
+    "/driver/notifications": {
+      "get": {
+        "operationId": "NotificationDriverController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ORDER_SUBMITTED",
+                "INVOICE_APPROVED",
+                "INVOICE_REJECTED",
+                "INVOICE_ASSIGNED",
+                "DELIVERY_UPDATED",
+                "PAYMENT_RECORDED",
+                "AMOUNT_DUE"
+              ]
+            }
+          },
+          {
+            "name": "read",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "READ",
+                "UNREAD"
+              ]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "kind",
+                "createdAt",
+                "read"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "List driver notifications",
+        "tags": [
+          "Driver notifications"
+        ]
+      }
+    },
+    "/driver/notifications/read": {
+      "post": {
+        "operationId": "NotificationDriverController_markAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark every driver notification as read",
         "tags": [
           "Driver notifications"
         ]
@@ -233,6 +440,20 @@
         "required": [
           "mobileNumber",
           "password"
+        ]
+      },
+      "RefreshTokenRequestDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque refresh token from the previous sign-in or refresh",
+            "minLength": 20,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "refreshToken"
         ]
       }
     }

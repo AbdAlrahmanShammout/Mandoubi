@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '@/common/decorators/route/roles.decorator';
 import { RolesGuard } from '@/common/guards/roles.guard';
@@ -69,5 +69,14 @@ export class ManufacturerAdminController {
   ): Promise<ManufacturerResponse> {
     const manufacturer = await this.manufacturerService.updateStatus({ id, status: body.status });
     return new ManufacturerResponse(manufacturer);
+  }
+  /**
+   * Deletes a manufacturer that has no products.
+   */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete a manufacturer' })
+  async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.manufacturerService.deleteManufacturer(id);
   }
 }

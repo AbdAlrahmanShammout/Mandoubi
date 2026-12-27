@@ -34,6 +34,7 @@ abstract final class WorkingInvoiceCodec {
       'barcode': product.barcode,
       'manufacturerName': product.manufacturerName,
       'activeIngredient': product.activeIngredient,
+      'description': product.description,
       'imageUrl': product.imageUrl,
       'category': product.category.apiValue,
       'availability': product.availability.apiValue,
@@ -77,6 +78,7 @@ abstract final class WorkingInvoiceCodec {
       barcode: _string(raw, 'barcode'),
       manufacturerName: _string(raw, 'manufacturerName'),
       activeIngredient: _string(raw, 'activeIngredient'),
+      description: raw['description'] is String ? raw['description'] as String : '',
       imageUrl: raw['imageUrl'] as String?,
       category: _enum(ProductCategory.fromApi(raw['category'] as String)),
       availability: _enum(

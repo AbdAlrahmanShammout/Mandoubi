@@ -130,6 +130,13 @@ export function updateManufacturerStatus(id: number, status: 'ACTIVE' | 'DISABLE
   return request<ManufacturerRecord>(`/admin/manufacturers/${id}/status`, { method: 'PATCH', body: { status } });
 }
 
+/**
+ * Deletes a manufacturer that has no products.
+ */
+export function deleteManufacturer(id: number): Promise<void> {
+  return request<void>(`/admin/manufacturers/${id}`, { method: 'DELETE' });
+}
+
 export function searchWarehouses(query: NamedListQuery): Promise<PageResult<WarehouseRecord>> {
   return request<PageResult<WarehouseRecord>>(`/admin/warehouses${toQuery(query)}`);
 }
@@ -152,6 +159,13 @@ export function createWarehouse(input: { readonly name: string; readonly address
 
 export function updateWarehouse(id: number, input: { readonly name: string; readonly address: string }): Promise<WarehouseRecord> {
   return request<WarehouseRecord>(`/admin/warehouses/${id}`, { method: 'PATCH', body: input });
+}
+
+/**
+ * Deletes a warehouse that has no stored products and no invoice lines.
+ */
+export function deleteWarehouse(id: number): Promise<void> {
+  return request<void>(`/admin/warehouses/${id}`, { method: 'DELETE' });
 }
 
 /**
@@ -215,6 +229,13 @@ export function updateProduct(id: number, input: Partial<ProductWriteInput>): Pr
 
 export function replaceProductStocks(id: number, stocks: readonly ProductStockInput[]): Promise<ProductRecord> {
   return request<ProductRecord>(`/admin/products/${id}/stocks`, { method: 'PUT', body: { stocks } });
+}
+
+/**
+ * Deletes a product that has never appeared on an invoice.
+ */
+export function deleteProduct(id: number): Promise<void> {
+  return request<void>(`/admin/products/${id}`, { method: 'DELETE' });
 }
 
 export function getExchangeRate(): Promise<ExchangeRateRecord> {

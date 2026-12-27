@@ -27,4 +27,10 @@ export abstract class WarehouseRepository {
   abstract search(input: WarehouseSearchInput): Promise<{ readonly items: readonly WarehouseEntity[]; readonly total: number }>;
   /** Updates name or address and returns the warehouse, or null when it is missing. */
   abstract update(input: UpdateWarehouseRepoInput, context?: TransactionContext): Promise<WarehouseEntity | null>;
+  /** Counts stock rows still stored in this warehouse. */
+  abstract countStocks(warehouseId: number, context?: TransactionContext): Promise<number>;
+  /** Counts invoice lines that recorded this warehouse. */
+  abstract countInvoiceItems(warehouseId: number, context?: TransactionContext): Promise<number>;
+  /** Removes one warehouse that has not been removed. Returns false when it is missing. */
+  abstract delete(id: number, context?: TransactionContext): Promise<boolean>;
 }

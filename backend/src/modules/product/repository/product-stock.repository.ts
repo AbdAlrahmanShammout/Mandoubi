@@ -24,4 +24,6 @@ export abstract class ProductStockRepository {
   abstract release(input: ReserveProductStockRepoInput, context?: TransactionContext): Promise<boolean>;
   /** Adds returned physical quantity once. The reservation is left unchanged. */
   abstract restock(input: ReserveProductStockRepoInput, context?: TransactionContext): Promise<boolean>;
+  /** Removes every warehouse link of one product. */
+  abstract deleteByProductId(productId: number, context?: TransactionContext): Promise<void>;
 }

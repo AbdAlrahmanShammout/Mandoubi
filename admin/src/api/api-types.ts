@@ -116,6 +116,7 @@ export interface ProductRecord {
   readonly manufacturerId: number;
   readonly manufacturerName: string;
   readonly activeIngredient: string;
+  readonly description: string;
   readonly imageUrl: string | null;
   readonly minimumOrderQuantity: number;
   readonly maximumOrderQuantity: number;
@@ -150,6 +151,7 @@ export interface ProductWriteInput {
   readonly barcode: string;
   readonly manufacturerId: number;
   readonly activeIngredient: string;
+  readonly description: string;
   readonly minimumOrderQuantity: number;
   readonly maximumOrderQuantity: number;
   readonly lowQuantityThreshold: number;

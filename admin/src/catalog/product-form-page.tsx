@@ -1,12 +1,13 @@
 import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { createProduct, getExchangeRate, getProduct, listManufacturers, listWarehouses, replaceProductStocks, updateProduct } from '@/api/admin-api-client';
+import { createProduct, deleteProduct, getExchangeRate, getProduct, listManufacturers, listWarehouses, replaceProductStocks, updateProduct } from '@/api/admin-api-client';
 import { AdminApiError, describeAdminError } from '@/api/admin-api-error';
 import type { InvoiceCurrency, ManufacturerRecord, ProductAvailability, ProductCategory, ProductRecord, ProductStatus, ProductStockInput, ProductWriteInput, WarehouseRecord } from '@/api/api-types';
 import { CATEGORY_OPTIONS } from '@/catalog/catalog-labels';
 import { ProductImage } from '@/catalog/product-image';
 import { PageBanner, useLoad } from '@/catalog/page-state';
 import { CategoryLabel } from '@/components/category-label';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Field } from '@/components/field';
 import { DetailParts } from '@/components/detail-parts';
 import { Icon } from '@/components/icon';
@@ -28,6 +29,7 @@ interface ProductDraft {
   readonly barcode: string;
   readonly manufacturerId: string;
   readonly activeIngredient: string;
+  readonly description: string;
   readonly category: ProductCategory;
   readonly availability: ProductAvailability;
   readonly status: ProductStatus;
@@ -54,6 +56,7 @@ const EMPTY_DRAFT: ProductDraft = {
   barcode: '',
   manufacturerId: '',
   activeIngredient: '',
+  description: '',
   category: 'NATIONAL_MEDICINE',
   availability: 'AVAILABLE',
   status: 'ACTIVE',
@@ -95,6 +98,7 @@ function buildDefaultOfferRange(now: Date): Pick<ProductDraft, 'offerStartsAt' |
 export function ProductFormPage(): ReactElement {
   const params = useParams();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const isCreate = params.productId === undefined;
   const productId = Number(params.productId);
   const product = useLoad(isCreate ? 'new-product' : `product-${productId}`, () => (isCreate ? Promise.resolve(null) : getProduct(productId)), describeAdminError);
@@ -173,6 +177,24 @@ export function ProductFormPage(): ReactElement {
       .catch((error: unknown) => setErrorMessage(describeAdminError(error)))
       .finally(() => setIsSaving(false));
   };
+  const removeProduct = (): void => {
+    void confirm({
+      title: `حذف ${current.name || 'المنتج'}؟`,
+      body: 'يُحذف المنتج إذا لم تكن له أي فاتورة.',
+      confirmLabel: 'حذف',
+      danger: true,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await deleteProduct(productId);
+        navigate('/products');
+      } catch (error) {
+        setErrorMessage(describeAdminError(error));
+      }
+    });
+  };
   if (!isCreate && product.isLoading) {
     return (
       <CatalogPage crumb="الكتالوج / المنتجات" title="المنتج" description="جارٍ تحميل بيانات المنتج." actionTo="/products" actionKind="back">
@@ -187,6 +209,11 @@ export function ProductFormPage(): ReactElement {
         <span>{isCreate ? 'الحقول المعلّمة بـ * مطلوبة' : `آخر تعديل: ${product.data ? formatDateTime(product.data.updatedAt) : '—'}`}</span>
         <div>
           <Link className="ds-btn ds-secondary" to="/products">إلغاء</Link>
+          {!isCreate && (
+            <button type="button" className="ds-btn ds-danger" disabled={isSaving} onClick={removeProduct}>
+              حذف المنتج
+            </button>
+          )}
           <button type="submit" form="product-form" className="ds-btn ds-primary" disabled={isSaving}>
             <Icon name="save" /> حفظ المنتج
           </button>
@@ -208,6 +235,7 @@ export function ProductFormPage(): ReactElement {
               </select>
             </Field>
             <Field label="المادة الفعالة" required error={fieldErrors.activeIngredient}><input value={current.activeIngredient} onChange={(event) => update({ activeIngredient: event.target.value })} /></Field>
+            <Field label="الوصف" className="product-description-field" error={fieldErrors.description}><textarea value={current.description} rows={8} onChange={(event) => update({ description: event.target.value })} /></Field>
             <Field label="الفئة" required>
               <div className="category-field-control">
                 <CategoryLabel kind={current.category} compact />
@@ -416,6 +444,7 @@ function toDraft(product: ProductRecord | null): ProductDraft {
     barcode: product.barcode,
     manufacturerId: String(product.manufacturerId),
     activeIngredient: product.activeIngredient,
+    description: product.description,
     category: product.category,
     availability: product.availability,
     status: product.status,
@@ -483,6 +512,7 @@ function buildProduct(draft: ProductDraft, isCreate: boolean): { readonly input:
     barcode: draft.barcode.trim(),
     manufacturerId: Number(draft.manufacturerId),
     activeIngredient: draft.activeIngredient.trim(),
+    description: draft.description.trim(),
     minimumOrderQuantity: minimum,
     maximumOrderQuantity: maximum,
     lowQuantityThreshold: threshold,

@@ -26,6 +26,7 @@ export interface CreateProductRepoInput extends ResolvedProductPrices, ResolvedO
   readonly barcode: string;
   readonly manufacturerId: number;
   readonly activeIngredient: string;
+  readonly description: string;
   readonly imageUrl: string | null;
   readonly minimumOrderQuantity: number;
   readonly maximumOrderQuantity: number;
@@ -44,6 +45,7 @@ export interface UpdateProductRepoInput {
   readonly barcode?: string;
   readonly manufacturerId?: number;
   readonly activeIngredient?: string;
+  readonly description?: string;
   readonly imageUrl?: string | null;
   readonly minimumOrderQuantity?: number;
   readonly maximumOrderQuantity?: number;

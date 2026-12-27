@@ -55,4 +55,8 @@ export abstract class ProductRepository {
   abstract update(input: UpdateProductRepoInput, context?: TransactionContext): Promise<ProductEntity | null>;
   /** Recalculates Syrian-pound prices for products whose switch is on. */
   abstract recalculateSypPrices(usdToSyp: string, context?: TransactionContext): Promise<void>;
+  /** Counts invoice lines that still point at this product. */
+  abstract countInvoiceItems(productId: number, context?: TransactionContext): Promise<number>;
+  /** Removes one product that has not been removed. Returns false when it is missing. */
+  abstract delete(id: number, context?: TransactionContext): Promise<boolean>;
 }

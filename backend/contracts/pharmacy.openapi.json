@@ -1,9 +1,38 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/pharmacy/notifications": {
+    "/pharmacy/invoices/{id}": {
       "get": {
-        "operationId": "NotificationPharmacyController_list",
+        "operationId": "InvoicePharmacyController_getInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read a pharmacy invoice",
+        "tags": [
+          "Pharmacy invoices"
+        ]
+      }
+    },
+    "/pharmacy/notifications/unread-count": {
+      "get": {
+        "operationId": "NotificationPharmacyController_countUnread",
         "parameters": [],
         "responses": {
           "200": {
@@ -15,7 +44,134 @@
             "bearer": []
           }
         ],
+        "summary": "Count unread pharmacy notifications",
+        "tags": [
+          "Pharmacy notifications"
+        ]
+      }
+    },
+    "/pharmacy/notifications": {
+      "get": {
+        "operationId": "NotificationPharmacyController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ORDER_SUBMITTED",
+                "INVOICE_APPROVED",
+                "INVOICE_REJECTED",
+                "INVOICE_ASSIGNED",
+                "DELIVERY_UPDATED",
+                "PAYMENT_RECORDED",
+                "AMOUNT_DUE"
+              ]
+            }
+          },
+          {
+            "name": "read",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "READ",
+                "UNREAD"
+              ]
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "kind",
+                "createdAt",
+                "read"
+              ]
+            }
+          },
+          {
+            "name": "sortDirection",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "List pharmacy notifications",
+        "tags": [
+          "Pharmacy notifications"
+        ]
+      }
+    },
+    "/pharmacy/notifications/read": {
+      "post": {
+        "operationId": "NotificationPharmacyController_markAllRead",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark every pharmacy notification as read",
         "tags": [
           "Pharmacy notifications"
         ]
@@ -47,6 +203,26 @@
         "summary": "Mark a pharmacy notification as read",
         "tags": [
           "Pharmacy notifications"
+        ]
+      }
+    },
+    "/pharmacy/order-minimum": {
+      "get": {
+        "operationId": "OrderMinimumPharmacyController_getMinimum",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read the invoice minimums",
+        "tags": [
+          "Pharmacy order minimum"
         ]
       }
     },
@@ -127,6 +303,45 @@
         ]
       }
     },
+    "/pharmacy/governorates": {
+      "get": {
+        "operationId": "LocationPharmacyController_listGovernorates",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List governorates",
+        "tags": [
+          "Pharmacy locations"
+        ]
+      }
+    },
+    "/pharmacy/governorates/{governorateId}/areas": {
+      "get": {
+        "operationId": "LocationPharmacyController_listAreas",
+        "parameters": [
+          {
+            "name": "governorateId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List areas in a governorate",
+        "tags": [
+          "Pharmacy locations"
+        ]
+      }
+    },
     "/pharmacy/auth/sign-in": {
       "post": {
         "operationId": "PharmacyAuthController_signIn",
@@ -157,6 +372,36 @@
         ]
       }
     },
+    "/pharmacy/auth/refresh": {
+      "post": {
+        "operationId": "PharmacyAuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Refresh a pharmacy session",
+        "tags": [
+          "Pharmacy auth"
+        ]
+      }
+    },
     "/pharmacy/auth/me": {
       "get": {
         "operationId": "PharmacyAuthController_getMe",
@@ -174,6 +419,217 @@
         "summary": "Read the signed-in pharmacy",
         "tags": [
           "Pharmacy auth"
+        ]
+      }
+    },
+    "/pharmacy/auth/sign-out": {
+      "post": {
+        "operationId": "PharmacyAuthController_signOut",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sign out the pharmacy and revoke its session",
+        "tags": [
+          "Pharmacy auth"
+        ]
+      }
+    },
+    "/pharmacy/statement": {
+      "get": {
+        "operationId": "PharmacyLedgerPharmacyController_getStatement",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read the signed-in pharmacy statement",
+        "tags": [
+          "Pharmacy statement"
+        ]
+      }
+    },
+    "/pharmacy/registrations": {
+      "post": {
+        "operationId": "PharmacyRegistrationController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePharmacyAccountRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Register a pharmacy account",
+        "tags": [
+          "Pharmacy registration"
+        ]
+      }
+    },
+    "/pharmacy/products": {
+      "get": {
+        "operationId": "ProductPharmacyController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NATIONAL_MEDICINE",
+                "FOREIGN_MEDICINE",
+                "ACCESSORY"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search the pharmacy catalog",
+        "tags": [
+          "Pharmacy products"
+        ]
+      }
+    },
+    "/pharmacy/products/most-requested": {
+      "get": {
+        "operationId": "ProductPharmacyController_listMostRequested",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size. Defaults to 40.",
+            "schema": {
+              "maximum": 100,
+              "example": 40,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Number of matching rows to skip.",
+            "schema": {
+              "example": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Text matched by the list before the page is cut.",
+            "schema": {
+              "example": "paracetamol",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the products this pharmacy requested most",
+        "tags": [
+          "Pharmacy products"
+        ]
+      }
+    },
+    "/pharmacy/products/{id}": {
+      "get": {
+        "operationId": "ProductPharmacyController_getProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read a pharmacy catalog product",
+        "tags": [
+          "Pharmacy products"
         ]
       }
     }
@@ -246,6 +702,71 @@
         },
         "required": [
           "mobileNumber",
+          "password"
+        ]
+      },
+      "RefreshTokenRequestDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque refresh token from the previous sign-in or refresh",
+            "minLength": 20,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "CreatePharmacyAccountRequestDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Pharmacy display name",
+            "example": "صيدلية الشفاء"
+          },
+          "licenseHolderName": {
+            "type": "string",
+            "description": "Name of the license holder",
+            "example": "أحمد علي"
+          },
+          "mobileNumber": {
+            "type": "string",
+            "description": "Pharmacy sign-in mobile number",
+            "example": "0999123456"
+          },
+          "governorateId": {
+            "type": "number",
+            "description": "Governorate id",
+            "example": 1
+          },
+          "areaId": {
+            "type": "number",
+            "description": "Area id inside the governorate",
+            "example": 11
+          },
+          "addressDetail": {
+            "type": "string",
+            "description": "Street and building detail",
+            "example": "بناء الشام، طابق ٢، شارع بغداد"
+          },
+          "password": {
+            "type": "string",
+            "description": "Initial sign-in password",
+            "example": "pharmacy-password",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "name",
+          "licenseHolderName",
+          "mobileNumber",
+          "governorateId",
+          "areaId",
+          "addressDetail",
           "password"
         ]
       }

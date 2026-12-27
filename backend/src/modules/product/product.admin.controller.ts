@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { PageResponse } from '@/common/paging/page.response';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { LoggedInUser } from '@/common/decorators/requests/logged-in-user.decorator';
@@ -104,5 +104,14 @@ export class ProductAdminController {
   async changePrimary(@Param('id', ParseIntPipe) id: number, @Body() body: ChangePrimaryWarehouseRequestDto): Promise<ProductResponse> {
     const product = await this.productService.changePrimaryWarehouse(id, body.warehouseId);
     return new ProductResponse(product);
+  }
+  /**
+   * Deletes a product that has never appeared on an invoice.
+   */
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete a product' })
+  async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.productService.deleteProduct(id);
   }
 }

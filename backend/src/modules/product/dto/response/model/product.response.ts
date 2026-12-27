@@ -22,6 +22,8 @@ export class ProductResponse extends BaseModelResponse {
   readonly manufacturerName: string;
   @ApiProperty({ example: 'Paracetamol' })
   readonly activeIngredient: string;
+  @ApiProperty({ example: 'الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص' })
+  readonly description: string;
   @ApiProperty({ example: null, nullable: true })
   readonly imageUrl: string | null;
   @ApiProperty({ example: 1 })
@@ -70,6 +72,7 @@ export class ProductResponse extends BaseModelResponse {
     this.manufacturerId = product.manufacturerId;
     this.manufacturerName = product.manufacturer.name;
     this.activeIngredient = product.activeIngredient;
+    this.description = product.description;
     this.imageUrl = product.imageUrl;
     this.minimumOrderQuantity = product.minimumOrderQuantity;
     this.maximumOrderQuantity = product.maximumOrderQuantity;

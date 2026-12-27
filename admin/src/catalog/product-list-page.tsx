@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { listManufacturers, listWarehouses, searchProducts, updateProduct } from '@/api/admin-api-client';
+import { deleteProduct, listManufacturers, listWarehouses, searchProducts, updateProduct } from '@/api/admin-api-client';
 import { describeAdminError } from '@/api/admin-api-error';
 import type { ProductAvailability, ProductCategory, ProductRecord, ProductStatus } from '@/api/api-types';
 import { DEFAULT_PAGE_SIZE, Pagination, ServerSearch } from '@/catalog/list-controls';
@@ -140,6 +140,25 @@ export function ProductListPage(): ReactElement {
       }
     });
   };
+  const removeProduct = (product: ProductRecord): void => {
+    void confirm({
+      title: `حذف ${product.name}؟`,
+      body: 'يُحذف المنتج إذا لم تكن له أي فاتورة.',
+      confirmLabel: 'حذف',
+      danger: true,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      try {
+        await deleteProduct(product.id);
+        setActionError('');
+        reload();
+      } catch (error) {
+        setActionError(describeAdminError(error));
+      }
+    });
+  };
   return (
     <CatalogPage crumb="الكتالوج / المنتجات" title="المنتجات" description="إدارة المنتجات والأسعار والمخزون في المستودعات." actionLabel="إضافة منتج" actionTo="/products/new">
       <PageBanner message={errorMessage || manufacturers.errorMessage || warehouses.errorMessage || actionError} onRetry={() => { reload(); manufacturers.reload(); warehouses.reload(); }} />
@@ -228,6 +247,7 @@ export function ProductListPage(): ReactElement {
                 onCategory={(next) => changeCategory(product, next)}
                 onStatus={(next) => changeStatus(product, next)}
                 onAvailability={(next) => changeAvailability(product, next)}
+                onDelete={() => removeProduct(product)}
               />
             ))}
           </tbody>
@@ -351,12 +371,13 @@ function readOldPriceAnchor(element: HTMLElement): OldPriceAnchor {
   };
 }
 
-function ProductRow({ product, onOpen, onCategory, onStatus, onAvailability }: {
+function ProductRow({ product, onOpen, onCategory, onStatus, onAvailability, onDelete }: {
   readonly product: ProductRecord;
   readonly onOpen: () => void;
   readonly onCategory: (category: ProductCategory) => void;
   readonly onStatus: (status: ProductStatus) => void;
   readonly onAvailability: (availability: ProductAvailability) => void;
+  readonly onDelete: () => void;
 }): ReactElement {
   const primary = product.stocks.find((stock) => stock.isPrimary);
   return (
@@ -414,9 +435,14 @@ function ProductRow({ product, onOpen, onCategory, onStatus, onAvailability }: {
       </td>
       <td className="cell-center">{product.offerActive ? <Badge tone="amber">عرض فعّال</Badge> : <span className="muted-dash">—</span>}</td>
       <td className="cell-center">
-        <button type="button" className="icon-action" aria-label="فتح المنتج" onClick={onOpen}>
-          <Icon name="arrow" />
-        </button>
+        <span className="row-actions">
+          <button type="button" className="icon-action" aria-label="فتح المنتج" onClick={onOpen}>
+            <Icon name="arrow" />
+          </button>
+          <button type="button" className="icon-action danger-action" aria-label={`حذف ${product.name}`} onClick={onDelete}>
+            <Icon name="trash" />
+          </button>
+        </span>
       </td>
     </tr>
   );

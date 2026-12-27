@@ -31,4 +31,8 @@ export abstract class ManufacturerRepository {
   abstract update(input: UpdateManufacturerRepoInput, context?: TransactionContext): Promise<ManufacturerEntity | null>;
   /** Updates status and returns the manufacturer, or null when it is missing. */
   abstract updateStatus(input: UpdateManufacturerStatusRepoInput, context?: TransactionContext): Promise<ManufacturerEntity | null>;
+  /** Counts products that still belong to this manufacturer. */
+  abstract countLinkedProducts(manufacturerId: number, context?: TransactionContext): Promise<number>;
+  /** Removes one manufacturer that has not been removed. Returns false when it is missing. */
+  abstract delete(id: number, context?: TransactionContext): Promise<boolean>;
 }

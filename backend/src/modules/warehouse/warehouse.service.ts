@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { InvalidStateException } from '@/common/exceptions/invalid-state.exception';
 import { ResourceNotFoundException } from '@/common/exceptions/resource-not-found.exception';
 import { Page, normalizePage } from '@/common/paging/page';
 import { CreateWarehouseRepoInput, UpdateWarehouseRepoInput } from '@/modules/warehouse/defs/warehouse-repository.defs';
@@ -50,5 +51,23 @@ export class WarehouseService {
       throw new ResourceNotFoundException('Warehouse', input.id);
     }
     return warehouse;
+  }
+  /**
+   * Deletes a warehouse that has no stored products and no invoice lines.
+   */
+  async deleteWarehouse(id: number): Promise<void> {
+    await this.getWarehouseById(id);
+    const stockCount = await this.warehouseRepository.countStocks(id);
+    if (stockCount > 0) {
+      throw new InvalidStateException({ message: 'This warehouse still stores products and cannot be deleted', code: 'WAREHOUSE_HAS_PRODUCTS' });
+    }
+    const invoiceCount = await this.warehouseRepository.countInvoiceItems(id);
+    if (invoiceCount > 0) {
+      throw new InvalidStateException({ message: 'This warehouse has invoices and cannot be deleted', code: 'WAREHOUSE_HAS_INVOICES' });
+    }
+    const deleted = await this.warehouseRepository.delete(id);
+    if (!deleted) {
+      throw new ResourceNotFoundException('Warehouse', id);
+    }
   }
 }

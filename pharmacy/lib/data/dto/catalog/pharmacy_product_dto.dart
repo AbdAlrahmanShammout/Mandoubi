@@ -13,6 +13,7 @@ class PharmacyProductDto {
     required this.barcode,
     required this.manufacturerName,
     required this.activeIngredient,
+    this.description = '',
     required this.imageUrl,
     required this.category,
     required this.availability,
@@ -38,6 +39,7 @@ class PharmacyProductDto {
   final String barcode;
   final String manufacturerName;
   final String activeIngredient;
+  final String description;
   final String? imageUrl;
   final String category;
   final String availability;
@@ -70,6 +72,7 @@ class PharmacyProductDto {
       barcode: barcode,
       manufacturerName: manufacturerName,
       activeIngredient: activeIngredient,
+      description: description,
       imageUrl: imageUrl,
       category: _required(ProductCategory.fromApi(category), category),
       availability: _required(

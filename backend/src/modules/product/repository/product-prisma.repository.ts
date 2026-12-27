@@ -33,6 +33,7 @@ export class ProductPrismaRepository extends ProductRepository {
           barcode: input.barcode,
           manufacturerId: input.manufacturerId,
           activeIngredient: input.activeIngredient,
+          description: input.description,
           imageUrl: input.imageUrl,
           minimumOrderQuantity: input.minimumOrderQuantity,
           maximumOrderQuantity: input.maximumOrderQuantity,
@@ -157,6 +158,7 @@ export class ProductPrismaRepository extends ProductRepository {
           ...(input.barcode !== undefined ? { barcode: input.barcode } : {}),
           ...(input.manufacturerId !== undefined ? { manufacturerId: input.manufacturerId } : {}),
           ...(input.activeIngredient !== undefined ? { activeIngredient: input.activeIngredient } : {}),
+          ...(input.description !== undefined ? { description: input.description } : {}),
           ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl } : {}),
           ...(input.minimumOrderQuantity !== undefined ? { minimumOrderQuantity: input.minimumOrderQuantity } : {}),
           ...(input.maximumOrderQuantity !== undefined ? { maximumOrderQuantity: input.maximumOrderQuantity } : {}),
@@ -198,6 +200,17 @@ export class ProductPrismaRepository extends ProductRepository {
     }
     const results = await this.prisma.product.findMany({ where: { id: { in: ids } }, include: productDetailsInclude });
     return { items: orderByIds(ids, results).map((result) => ProductMapper.toEntity(result)), total };
+  }
+  /** Counts invoice lines that still point at this product. */
+  async countInvoiceItems(productId: number, context?: TransactionContext): Promise<number> {
+    const client = resolvePrismaClient(this.prisma, context);
+    return client.invoiceItem.count({ where: { productId } });
+  }
+  /** Removes one product that has not been removed. */
+  async delete(id: number, context?: TransactionContext): Promise<boolean> {
+    const client = resolvePrismaClient(this.prisma, context);
+    const deleted = await client.product.deleteMany({ where: { id, deletedAt: null } });
+    return deleted.count === 1;
   }
   /** Rewrites Syrian-pound prices from the dollar prices and the supplied rate. */
   async recalculateSypPrices(usdToSyp: string, context?: TransactionContext): Promise<void> {
@@ -339,7 +352,7 @@ function productFilterSql(input: ProductSearchInput): Prisma.Sql {
   }
   if (input.search) {
     const pattern = containsPattern(input.search);
-    filters.push(Prisma.sql`(p.name ILIKE ${pattern} ESCAPE '\\' OR p.barcode ILIKE ${pattern} ESCAPE '\\' OR p.active_ingredient ILIKE ${pattern} ESCAPE '\\')`);
+    filters.push(Prisma.sql`(p.name ILIKE ${pattern} ESCAPE '\\' OR p.barcode ILIKE ${pattern} ESCAPE '\\' OR p.active_ingredient ILIKE ${pattern} ESCAPE '\\' OR p.description ILIKE ${pattern} ESCAPE '\\')`);
   }
   return Prisma.join(filters, ' AND ');
 }
@@ -360,6 +373,7 @@ function productSearchWhere(input: ProductSearchInput): Prisma.ProductWhereInput
             { name: { contains: input.search, mode: 'insensitive' } },
             { barcode: { contains: input.search, mode: 'insensitive' } },
             { activeIngredient: { contains: input.search, mode: 'insensitive' } },
+            { description: { contains: input.search, mode: 'insensitive' } },
           ],
         }
       : {}),

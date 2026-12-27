@@ -15,6 +15,7 @@ export class ProductEntity extends BaseEntity {
   barcode!: string;
   manufacturerId!: number;
   activeIngredient!: string;
+  description!: string;
   imageUrl!: string | null;
   minimumOrderQuantity!: number;
   maximumOrderQuantity!: number;
