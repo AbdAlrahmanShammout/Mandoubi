@@ -36,43 +36,51 @@ jobs:
 
       - name: Write env file
         env:
-          NODE_ENV: ${{ secrets.NODE_ENV }}
-          APP_BODY_SIZE_LIMIT: ${{ secrets.APP_BODY_SIZE_LIMIT }}
-          JWT_ACCESS_EXPIRES_IN: ${{ secrets.JWT_ACCESS_EXPIRES_IN }}
+          NODE_ENV: ${{ vars.NODE_ENV }}
+          APP_BODY_SIZE_LIMIT: ${{ vars.APP_BODY_SIZE_LIMIT }}
+          JWT_ACCESS_EXPIRES_IN: ${{ vars.JWT_ACCESS_EXPIRES_IN }}
+          JWT_REFRESH_EXPIRES_IN: ${{ vars.JWT_REFRESH_EXPIRES_IN }}
           JWT_ISSUER: ${{ secrets.JWT_ISSUER }}
-          SWAGGER_ENABLED: ${{ secrets.SWAGGER_ENABLED }}
+          SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
           ADMIN_MOBILE: ${{ secrets.ADMIN_MOBILE }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          AWS_REGION: ${{ secrets.AWS_REGION }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ vars.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          S3_BUCKET: ${{ secrets.S3_BUCKET }}
-          S3_PUBLIC_BASE_URL: ${{ secrets.S3_PUBLIC_BASE_URL }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          S3_PUBLIC_BASE_URL: ${{ vars.S3_PUBLIC_BASE_URL }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
+          def read_setting(name: str, fallback: str = "") -> str:
+              value = os.environ.get(name, "").strip()
+              return value if value else fallback
           values = {
-              "NODE_ENV": os.environ["NODE_ENV"],
+              "NODE_ENV": read_setting("NODE_ENV", "development"),
               "APP_PORT": "3000",
-              "APP_BODY_SIZE_LIMIT": os.environ["APP_BODY_SIZE_LIMIT"],
+              "APP_BODY_SIZE_LIMIT": read_setting("APP_BODY_SIZE_LIMIT", "6mb"),
               "APP_ALLOWED_ORIGINS": f"http://{os.environ['EC2_HOST']},https://mandoubi-dev.netlify.app",
-              "JWT_ACCESS_EXPIRES_IN": os.environ["JWT_ACCESS_EXPIRES_IN"],
-              "JWT_ISSUER": os.environ["JWT_ISSUER"],
-              "SWAGGER_ENABLED": os.environ["SWAGGER_ENABLED"],
-              "DATABASE_URL": os.environ["DATABASE_URL"],
-              "JWT_ACCESS_SECRET": os.environ["JWT_ACCESS_SECRET"],
-              "ADMIN_MOBILE": os.environ["ADMIN_MOBILE"],
-              "ADMIN_PASSWORD": os.environ["ADMIN_PASSWORD"],
-              "AWS_REGION": os.environ["AWS_REGION"],
-              "AWS_ACCESS_KEY_ID": os.environ["AWS_ACCESS_KEY_ID"],
-              "AWS_SECRET_ACCESS_KEY": os.environ["AWS_SECRET_ACCESS_KEY"],
-              "S3_BUCKET": os.environ["S3_BUCKET"],
-              "S3_PUBLIC_BASE_URL": os.environ["S3_PUBLIC_BASE_URL"],
+              "JWT_ACCESS_EXPIRES_IN": read_setting("JWT_ACCESS_EXPIRES_IN", "15m"),
+              "JWT_REFRESH_EXPIRES_IN": read_setting("JWT_REFRESH_EXPIRES_IN", "30d"),
+              "JWT_ISSUER": read_setting("JWT_ISSUER", "pharmacy-distribution"),
+              "SWAGGER_ENABLED": read_setting("SWAGGER_ENABLED", "true"),
+              "DATABASE_URL": read_setting("DATABASE_URL"),
+              "JWT_ACCESS_SECRET": read_setting("JWT_ACCESS_SECRET"),
+              "ADMIN_MOBILE": read_setting("ADMIN_MOBILE"),
+              "ADMIN_PASSWORD": read_setting("ADMIN_PASSWORD"),
+              "AWS_REGION": read_setting("AWS_REGION", "eu-north-1"),
+              "AWS_ACCESS_KEY_ID": read_setting("AWS_ACCESS_KEY_ID"),
+              "AWS_SECRET_ACCESS_KEY": read_setting("AWS_SECRET_ACCESS_KEY"),
+              "S3_BUCKET": read_setting("S3_BUCKET", "mandoubi-product-images-dev"),
+              "S3_PUBLIC_BASE_URL": read_setting("S3_PUBLIC_BASE_URL", "https://mandoubi-product-images-dev.s3.eu-north-1.amazonaws.com"),
           }
+          missing = [key for key, value in values.items() if value == ""]
+          if missing:
+              raise SystemExit("Missing GitHub development settings: " + ", ".join(missing))
           path = Path("/tmp/mandoubi-app.env")
           path.write_text("".join(f"{key}={value}\n" for key, value in values.items()))
           path.chmod(0o600)
