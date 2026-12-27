@@ -34,11 +34,6 @@ export class CreateProductRequestDto {
   @IsString()
   @MaxLength(4000)
   description?: string;
-  @ApiPropertyOptional({ description: 'Product image address', example: 'https://cdn.example.com/paracetamol.png' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  imageUrl?: string;
   @ApiProperty({ description: 'Minimum quantity that can be ordered', example: 1 })
   @IsInt()
   @Min(1)

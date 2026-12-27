@@ -56,6 +56,9 @@ export function describeAdminError(error: unknown): string {
   if (error.code === 'PRODUCT_HAS_INVOICES') {
     return 'يوجد فواتير لهذا المنتج، لا يمكن حذفه.';
   }
+  if (error.code === 'IMAGE_STORAGE_FAILED') {
+    return 'تعذّر حفظ صورة المنتج. أعد المحاولة.';
+  }
   if (error.code === 'MANUFACTURER_HAS_PRODUCTS') {
     return 'يوجد منتجات لهذه الشركة المصنعة، لا يمكن حذفها.';
   }

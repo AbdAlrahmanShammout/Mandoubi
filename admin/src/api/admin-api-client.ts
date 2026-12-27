@@ -227,6 +227,22 @@ export function updateProduct(id: number, input: Partial<ProductWriteInput>): Pr
   return request<ProductRecord>(`/admin/products/${id}`, { method: 'PATCH', body: input });
 }
 
+/**
+ * Uploads or replaces the product image. The server stores the file in Amazon S3.
+ */
+export function uploadProductImage(id: number, image: File): Promise<ProductRecord> {
+  const body = new FormData();
+  body.append('image', image);
+  return request<ProductRecord>(`/admin/products/${id}/image`, { method: 'PUT', body });
+}
+
+/**
+ * Removes the stored product image. The product itself stays in the catalog.
+ */
+export function deleteProductImage(id: number): Promise<ProductRecord> {
+  return request<ProductRecord>(`/admin/products/${id}/image`, { method: 'DELETE' });
+}
+
 export function replaceProductStocks(id: number, stocks: readonly ProductStockInput[]): Promise<ProductRecord> {
   return request<ProductRecord>(`/admin/products/${id}/stocks`, { method: 'PUT', body: { stocks } });
 }
@@ -554,7 +570,7 @@ let refreshing: Promise<string | null> | null = null;
 
 async function request<TResponse>(path: string, options: RequestOptions = {}): Promise<TResponse> {
   const headers = new Headers({ Accept: 'application/json' });
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
   }
   const authenticated = options.authenticated !== false;
@@ -567,7 +583,7 @@ async function request<TResponse>(path: string, options: RequestOptions = {}): P
     response = await fetch(`${API_BASE_URL}${path}`, {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: readRequestBody(options.body),
     });
   } catch {
     throw new AdminApiError(0, 'NETWORK', 'The admin API could not be reached');
@@ -672,6 +688,16 @@ async function collectPages<T>(loadPage: (offset: number) => Promise<PageResult<
     }
   } while (offset < total);
   return collected;
+}
+
+function readRequestBody(body: unknown): BodyInit | undefined {
+  if (body === undefined) {
+    return undefined;
+  }
+  if (body instanceof FormData) {
+    return body;
+  }
+  return JSON.stringify(body);
 }
 
 function toQuery(params: object): string {

@@ -1,6 +1,6 @@
-import { useMemo, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { createProduct, deleteProduct, getExchangeRate, getProduct, listManufacturers, listWarehouses, replaceProductStocks, updateProduct } from '@/api/admin-api-client';
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactElement } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { createProduct, deleteProduct, deleteProductImage, getExchangeRate, getProduct, listManufacturers, listWarehouses, replaceProductStocks, updateProduct, uploadProductImage } from '@/api/admin-api-client';
 import { AdminApiError, describeAdminError } from '@/api/admin-api-error';
 import type { InvoiceCurrency, ManufacturerRecord, ProductAvailability, ProductCategory, ProductRecord, ProductStatus, ProductStockInput, ProductWriteInput, WarehouseRecord } from '@/api/api-types';
 import { CATEGORY_OPTIONS } from '@/catalog/catalog-labels';
@@ -49,6 +49,7 @@ interface ProductDraft {
   readonly offerEndsAt: string;
   readonly stocks: readonly StockDraft[];
   readonly imageName: string;
+  readonly imageFile: File | null;
 }
 
 const EMPTY_DRAFT: ProductDraft = {
@@ -76,6 +77,7 @@ const EMPTY_DRAFT: ProductDraft = {
   offerEndsAt: '',
   stocks: [],
   imageName: '',
+  imageFile: null,
 };
 
 const OFFER_DURATION_YEARS = 3;
@@ -98,6 +100,7 @@ function buildDefaultOfferRange(now: Date): Pick<ProductDraft, 'offerStartsAt' |
 export function ProductFormPage(): ReactElement {
   const params = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
   const isCreate = params.productId === undefined;
   const productId = Number(params.productId);
@@ -112,11 +115,17 @@ export function ProductFormPage(): ReactElement {
   }), describeAdminError);
   const [draft, setDraft] = useState<ProductDraft | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState(readImageUploadNotice(location.state));
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
   const [rateNotice, setRateNotice] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const current = draft ?? toDraft(product.data);
+  useEffect(() => {
+    const notice = readImageUploadNotice(location.state);
+    if (notice) {
+      setErrorMessage(notice);
+    }
+  }, [location.state]);
   const activeManufacturers = (manufacturers.data ?? []).filter((manufacturer) => manufacturer.status === 'ACTIVE' || manufacturer.id === product.data?.manufacturerId);
   const warehouseOptions = warehouses.data ?? [];
   const pharmacySyp = current.calculateSypFromRate ? previewSypPrice(current.pharmacyPriceUsd, rate.data?.usdToSyp ?? '') : current.pharmacyPriceSyp;
@@ -159,7 +168,41 @@ export function ProductFormPage(): ReactElement {
       return;
     }
     setPreviewUrl(URL.createObjectURL(file));
-    update({ imageName: file.name });
+    update({ imageName: file.name, imageFile: file });
+  };
+  const clearSelectedImage = (): void => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    setPreviewUrl(null);
+    update({ imageName: '', imageFile: null });
+  };
+  const removeImage = (): void => {
+    if (!product.data?.imageUrl) {
+      clearSelectedImage();
+      return;
+    }
+    void confirm({
+      title: 'حذف صورة المنتج؟',
+      body: 'تُحذف الصورة من المنتج، ويبقى المنتج في الكتالوج.',
+      confirmLabel: 'حذف الصورة',
+      danger: true,
+    }).then(async (accepted) => {
+      if (!accepted) {
+        return;
+      }
+      setIsSaving(true);
+      setErrorMessage('');
+      try {
+        await deleteProductImage(productId);
+        clearSelectedImage();
+        product.reload();
+      } catch (error) {
+        setErrorMessage(describeAdminError(error));
+      } finally {
+        setIsSaving(false);
+      }
+    });
   };
   const save = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -172,8 +215,8 @@ export function ProductFormPage(): ReactElement {
     setIsSaving(true);
     setFieldErrors({});
     setErrorMessage('');
-    void saveProduct(isCreate ? null : productId, built.input, built.stocks)
-      .then((saved) => navigate(`/products/${saved.id}`, { replace: true }))
+    void saveProduct(isCreate ? null : productId, built.input, built.stocks, current.imageFile)
+      .then((saved) => navigate(`/products/${saved.product.id}`, { replace: true, state: saved.imageUploadFailed ? { imageUploadFailed: true } : undefined }))
       .catch((error: unknown) => setErrorMessage(describeAdminError(error)))
       .finally(() => setIsSaving(false));
   };
@@ -220,7 +263,7 @@ export function ProductFormPage(): ReactElement {
         </div>
       </div>
       <form id="product-form" className="catalog-product-form" onSubmit={save}>
-        <ImageSection isCreate={isCreate} currentImage={previewUrl ?? product.data?.imageUrl ?? null} imageName={current.imageName} onChoose={chooseImage} />
+        <ImageSection isCreate={isCreate} currentImage={previewUrl ?? product.data?.imageUrl ?? null} imageName={current.imageName} canRemoveImage={Boolean(previewUrl || product.data?.imageUrl)} isBusy={isSaving} onChoose={chooseImage} onRemove={removeImage} />
         <section className="catalog-form-section">
           <SectionTitle index="02" title="بيانات المنتج" note="الهوية والتصنيف وحالة العرض" />
           <div className="fields-grid">
@@ -315,10 +358,10 @@ export function ProductFormPage(): ReactElement {
   );
 }
 
-function ImageSection({ isCreate, currentImage, imageName, onChoose }: { readonly isCreate: boolean; readonly currentImage: string | null; readonly imageName: string; readonly onChoose: (event: ChangeEvent<HTMLInputElement>) => void }): ReactElement {
+function ImageSection({ isCreate, currentImage, imageName, canRemoveImage, isBusy, onChoose, onRemove }: { readonly isCreate: boolean; readonly currentImage: string | null; readonly imageName: string; readonly canRemoveImage: boolean; readonly isBusy: boolean; readonly onChoose: (event: ChangeEvent<HTMLInputElement>) => void; readonly onRemove: () => void }): ReactElement {
   return (
     <div className="catalog-form-section">
-      <SectionTitle index="01" title="صورة المنتج" note="صورة واحدة إلزامية للمنتج" />
+      <SectionTitle index="01" title="صورة المنتج" note="صورة واحدة اختيارية للمنتج" />
       {isCreate && !currentImage ? (
         <div className="ds-uploader catalog-uploader">
           <Icon name="upload" />
@@ -339,15 +382,22 @@ function ImageSection({ isCreate, currentImage, imageName, onChoose }: { readonl
           <div className="product-image-large"><ProductImage src={currentImage} /></div>
           <div>
             <b>{imageName || 'الصورة الحالية'}</b>
-            <p>{currentImage ? 'معاينة محلية أو الرابط المحفوظ' : 'لا توجد صورة محفوظة'}</p>
+            <p>{currentImage ? 'ستُحفظ الصورة مع المنتج' : 'لا توجد صورة محفوظة'}</p>
           </div>
-          <label className="ds-btn ds-secondary">
-            <Icon name="upload" /> استبدال الصورة
-            <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onChoose} />
-          </label>
+          <div className="product-image-actions">
+            <label className="ds-btn ds-secondary">
+              <Icon name="upload" /> استبدال الصورة
+              <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={onChoose} />
+            </label>
+            {canRemoveImage && (
+              <button type="button" className="ds-btn ds-danger" disabled={isBusy} onClick={onRemove}>
+                حذف الصورة
+              </button>
+            )}
+          </div>
         </div>
       )}
-      <p className="image-note">رفع الصورة إلى Amazon S3 غير موصول في الخادم بعد. اختيار الملف يبقي معاينة محلية ولا يُرسل رابط صورة.</p>
+      <p className="image-note">تُرفع الصورة عند حفظ المنتج إن وُجدت. إذا فشل الرفع يبقى المنتج محفوظاً.</p>
     </div>
   );
 }
@@ -470,6 +520,7 @@ function toDraft(product: ProductRecord | null): ProductDraft {
       isPrimary: stock.isPrimary,
     })),
     imageName: '',
+    imageFile: null,
   };
 }
 
@@ -574,12 +625,32 @@ function readStocks(stocks: readonly StockDraft[], errors: Record<string, string
   return errors.stocks ? [] : parsed;
 }
 
-async function saveProduct(productId: number | null, input: ProductWriteInput, stocks: readonly ProductStockInput[]): Promise<ProductRecord> {
+async function saveProduct(productId: number | null, input: ProductWriteInput, stocks: readonly ProductStockInput[], imageFile: File | null): Promise<{ readonly product: ProductRecord; readonly imageUploadFailed: boolean }> {
   if (productId === null) {
-    return createProduct({ ...input, stocks });
+    const created = await createProduct({ ...input, stocks });
+    return uploadOptionalImage(created, imageFile);
   }
   const updated = await updateProduct(productId, input);
-  return replaceProductStocks(updated.id, stocks);
+  const stored = await replaceProductStocks(updated.id, stocks);
+  return uploadOptionalImage(stored, imageFile);
+}
+
+async function uploadOptionalImage(product: ProductRecord, imageFile: File | null): Promise<{ readonly product: ProductRecord; readonly imageUploadFailed: boolean }> {
+  if (imageFile === null) {
+    return { product, imageUploadFailed: false };
+  }
+  try {
+    return { product: await uploadProductImage(product.id, imageFile), imageUploadFailed: false };
+  } catch {
+    return { product, imageUploadFailed: true };
+  }
+}
+
+function readImageUploadNotice(state: unknown): string {
+  if (typeof state === 'object' && state !== null && 'imageUploadFailed' in state && state.imageUploadFailed === true) {
+    return 'حُفظ المنتج، وتعذّر رفع الصورة. يمكنك إعادة المحاولة من هذه الصفحة.';
+  }
+  return '';
 }
 
 function manufacturerLabel(manufacturer: ManufacturerRecord): string {

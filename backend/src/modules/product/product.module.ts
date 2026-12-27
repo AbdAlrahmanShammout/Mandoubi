@@ -8,13 +8,14 @@ import { ProductStockRepository } from '@/modules/product/repository/product-sto
 import { ProductPrismaRepository } from '@/modules/product/repository/product-prisma.repository';
 import { ProductRepository } from '@/modules/product/repository/product.repository';
 import { ProductService } from '@/modules/product/product.service';
+import { S3ProviderModule } from '@/providers/s3/s3-provider.module';
 import { WarehouseModule } from '@/modules/warehouse/warehouse.module';
 
 /**
  * Products and their warehouse quantities. Controllers are registered by audience modules.
  */
 @Module({
-  imports: [AuditModule, DatabaseProviderModule, ExchangeRateModule, ManufacturerModule, WarehouseModule],
+  imports: [AuditModule, DatabaseProviderModule, ExchangeRateModule, ManufacturerModule, S3ProviderModule, WarehouseModule],
   providers: [
     ProductService,
     { provide: ProductRepository, useClass: ProductPrismaRepository },

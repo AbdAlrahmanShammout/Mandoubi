@@ -37,12 +37,6 @@ export class UpdateProductRequestDto {
   @IsString()
   @MaxLength(4000)
   description?: string;
-  @ApiPropertyOptional({ description: 'Product image address. Null clears it.', example: 'https://cdn.example.com/paracetamol.png', nullable: true })
-  @IsOptional()
-  @ValidateIf((_, value: unknown) => value !== null)
-  @IsString()
-  @MaxLength(500)
-  imageUrl?: string | null;
   @ApiPropertyOptional({ description: 'Minimum quantity that can be ordered', example: 1 })
   @IsOptional()
   @IsInt()

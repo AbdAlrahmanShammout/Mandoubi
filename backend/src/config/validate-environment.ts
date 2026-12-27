@@ -3,6 +3,7 @@ import { adminConfigSchema } from '@/config/admin/admin-config.schema';
 import { appConfigSchema } from '@/config/app/app-config.schema';
 import { databaseConfigSchema } from '@/config/database/database-config.schema';
 import { jwtConfigSchema } from '@/config/jwt/jwt-config.schema';
+import { s3ConfigSchema } from '@/config/s3/s3-config.schema';
 import { swaggerConfigSchema } from '@/config/swagger/swagger-config.schema';
 
 const environmentSchema = Joi.object({
@@ -10,6 +11,7 @@ const environmentSchema = Joi.object({
   ...appConfigSchema,
   ...databaseConfigSchema,
   ...jwtConfigSchema,
+  ...s3ConfigSchema,
   ...swaggerConfigSchema,
 });
 const DECLARED_KEYS = new Set<string>([
@@ -17,9 +19,10 @@ const DECLARED_KEYS = new Set<string>([
   ...Object.keys(appConfigSchema),
   ...Object.keys(databaseConfigSchema),
   ...Object.keys(jwtConfigSchema),
+  ...Object.keys(s3ConfigSchema),
   ...Object.keys(swaggerConfigSchema),
 ]);
-const APPLICATION_KEY_PATTERN = /^(ADMIN_|APP_|DATABASE_|JWT_|SWAGGER_)/;
+const APPLICATION_KEY_PATTERN = /^(ADMIN_|APP_|AWS_|DATABASE_|JWT_|S3_|SWAGGER_)/;
 
 /**
  * Validates declared application variables and rejects typos in those prefixes.

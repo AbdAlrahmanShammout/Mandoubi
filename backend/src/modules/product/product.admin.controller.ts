@@ -1,6 +1,9 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseIntPipe, Patch, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { PageResponse } from '@/common/paging/page.response';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ValidationExceptions } from '@/common/exceptions/validation.exception';
+import { PRODUCT_IMAGE_MAX_BYTES } from '@/modules/product/constants/product-image.constant';
 import { LoggedInUser } from '@/common/decorators/requests/logged-in-user.decorator';
 import { Roles } from '@/common/decorators/route/roles.decorator';
 import { RolesGuard } from '@/common/guards/roles.guard';
@@ -71,6 +74,33 @@ export class ProductAdminController {
   @ApiOperation({ summary: 'Update a product' })
   async update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateProductRequestDto): Promise<ProductResponse> {
     const product = await this.productService.updateProduct({ id, ...body });
+    return new ProductResponse(product);
+  }
+  /**
+   * Stores or replaces the product image in Amazon S3.
+   */
+  @Put(':id/image')
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: PRODUCT_IMAGE_MAX_BYTES } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', required: ['image'], properties: { image: { type: 'string', format: 'binary' } } } })
+  @ApiOperation({ summary: 'Upload a product image' })
+  async replaceImage(@Param('id', ParseIntPipe) id: number, @UploadedFile() file?: Express.Multer.File): Promise<ProductResponse> {
+    if (!file) {
+      throw new ValidationExceptions({
+        message: 'Invalid input',
+        validationErrorObjects: [{ field: 'image', messages: ['Choose a JPEG, PNG, or WebP image.'] }],
+      });
+    }
+    const product = await this.productService.replaceProductImage(id, { buffer: file.buffer, size: file.size });
+    return new ProductResponse(product);
+  }
+  /**
+   * Removes the product image from storage and clears the stored URL.
+   */
+  @Delete(':id/image')
+  @ApiOperation({ summary: 'Delete a product image' })
+  async removeImage(@Param('id', ParseIntPipe) id: number): Promise<ProductResponse> {
+    const product = await this.productService.deleteProductImage(id);
     return new ProductResponse(product);
   }
   /**

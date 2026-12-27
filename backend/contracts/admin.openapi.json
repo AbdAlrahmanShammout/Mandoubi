@@ -2289,6 +2289,81 @@
         ]
       }
     },
+    "/admin/products/{id}/image": {
+      "put": {
+        "operationId": "ProductAdminController_replaceImage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload a product image",
+        "tags": [
+          "Admin products"
+        ]
+      },
+      "delete": {
+        "operationId": "ProductAdminController_removeImage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a product image",
+        "tags": [
+          "Admin products"
+        ]
+      }
+    },
     "/admin/products/{id}/stocks": {
       "put": {
         "operationId": "ProductAdminController_replaceStocks",
@@ -3674,11 +3749,6 @@
             "description": "Product description. Empty when none is supplied.",
             "example": "الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص"
           },
-          "imageUrl": {
-            "type": "string",
-            "description": "Product image address",
-            "example": "https://cdn.example.com/paracetamol.png"
-          },
           "minimumOrderQuantity": {
             "type": "number",
             "description": "Minimum quantity that can be ordered",
@@ -3833,12 +3903,6 @@
             "type": "string",
             "description": "Product description. Empty clears it.",
             "example": "الاسم التجاري: باراسيتامول\nالعيار: 500 MG\nالتركيب: Paracetamol\nالشكل: أقراص"
-          },
-          "imageUrl": {
-            "type": "object",
-            "description": "Product image address. Null clears it.",
-            "example": "https://cdn.example.com/paracetamol.png",
-            "nullable": true
           },
           "minimumOrderQuantity": {
             "type": "number",

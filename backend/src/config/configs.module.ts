@@ -8,6 +8,8 @@ import { DatabaseConfigService } from '@/config/database/database-config.service
 import databaseConfigs from '@/config/database/database-configs';
 import { JwtConfigService } from '@/config/jwt/jwt-config.service';
 import jwtConfigs from '@/config/jwt/jwt-configs';
+import { S3ConfigService } from '@/config/s3/s3-config.service';
+import s3Configs from '@/config/s3/s3-configs';
 import { SwaggerConfigService } from '@/config/swagger/swagger-config.service';
 import swaggerConfigs from '@/config/swagger/swagger-configs';
 import { validateEnvironment } from '@/config/validate-environment';
@@ -22,11 +24,11 @@ import { validateEnvironment } from '@/config/validate-environment';
       isGlobal: true,
       cache: true,
       envFilePath: ['.env'],
-      load: [...appConfigs, ...adminConfigs, ...databaseConfigs, ...jwtConfigs, ...swaggerConfigs],
+      load: [...appConfigs, ...adminConfigs, ...databaseConfigs, ...jwtConfigs, ...s3Configs, ...swaggerConfigs],
       validate: validateEnvironment,
     }),
   ],
-  providers: [AdminConfigService, AppConfigService, DatabaseConfigService, JwtConfigService, SwaggerConfigService],
-  exports: [AdminConfigService, AppConfigService, DatabaseConfigService, JwtConfigService, SwaggerConfigService],
+  providers: [AdminConfigService, AppConfigService, DatabaseConfigService, JwtConfigService, S3ConfigService, SwaggerConfigService],
+  exports: [AdminConfigService, AppConfigService, DatabaseConfigService, JwtConfigService, S3ConfigService, SwaggerConfigService],
 })
 export class ConfigsModule {}

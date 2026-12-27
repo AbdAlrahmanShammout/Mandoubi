@@ -1,4 +1,6 @@
+import { randomUUID } from 'crypto';
 import { Injectable } from '@nestjs/common';
+import { S3ConfigService } from '@/config/s3/s3-config.service';
 import { TransactionContext } from '@/common/base/transaction-context';
 import { TransactionRunner } from '@/common/base/transaction-runner';
 import { ConflictException } from '@/common/exceptions/conflict.exception';
@@ -23,9 +25,12 @@ import { ProductStockSelection, assertOrderLimits, normalizeProductStocks } from
 import { preserveReservedStock } from '@/modules/product/helpers/preserve-reserved-stock.helper';
 import { OfferSelection, resolveProductOffer } from '@/modules/product/helpers/product-offer.helper';
 import { selectProductPrices } from '@/modules/product/helpers/select-product-prices.helper';
+import { ProductImageFile } from '@/modules/product/defs/product-image.defs';
+import { buildProductImageKey, prepareProductImage, readStoredImageKey } from '@/modules/product/helpers/prepare-product-image.helper';
 import { ProductStockRepository } from '@/modules/product/repository/product-stock.repository';
 import { ProductRepository } from '@/modules/product/repository/product.repository';
 import { WarehouseService } from '@/modules/warehouse/warehouse.service';
+import { S3ObjectStorageService } from '@/providers/s3/s3-object-storage.service';
 
 /**
  * Input for a new product. The primary warehouse is chosen from the stock lines.
@@ -71,6 +76,8 @@ export class ProductService {
     private readonly exchangeRateService: ExchangeRateService,
     private readonly auditService: AuditService,
     private readonly transactionRunner: TransactionRunner,
+    private readonly objectStorage: S3ObjectStorageService,
+    private readonly s3Config: S3ConfigService,
   ) {}
   /**
    * Creates a product and its warehouse quantities. One warehouse becomes primary.
@@ -169,6 +176,33 @@ export class ProductService {
       throw new ResourceNotFoundException('Product', input.id);
     }
     return product;
+  }
+  /**
+   * Stores a new product image, then removes the previous file when it belonged to this bucket.
+   */
+  async replaceProductImage(productId: number, file: ProductImageFile | undefined): Promise<ProductEntity> {
+    const current = await this.getProductById(productId);
+    const prepared = prepareProductImage(file);
+    const key = buildProductImageKey(productId, randomUUID(), prepared.extension);
+    const imageUrl = await this.objectStorage.uploadObject({ key, body: prepared.buffer, contentType: prepared.mimeType });
+    const updated = await this.saveProductImageUrl(productId, imageUrl, key);
+    await this.deleteStoredImage(current.imageUrl, imageUrl);
+    return updated;
+  }
+  /**
+   * Clears the product image and removes the stored file when it belonged to this bucket.
+   */
+  async deleteProductImage(productId: number): Promise<ProductEntity> {
+    const current = await this.getProductById(productId);
+    if (!current.imageUrl) {
+      return current;
+    }
+    const updated = await this.productRepository.update({ id: productId, imageUrl: null });
+    if (!updated) {
+      throw new ResourceNotFoundException('Product', productId);
+    }
+    await this.deleteStoredImage(current.imageUrl, null);
+    return updated;
   }
   /**
    * Replaces the warehouse links. A lone warehouse is stored as primary.
@@ -274,7 +308,7 @@ export class ProductService {
    * Deletes a product that has never appeared on an invoice.
    */
   async deleteProduct(id: number): Promise<void> {
-    await this.getProductById(id);
+    const product = await this.getProductById(id);
     await this.transactionRunner.run(async (context) => {
       const invoiceCount = await this.productRepository.countInvoiceItems(id, context);
       if (invoiceCount > 0) {
@@ -286,6 +320,7 @@ export class ProductService {
         throw new ResourceNotFoundException('Product', id);
       }
     });
+    await this.deleteStoredImage(product.imageUrl, null);
   }
   /**
    * Refreshes Syrian-pound prices for every product whose calculation switch is on.
@@ -358,6 +393,30 @@ export class ProductService {
     const existing = await this.productRepository.findByBarcode(barcode);
     if (existing !== null && existing.id !== productId) {
       throw new ConflictException({ message: 'A product with this barcode already exists', code: 'BARCODE_IN_USE' });
+    }
+  }
+  private async saveProductImageUrl(productId: number, imageUrl: string, uploadedKey: string): Promise<ProductEntity> {
+    try {
+      const updated = await this.productRepository.update({ id: productId, imageUrl });
+      if (!updated) {
+        throw new ResourceNotFoundException('Product', productId);
+      }
+      return updated;
+    } catch (error) {
+      await this.objectStorage.deleteObject(uploadedKey);
+      throw error;
+    }
+  }
+  private async deleteStoredImage(imageUrl: string | null, keptUrl: string | null): Promise<void> {
+    const key = readStoredImageKey(imageUrl, this.s3Config.publicBaseUrl);
+    const keptKey = readStoredImageKey(keptUrl, this.s3Config.publicBaseUrl);
+    if (!key || key === keptKey) {
+      return;
+    }
+    try {
+      await this.objectStorage.deleteObject(key);
+    } catch {
+      return;
     }
   }
 }

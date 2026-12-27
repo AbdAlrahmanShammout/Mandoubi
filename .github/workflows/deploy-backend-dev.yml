@@ -45,6 +45,11 @@ jobs:
           JWT_ACCESS_SECRET: ${{ secrets.JWT_ACCESS_SECRET }}
           ADMIN_MOBILE: ${{ secrets.ADMIN_MOBILE }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          S3_PUBLIC_BASE_URL: ${{ secrets.S3_PUBLIC_BASE_URL }}
           EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
           python3 - <<'PY'
@@ -62,6 +67,11 @@ jobs:
               "JWT_ACCESS_SECRET": os.environ["JWT_ACCESS_SECRET"],
               "ADMIN_MOBILE": os.environ["ADMIN_MOBILE"],
               "ADMIN_PASSWORD": os.environ["ADMIN_PASSWORD"],
+              "AWS_REGION": os.environ["AWS_REGION"],
+              "AWS_ACCESS_KEY_ID": os.environ["AWS_ACCESS_KEY_ID"],
+              "AWS_SECRET_ACCESS_KEY": os.environ["AWS_SECRET_ACCESS_KEY"],
+              "S3_BUCKET": os.environ["S3_BUCKET"],
+              "S3_PUBLIC_BASE_URL": os.environ["S3_PUBLIC_BASE_URL"],
           }
           path = Path("/tmp/mandoubi-app.env")
           path.write_text("".join(f"{key}={value}\n" for key, value in values.items()))
